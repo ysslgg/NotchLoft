@@ -1,8 +1,18 @@
+# Swift Package Manager
 .build/
-.build-adapter/
+.swiftpm/
+
+# Xcode
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Build artifacts
 dist/
+.build-adapter/
 *.app
 *.dmg
 *.zip
-.DS_Store
-.swiftpm/
