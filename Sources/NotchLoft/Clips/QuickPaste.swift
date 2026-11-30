@@ -76,6 +76,8 @@ final class QuickPaste {
         if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
         resignObserver = nil
         ClipBrowse.shared.previewID = nil
+        // La recherche ne concerne que le collage rapide : l'encoche au survol repart de tout l'historique.
+        ClipBrowse.shared.query = ""
         MouseHub.shared.location = CGPoint(x: -10_000, y: -10_000)
         p.orderOut(nil)
         notch?.suspended = false
@@ -125,6 +127,15 @@ final class QuickPaste {
             if i < list.count { pick(list[i]) }
             return true
         }
+        // ⌘⌫ : supprime le clip choisi.
+        if e.modifierFlags.contains(.command), e.keyCode == 51, idx < list.count {
+            let it = list[idx]
+            let next = list.indices.contains(idx + 1) ? list[idx + 1].id : (idx > 0 ? list[idx - 1].id : nil)
+            if browse.previewID == it.id { browse.previewID = nil }
+            store.remove(it)
+            browse.selected = next
+            return true
+        }
         switch e.keyCode {
         case 53: // Échap
             if browse.previewID != nil { browse.previewID = nil } else { close() }
@@ -166,20 +177,25 @@ private struct QuickPasteView: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.clear
-            ClipPanelContent(store: store, geometry: geometry, width: size.width, accent: accent, quick: true)
-                .frame(width: size.width, height: QuickPaste.mainHeight(geometry))
+            ClipPanelContent(store: store, geometry: geometry, width: size.width - 2 * NotchShape.openFlare,
+                             accent: accent, quick: true)
+                .frame(width: size.width - 2 * NotchShape.openFlare, height: QuickPaste.mainHeight(geometry))
+                .frame(width: size.width)
                 .background(Color.black)
                 .clipShape(NotchShape(topRadius: 14, bottomRadius: 24))
             if let pid = browse.previewID, let it = store.item(pid) {
                 ClipPreviewBox(item: it, store: store, accent: accent) { browse.previewID = nil }
-                    .frame(width: size.width - 28, height: ClipStyle.previewHeight)
+                    .frame(width: size.width - 2 * NotchShape.openFlare, height: ClipStyle.previewHeight)
                     .background(Color.black)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .offset(y: QuickPaste.mainHeight(geometry) + ClipStyle.previewGap)
                     .transition(.opacity)
             }
         }
-        .frame(width: size.width, height: size.height, alignment: .top)
+        // La hauteur suit la fenêtre : elle s'agrandit quand l'aperçu s'ouvre.
+        .frame(width: size.width, alignment: .top)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .overlay { HoverLabelOverlay(windowWidth: size.width) }
         .animation(.easeOut(duration: 0.15), value: browse.previewID)
         .onChange(of: browse.query) { _, _ in browse.selected = browse.list(store).first?.id }
         .onChange(of: browse.kind) { _, _ in browse.selected = browse.list(store).first?.id }

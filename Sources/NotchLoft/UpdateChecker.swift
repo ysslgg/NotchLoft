@@ -74,8 +74,7 @@ final class UpdateChecker: ObservableObject {
                 a.informativeText = tr("You are using version %@.", currentVersion)
                 a.addButton(withTitle: tr("Download"))
                 a.addButton(withTitle: tr("Later"))
-                NSApp.activate(ignoringOtherApps: true)
-                if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
+                if MainActor.assumeIsolated { WindowActivation.runAlert(a) } == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
             }
         } else {
             state = .upToDate
@@ -87,8 +86,7 @@ final class UpdateChecker: ObservableObject {
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text
-        NSApp.activate(ignoringOtherApps: true)
-        a.runModal()
+        _ = MainActor.assumeIsolated { WindowActivation.runAlert(a) }
     }
 
     /// Comparaison numérique composante par composante : 2.10.0 > 2.9.0.

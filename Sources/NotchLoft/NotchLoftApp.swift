@@ -47,7 +47,8 @@ struct NotchLoftApp: App {
                         Paster.openAccessibilitySettings()
                     }
                 }
-                Button(tr("Clear clipboard history")) { ToolsHub.shared.clipboard.clearUnpinned() }
+                Button(tr("Clear history (keep favorites)")) { ToolsHub.shared.clipboard.clearAll() }
+                Button(tr("Clear everything, favorites included")) { ToolsHub.shared.clipboard.clearAll(keepFavorites: false) }
             } label: {
                 Label(tr("Clipboard"), systemImage: "doc.on.clipboard")
             }
@@ -58,10 +59,7 @@ struct NotchLoftApp: App {
                 Toggle(tr("File tray"), isOn: $settings.enableFiles)
                 Toggle(tr("File converter"), isOn: $settings.enableConverter)
                 Toggle(tr("Battery & system"), isOn: $settings.enableSystem)
-                Divider()
-                Picker(tr("Featured system info"), selection: $settings.systemHero) {
-                    ForEach(SystemMetric.allCases) { Text($0.title).tag($0.rawValue) }
-                }
+
                 Button(tr("Retry access to the screenshots folder")) { ToolsHub.shared.shelf.retryAccess() }
             } label: {
                 Label(tr("Tools"), systemImage: "square.grid.2x2")
@@ -72,7 +70,7 @@ struct NotchLoftApp: App {
                     Text(tr("Last used")).tag("last")
                     ForEach(NotchPage.enabled) { Text($0.title).tag($0.rawValue) }
                 }
-                Picker(tr("Accent color"), selection: $settings.accent) {
+                Picker(tr("Selection color"), selection: $settings.accent) {
                     ForEach(AccentChoice.allCases) { Text($0.label).tag($0) }
                 }
             } label: {
@@ -82,6 +80,7 @@ struct NotchLoftApp: App {
             Menu {
                 Toggle(tr("Haptic feedback"), isOn: $settings.haptics)
                 Toggle(tr("Animate new screenshots"), isOn: $settings.animateArrivals)
+                Toggle(tr("Animate the notch on each copy"), isOn: $settings.animateCopies)
                 Toggle(tr("Launch at login"), isOn: $settings.launchAtLogin)
             } label: {
                 Label(tr("Behavior"), systemImage: "gearshape")
@@ -102,6 +101,8 @@ struct NotchLoftApp: App {
                 Label(tr("Version %@", updates.currentVersion), systemImage: "arrow.triangle.2.circlepath")
             }
 
+            Button(tr("Check permissions…")) { Onboarding.shared.show(page: .permissions) }
+            Button(tr("Show the tutorial")) { Onboarding.shared.show(page: .welcome) }
             Divider()
             Picker(tr("Language"), selection: $settings.language) {
                 ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
@@ -150,6 +151,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller?.start()
         QuickPaste.shared.notch = controller
         ToolsHub.shared.start()
+        NativeThumbWatcher.shared.start()
+        // Premier lancement : accueil, tutoriel et autorisations.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Onboarding.shared.showIfNeeded() }
+        // Aide aux captures : NOTCHLOFT_LIBRARY_TEST=1 ouvre la bibliothèque sur le premier clip à raccourci.
+        if ProcessInfo.processInfo.environment["NOTCHLOFT_LIBRARY_TEST"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                let store = ToolsHub.shared.clipboard
+                ClipLibrary.shared.show(select: store.items.first { $0.trigger != nil }?.id)
+            }
+        }
         UpdateChecker.shared.startAutomaticChecks()
     }
 

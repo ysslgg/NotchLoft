@@ -24,6 +24,8 @@ final class NotchWindowController {
     private var pending: DispatchWorkItem?
     private var pendingTarget: Bool?
     private var settingsObserver: AnyCancellable?
+    private var copyObserver: AnyCancellable?
+    private var copyFlashEnd: DispatchWorkItem?
 
     private let tools: ToolsHub
     private let animator = ArrivalAnimator()
@@ -59,7 +61,11 @@ final class NotchWindowController {
         tools.shelf.arrivalHandler = { [weak self] shot in
             MainActor.assumeIsolated { self?.celebrate(shot) }
         }
-        settingsObserver = Settings.shared.objectWillChange.sink { [weak self] _ in
+        // Chaque nouvelle copie : l'encoche fermée s'élargit un instant (aperçu + coche), puis se rétracte.
+        copyObserver = tools.clipboard.$captured.dropFirst().compactMap { $0 }.sink { [weak self] item in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.flashCopy(item) } }
+        }
+                settingsObserver = Settings.shared.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.reposition() } }
         }
         panel.orderFrontRegardless()
@@ -93,6 +99,20 @@ final class NotchWindowController {
         let size = NotchGeometry.panelSize
         let origin = NSPoint(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height)
         panel.setFrame(NSRect(origin: origin, size: size), display: true)
+    }
+
+    private func flashCopy(_ item: ClipItem) {
+        guard Settings.shared.animateCopies, !ui.expanded, !suspended, Settings.shared.enableClipboard else { return }
+        copyFlashEnd?.cancel()
+        ui.copyFlash = item
+        if Settings.shared.haptics {
+            NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .default)
+        }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.ui.copyFlash = nil }
+        }
+        copyFlashEnd = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
     }
 
     // MARK: Survol
@@ -140,7 +160,8 @@ final class NotchWindowController {
             return
         }
         let target = CGPoint(x: screen.frame.midX, y: screen.frame.maxY - ui.geometry.notchHeight / 2)
-        animator.fly(image: shot.image, screen: screen, target: target) { [weak self] in
+        animator.fly(image: shot.image, screen: screen, target: target,
+                     from: NativeThumbWatcher.shared.recentFrame()) { [weak self] in
             guard let self else { return }
             self.peekShelf()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.tools.shelf.release(shot.url) }
@@ -258,7 +279,8 @@ final class NotchWindowController {
             ui.page = fixed
         }
         ui.expanded = value
-        if !value { ClipBrowse.shared.previewID = nil }
+        if value { ui.copyFlash = nil }
+        if !value { ClipBrowse.shared.previewID = nil; HoverLabelHub.shared.hideAll() }
         if !value, let back = ui.restoreAfterClose {
             ui.restoreAfterClose = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in

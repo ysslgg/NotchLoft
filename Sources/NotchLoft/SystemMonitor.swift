@@ -29,6 +29,8 @@ final class SystemMonitor: ObservableObject {
         var diskFreeGB: Double = 0
         var diskTotalGB: Double = 0
         var cpuHistory: [Double] = []
+        var memoryHistory: [Double] = []
+        var pressureHistory: [Double] = []
         var thermal = tr("Normal")
     }
 
@@ -45,9 +47,11 @@ final class SystemMonitor: ObservableObject {
     var diskFreeGB: Double { stats.diskFreeGB }
     var diskTotalGB: Double { stats.diskTotalGB }
     var cpuHistory: [Double] { stats.cpuHistory }
+    var memoryHistory: [Double] { stats.memoryHistory }
+    var pressureHistory: [Double] { stats.pressureHistory }
     var thermal: String { stats.thermal }
 
-    /// La courbe du processeur n'est conservée (et redessinée) que si elle est affichée.
+    /// Conservé pour compatibilité : l'historique est maintenant toujours tenu pendant que la page est ouverte.
     var trackHistory = false
 
     private var timer: Timer?
@@ -84,7 +88,7 @@ final class SystemMonitor: ObservableObject {
         }
         if let c = readCPU() {
             n.cpu = (c * 100).rounded() / 100
-            if trackHistory { n.cpuHistory = Array((n.cpuHistory + [c]).suffix(40)) }
+            n.cpuHistory = Array((n.cpuHistory + [c]).suffix(40))
         }
         switch ProcessInfo.processInfo.thermalState {
         case .nominal: n.thermal = tr("Normal")
@@ -95,6 +99,9 @@ final class SystemMonitor: ObservableObject {
         }
         readMemory(into: &n)
         readDisk(into: &n)
+        // Historique (40 mesures, soit environ 80 s) pour les courbes ; mesuré seulement page ouverte.
+        n.memoryHistory = Array((n.memoryHistory + [n.memoryUsed]).suffix(40))
+        n.pressureHistory = Array((n.pressureHistory + [n.pressure]).suffix(40))
         if n != stats { stats = n }
     }
 

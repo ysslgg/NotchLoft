@@ -112,7 +112,8 @@ final class ScreenshotShelf: ObservableObject {
         pendingScan?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.scan() }
         pendingScan = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+        // Court délai : juste de quoi regrouper les écritures du même fichier, l'animation suit la miniature macOS.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
     }
 
     /// Une capture copiée dans le presse-papiers (⌃⇧⌘3/4) ne contient que du PNG/TIFF, sans HTML ni URL.

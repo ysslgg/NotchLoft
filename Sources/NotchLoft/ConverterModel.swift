@@ -109,8 +109,7 @@ final class ConverterModel: ObservableObject {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
-        NSApp.activate(ignoringOtherApps: true)
-        if panel.runModal() == .OK { load(panel.urls) }
+        if let urls = WindowActivation.runOpenPanel(panel) { load(urls) }
     }
 }
 

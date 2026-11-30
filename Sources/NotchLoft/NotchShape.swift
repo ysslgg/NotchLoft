@@ -3,6 +3,10 @@ import SwiftUI
 /// Forme de l'encoche : « oreilles » concaves en haut (qui fondent la forme
 /// dans le bord de l'écran) et coins arrondis en bas. Les deux rayons sont animables.
 struct NotchShape: Shape {
+    /// Retrait de chaque côté dû aux « oreilles » de l'encoche ouverte : le fond noir visible est
+    /// plus étroit que le cadre de cette valeur, à gauche comme à droite.
+    static let openFlare: CGFloat = 14
+
     var topRadius: CGFloat
     var bottomRadius: CGFloat
 

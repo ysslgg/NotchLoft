@@ -37,16 +37,17 @@ struct ClipPanelContent: View {
     @ObservedObject private var browse = ClipBrowse.shared
     @ObservedObject private var settings = Settings.shared
     @FocusState private var focused: Bool
+    @StateObject private var clearConfirm = HoverBox()
 
     var body: some View {
         let items = browse.list(store)
-        let wing = max(150, (width - geometry.notchWidth) / 2 - 14)
+        let wing = max(140, (width - geometry.notchWidth) / 2)
         VStack(alignment: .leading, spacing: 0) {
             // Ailes : recherche à gauche, actions à droite
             HStack(spacing: 0) {
-                search.frame(width: wing - 22, alignment: .leading).padding(.leading, 22)
+                search.frame(width: wing - ToolStyle.inset, alignment: .leading).padding(.leading, ToolStyle.inset)
                 Spacer(minLength: geometry.notchWidth)
-                actions.frame(width: wing - 22, alignment: .trailing).padding(.trailing, 22)
+                actions.frame(width: wing - ToolStyle.inset, alignment: .trailing).padding(.trailing, ToolStyle.inset)
             }
             .frame(height: max(geometry.notchHeight, 30))
             .padding(.top, 4)
@@ -72,7 +73,7 @@ struct ClipPanelContent: View {
                             .background(Capsule().fill(.white))
                     }
                     .buttonStyle(PressStyle())
-                    .help(tr("Merge the selected clips into one card"))
+                    .hoverLabel(tr("Merge the selected clips into one card"))
                 }
             }
             .font(.system(size: 11, weight: .semibold))
@@ -85,7 +86,7 @@ struct ClipPanelContent: View {
                 .frame(height: settings.clipCardSize.card.height + 8)
 
             if quick {
-                Text(tr("← → choose · Space preview · ↩ paste · ⇧↩ plain text · ⌘1–9 · esc"))
+                Text(tr("← → choose · Space preview · ↩ paste · ⇧↩ plain text · ⌘⌫ delete · esc"))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(.white.opacity(0.32))
                     .frame(maxWidth: .infinity)
@@ -118,24 +119,64 @@ struct ClipPanelContent: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { if !quick { QuickPaste.shared.show() } }
-        .help(tr("Search (%@)", settings.quickPasteShortcut.label))
+        .hoverLabel(tr("Search (%@)", settings.quickPasteShortcut.label))
     }
 
     private var actions: some View {
         HStack(spacing: 6) {
-            RoundButton(symbol: "square.and.pencil", help: tr("New note")) {
-                let n = store.addNote()
-                ClipLibrary.shared.show(select: n.id)
-            }
-            RoundButton(symbol: "text.viewfinder", help: tr("Capture text from the screen")) {
-                QuickPaste.shared.close()
-                CaptureTools.captureText(store: store)
+            if !clearConfirm.on {
+                RoundButton(symbol: "square.and.pencil", help: tr("New note")) {
+                    let n = store.addNote()
+                    ClipLibrary.shared.show(select: n.id)
+                }
+                RoundButton(symbol: "text.viewfinder", help: tr("Capture text from the screen")) {
+                    QuickPaste.shared.close()
+                    CaptureTools.captureText(store: store)
+                }
             }
             RoundButton(symbol: "eyedropper", help: tr("Pick a color on screen")) {
                 QuickPaste.shared.close()
                 CaptureTools.pickColor(store: store)
             }
             RoundButton(symbol: "arrow.up.right", help: tr("Open the library")) { ClipLibrary.shared.show() }
+            ClearAllButton(store: store, confirm: clearConfirm)
+        }
+        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: clearConfirm.on)
+    }
+}
+
+/// Vider le presse-papiers : un premier clic demande confirmation, le second efface (favoris gardés).
+/// Clic droit : tout effacer, favoris compris.
+struct ClearAllButton: View {
+    @ObservedObject var store: ClipboardStore
+    /// État « confirmer ? », partagé avec la rangée pour libérer de la place.
+    @ObservedObject var confirm: HoverBox
+
+    var body: some View {
+        Group {
+            if confirm.on {
+                Button {
+                    store.clearAll()
+                    confirm.on = false
+                } label: {
+                    Text(tr("Clear all?")).font(.system(size: 11.5, weight: .bold)).foregroundStyle(.white)
+                        .fixedSize()
+                        .padding(.horizontal, 10).frame(height: 28)
+                        .background(Capsule().fill(Color(red: 0.9, green: 0.25, blue: 0.25)))
+                }
+                .buttonStyle(PressStyle())
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+            } else {
+                RoundButton(symbol: "trash", help: tr("Clear all")) {
+                    confirm.on = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { confirm.on = false }
+                }
+            }
+        }
+        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: confirm.on)
+        .contextMenu {
+            Button(tr("Clear history (keep favorites)")) { store.clearAll() }
+            Button(tr("Clear everything, favorites included")) { store.clearAll(keepFavorites: false) }
         }
     }
 }
@@ -160,7 +201,7 @@ struct RoundButton: View {
         }
         .buttonStyle(PressStyle())
         .hoverAlways { hover.on = $0 }
-        .help(help)
+        .hoverLabel(help)
     }
 }
 
@@ -177,10 +218,14 @@ struct ClipFilterRow: View {
         let kinds = ClipKind.allCases.filter { k in store.items.contains { $0.kind == k } }
         let apps = Array(store.sourceApps.prefix(4))
         HStack(spacing: 6) {
-            RoundButton(symbol: "star.fill", help: tr("Favorites"), on: browse.favorites) { browse.favorites.toggle() }
+            // Mêmes boutons d'outils que sur les autres onglets (le presse-papiers en blanc), puis les favoris.
             ForEach(tools) { p in
-                RoundButton(symbol: p.symbol, help: p.title) { onTool?(p) }
+                RoundButton(symbol: p.symbol, help: p.title, on: p == .clipboard) { onTool?(p) }
             }
+            if !tools.isEmpty {
+                Capsule().fill(.white.opacity(0.18)).frame(width: 1.5, height: 18).padding(.horizontal, 2)
+            }
+            RoundButton(symbol: "star.fill", help: tr("Favorites"), on: browse.favorites) { browse.favorites.toggle() }
             if settings.showClipFilters {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
@@ -370,7 +415,14 @@ struct ClipCard: View {
             } else if hover.on {
                 HStack(spacing: 4) {
                     circle("eye") { ClipBrowse.shared.previewID = item.id }
+                        .hoverLabel(tr("Preview"))
                     circle(item.pinned ? "star.fill" : "star") { store.togglePin(item) }
+                        .hoverLabel(item.pinned ? tr("Remove from favorites") : tr("Add to favorites"))
+                    circle("trash") {
+                        if ClipBrowse.shared.previewID == item.id { ClipBrowse.shared.previewID = nil }
+                        withAnimation(.easeOut(duration: 0.2)) { store.remove(item) }
+                    }
+                    .hoverLabel(tr("Delete"))
                 }
                 .padding(6)
                 .transition(.opacity)
@@ -400,7 +452,7 @@ struct ClipCard: View {
         .contentShape(RoundedRectangle(cornerRadius: r, style: .continuous))
         .modifier(CardHover(native: nativeHover, box: hover))
         .onTapGesture {
-            if NSEvent.modifierFlags.contains(.command) {
+            if (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.command) {
                 if let onCommandPick { onCommandPick(item) } else { store.toggleCombo(item) }
                 return
             }
@@ -599,6 +651,10 @@ struct ClipPreviewBox: View {
                 .frame(height: 26)
                 }
                 .background(Capsule().fill(ClipStyle.chipFill))
+                RoundButton(symbol: "trash", help: tr("Delete"), size: 26) {
+                    close()
+                    store.remove(item)
+                }
                 RoundButton(symbol: "pencil", help: tr("Edit in the library"), size: 26) {
                     ClipLibrary.shared.show(select: item.id)
                 }

@@ -93,6 +93,8 @@ final class Settings: ObservableObject {
     /// Langue de l'app : anglais par défaut, français en option.
     @Published var language: AppLanguage { didSet { d.set(language.rawValue, forKey: "language") } }
     @Published var animateArrivals: Bool { didSet { d.set(animateArrivals, forKey: "animateArrivals") } }
+    /// Courte animation de l'encoche fermée à chaque nouvelle copie.
+    @Published var animateCopies: Bool { didSet { d.set(animateCopies, forKey: "animateCopies") } }
     @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
     @Published var accent: AccentChoice { didSet { d.set(accent.rawValue, forKey: "accent") } }
 
@@ -132,6 +134,7 @@ final class Settings: ObservableObject {
         enableClipboard = bool("enableClipboard")
         enableShelf = bool("enableShelf")
         animateArrivals = bool("animateArrivals")
+        animateCopies = bool("animateCopies")
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .en
         openPage = d.string(forKey: "openPage") ?? "last"
         systemHero = d.string(forKey: "systemHero") ?? "battery"

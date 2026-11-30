@@ -36,6 +36,8 @@ final class ClipboardStore: ObservableObject {
     @Published private(set) var copiedID: UUID?
     /// Éléments choisis pour une multi-copie.
     @Published var comboDraft: [UUID] = []
+    /// Dernier élément enregistré (nouvelle copie) : l'encoche fermée l'annonce par une courte animation.
+    @Published private(set) var captured: ClipItem?
     /// Message bref affiché dans l'encoche (« Copié », « Autorise l'accessibilité »…).
     @Published var toast: String?
 
@@ -86,11 +88,12 @@ final class ClipboardStore: ObservableObject {
         }
         if let data = try? Data(contentsOf: collectionsURL),
            let saved = try? JSONDecoder().decode([ClipCollection].self, from: data) {
-            collections = saved
-        } else {
-            collections = [ClipCollection(name: tr("Prompts"), symbol: "sparkles"),
-                           ClipCollection(name: tr("Snippets"), symbol: "text.quote"),
-                           ClipCollection(name: tr("Inspiration"), symbol: "lightbulb")]
+            // Les anciennes versions créaient trois collections d'exemple : on retire celles restées vides.
+            let examples: Set<String> = ["Prompts", "Snippets", "Extraits", "Inspiration"]
+            collections = saved.filter { c in
+                !examples.contains(c.name) || items.contains { $0.collections.contains(c.id) }
+            }
+            if collections.count != saved.count { save() }
         }
     }
 
@@ -221,6 +224,7 @@ final class ClipboardStore: ObservableObject {
         items.insert(item, at: 0)
         prune()
         save()
+        captured = item
         if item.sensitive {
             // Contenu sensible : oublié au bout de 2 minutes.
             let id = item.id
@@ -452,12 +456,30 @@ final class ClipboardStore: ObservableObject {
         save()
     }
 
+    /// Vide tout le presse-papiers ; seuls les favoris restent, sauf si `keepFavorites` est faux.
+    func clearAll(keepFavorites: Bool = true) {
+        let drop = items.filter { !(keepFavorites && $0.pinned) }
+        items.removeAll { !(keepFavorites && $0.pinned) }
+        comboDraft = []
+        drop.forEach(deleteBlobs)
+        save()
+        flash(keepFavorites ? tr("Clipboard cleared (favorites kept)") : tr("Clipboard cleared"))
+    }
+
     // MARK: Collections
+
+    /// Exemples proposés quand on crée une collection (nom, icône).
+    static var suggestions: [(name: String, symbol: String)] {
+        [(tr("Prompts"), "sparkles"), (tr("Snippets"), "text.quote"), (tr("Inspiration"), "lightbulb"),
+         (tr("Colors"), "paintpalette"), (tr("Assets"), "photo.on.rectangle"), (tr("Links"), "link"),
+         (tr("Code"), "chevron.left.forwardslash.chevron.right"), (tr("Work"), "briefcase")]
+    }
 
     @discardableResult
     func addCollection(_ name: String, symbol: String = "folder") -> ClipCollection? {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !n.isEmpty else { return nil }
+        if let existing = collections.first(where: { $0.name.caseInsensitiveCompare(n) == .orderedSame }) { return existing }
         let c = ClipCollection(name: n, symbol: symbol)
         collections.append(c)
         save()

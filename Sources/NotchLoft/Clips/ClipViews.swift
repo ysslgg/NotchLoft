@@ -33,10 +33,14 @@ enum ClipFormat {
         return f.localizedString(for: date, relativeTo: Date())
     }
 
+    /// Taille lisible, dans la langue de l'app (et non celle du Mac) : « 213 KB » ou « 213 Ko ».
     static func bytes(_ n: Int) -> String {
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        return f.string(fromByteCount: Int64(n))
+        let fr = Settings.shared.language == .fr
+        let units = fr ? ["octets", "Ko", "Mo", "Go", "To"] : ["bytes", "KB", "MB", "GB", "TB"]
+        var v = Double(n), i = 0
+        while v >= 1000 && i < units.count - 1 { v /= 1000; i += 1 }
+        let num = i == 0 || v >= 100 ? String(format: "%.0f", v) : String(format: "%.1f", v)
+        return (fr ? num.replacingOccurrences(of: ".", with: ",") : num) + " " + units[i]
     }
 
     static func detail(_ it: ClipItem) -> String {
@@ -70,8 +74,8 @@ struct ClipboardPage: View {
     let accent: Color
 
     var body: some View {
-        ClipPanelContent(store: store, geometry: ui.geometry, width: ui.pageSize.width, accent: accent,
-                         tools: NotchPage.enabled.filter { $0 != .clipboard },
+        ClipPanelContent(store: store, geometry: ui.geometry, width: ui.contentWidth, accent: accent,
+                         tools: NotchPage.enabled,
                          onTool: { ui.select($0) })
     }
 }

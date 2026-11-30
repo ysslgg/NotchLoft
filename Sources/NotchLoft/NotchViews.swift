@@ -6,6 +6,8 @@ final class NotchUIState: ObservableObject {
     /// Un fichier est en train d'être glissé vers l'encoche : propose « Dépôt » ou « Convertir ».
     @Published var fileDragActive = false
     @Published var geometry = NotchGeometry(notchWidth: 185, notchHeight: 32, hasHardwareNotch: false)
+    /// Copie qui vient d'arriver : l'encoche fermée s'élargit un instant pour l'annoncer.
+    @Published var copyFlash: ClipItem?
     @Published var page: NotchPage = NotchPage(rawValue: UserDefaults.standard.string(forKey: "lastPage") ?? "") ?? .clipboard {
         didSet { UserDefaults.standard.set(page.rawValue, forKey: "lastPage") }
     }
@@ -29,6 +31,9 @@ final class NotchUIState: ObservableObject {
     var effectivePage: NotchPage { page.isEnabled ? page : (NotchPage.enabled.first ?? .clipboard) }
     /// Taille de la page affichée : jamais plus étroite que l'encoche physique + la place des onglets
     /// de chaque côté, quelle que soit la taille de l'encoche (modèle de Mac, mode d'affichage).
+    /// Largeur réellement visible (fond noir) : les marges du contenu se mesurent depuis ce bord.
+    var contentWidth: CGFloat { pageSize.width - 2 * NotchShape.openFlare }
+
     var pageSize: CGSize {
         let base = effectivePage.size
         let tabsPerWing = (NotchPage.enabled.count + 1) / 2
@@ -45,31 +50,31 @@ private enum Anim {
 }
 
 struct NotchRootView: View {
+    /// Aide aux tests : NOTCHLOFT_DROP_TEST=1 affiche le choix « Accrocher / Convertir » sans glisser de fichier.
+    static let dropTest = ProcessInfo.processInfo.environment["NOTCHLOFT_DROP_TEST"] == "1"
     @ObservedObject var ui: NotchUIState
     let tools: ToolsHub
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var browse = ClipBrowse.shared
+    /// La taille de la page du convertisseur dépend de son état (vide ou fichier chargé).
+    @ObservedObject private var converter = ToolsHub.shared.converter
 
     var body: some View {
         let g = ui.geometry
         let open = ui.expanded
         let accent = settings.accentColor
-        let size: CGSize = open ? ui.pageSize : CGSize(width: g.notchWidth, height: g.notchHeight)
+        let flash = !open ? ui.copyFlash : nil
+        let size: CGSize = open ? ui.pageSize
+            : CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
         let shape = NotchShape(topRadius: open ? 14 : 6, bottomRadius: open ? 24 : 10)
 
         ZStack(alignment: .top) {
             Color.clear
             ZStack(alignment: .top) {
                 Color.black
-                LinearGradient(stops: [.init(color: accent.opacity(0), location: 0),
-                                       .init(color: accent.opacity(0), location: 0.3),
-                                       .init(color: accent.opacity(0.3), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    // Presse-papiers : noir pur, comme les cartes l'attendent.
-                    .opacity(open && ui.effectivePage != .clipboard ? 1 : 0)
 
                 ZStack(alignment: .top) {
-                    if ui.fileDragActive && settings.enableFiles && settings.enableConverter {
+                    if (ui.fileDragActive || Self.dropTest) && settings.enableFiles && settings.enableConverter {
                         DropChooser(tray: tools.tray, converter: tools.converter, ui: ui, accent: accent).transition(.opacity)
                     } else {
                         switch ui.effectivePage {
@@ -86,32 +91,35 @@ struct NotchRootView: View {
                         }
                     }
                 }
-                .frame(width: ui.pageSize.width, height: ui.pageSize.height, alignment: .top)
+                .frame(width: ui.contentWidth, height: ui.pageSize.height, alignment: .top)
+                .frame(width: ui.pageSize.width, alignment: .top)
                 .animation(.easeOut(duration: 0.18), value: ui.effectivePage)
                 .opacity(open ? 1 : 0)
                 .animation(open ? Anim.expandedIn : Anim.expandedOut, value: open)
                 .allowsHitTesting(open)
 
-                // Le presse-papiers a ses propres boutons d'outils (dans la rangée des filtres).
-                PageTabs(ui: ui, accent: accent)
-                    .frame(width: ui.pageSize.width)
-                    .opacity(open && (ui.effectivePage != .clipboard || ui.fileDragActive) ? 1 : 0)
-                    .animation(open ? Anim.expandedIn : Anim.expandedOut, value: open)
-                    .allowsHitTesting(open && (ui.effectivePage != .clipboard || ui.fileDragActive))
+                // Annonce d'une copie, sur l'encoche fermée : aperçu à gauche, coche à droite.
+                if let flash {
+                    CopyFlash(item: flash, store: tools.clipboard, notchWidth: g.notchWidth, height: g.notchHeight)
+                        .transition(.opacity)
+                        .id(flash.id)
+                }
             }
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(shape)
             // Sur un Mac sans encoche, la forme simulée n'apparaît qu'une fois ouverte.
-            .opacity(open || g.hasHardwareNotch ? 1 : 0)
+            .opacity(open || flash != nil || g.hasHardwareNotch ? 1 : 0)
             .animation(Anim.shape, value: open)
+            .animation(.spring(response: 0.42, dampingFraction: 0.72), value: flash?.id)
             .animation(Anim.shape, value: ui.effectivePage)
             .animation(Anim.shape, value: settings.clipCardSize)
+            .animation(Anim.shape, value: converter.phase == .idle)
             .animation(.easeOut(duration: 0.25), value: g)
 
             // Aperçu d'un clip : second bloc noir sous l'encoche.
             if open, ui.effectivePage == .clipboard, let pid = browse.previewID, let it = tools.clipboard.item(pid) {
                 ClipPreviewBox(item: it, store: tools.clipboard, accent: accent) { browse.previewID = nil }
-                    .frame(width: ui.pageSize.width - 28, height: ClipStyle.previewHeight)
+                    .frame(width: ui.contentWidth, height: ClipStyle.previewHeight)
                     .background(Color.black)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .offset(y: ui.pageSize.height + ClipStyle.previewGap)
@@ -119,9 +127,70 @@ struct NotchRootView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: browse.previewID)
+        .overlay { HoverLabelOverlay(windowWidth: NotchGeometry.panelSize.width) }
         .frame(width: NotchGeometry.panelSize.width, height: NotchGeometry.panelSize.height, alignment: .top)
         // Changer de langue reconstruit l'interface avec les nouveaux textes.
         .id(settings.language.rawValue)
+    }
+}
+
+/// Contenu de l'annonce d'une copie : aperçu du clip (couleur, miniature, icône) et coche qui rebondit.
+struct CopyFlash: View {
+    static let wing: CGFloat = 40
+    let item: ClipItem
+    let store: ClipboardStore
+    let notchWidth: CGFloat
+    let height: CGFloat
+    @State private var shown = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            preview
+                .frame(width: 20, height: 20)
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .frame(width: Self.wing)
+                .scaleEffect(shown ? 1 : 0.4)
+                .opacity(shown ? 1 : 0)
+            Spacer(minLength: notchWidth)
+            Image(systemName: "checkmark")
+                .font(.system(size: 9, weight: .heavy))
+                .foregroundStyle(.black)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(Color.white))
+                .frame(width: Self.wing)
+                .scaleEffect(shown ? 1 : 0.3)
+                .opacity(shown ? 1 : 0)
+        }
+        .frame(width: notchWidth + 2 * Self.wing, height: height)
+        .onAppear {
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.55).delay(0.12)) { shown = true }
+        }
+    }
+
+    @ViewBuilder private var preview: some View {
+        switch item.kind {
+        case .color:
+            Circle().fill(item.color ?? .gray).overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+        case .image:
+            if let img = store.thumbnail(item) {
+                Image(nsImage: img).resizable().aspectRatio(contentMode: .fill)
+            } else { symbol("photo") }
+        case .file:
+            if let u = item.fileURLs.first {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: u.path)).resizable()
+            } else { symbol("doc") }
+        default:
+            if let icon = ClipFormat.appIcon(item.appBundle), item.kind != .link {
+                Image(nsImage: icon).resizable()
+            } else {
+                symbol(item.sensitive ? "lock.fill" : item.kind.symbol)
+            }
+        }
+    }
+
+    private func symbol(_ s: String) -> some View {
+        Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 20, height: 20).background(Color.white.opacity(0.15))
     }
 }
 

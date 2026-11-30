@@ -2,189 +2,6 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-// MARK: - Dépôt de fichiers
-
-struct FilesPage: View {
-    @ObservedObject var tray: FileTray
-    @ObservedObject var ui: NotchUIState
-    let accent: Color
-    @StateObject private var target = HoverBox()
-
-    private let slotW: CGFloat = 92
-    private let sidePad: CGFloat = 22
-
-    private func ropeY(_ x: CGFloat, top: CGFloat, span: CGFloat) -> CGFloat {
-        let u = ((x - 8).truncatingRemainder(dividingBy: span)) / span
-        return top + 28 * (1 - u) * u
-    }
-
-    var body: some View {
-        let size = ui.pageSize
-        let notchH = ui.geometry.notchHeight
-        let areaH = size.height - notchH
-        let top: CGFloat = 12
-        let span = size.width - 16
-        let n = tray.items.count
-        let contentW = max(size.width, 2 * sidePad + slotW * CGFloat(n))
-        let segs = max(1, Int(ceil((contentW - 16) / span)))
-
-        VStack(spacing: 0) {
-            Spacer().frame(height: notchH)
-            ZStack(alignment: .topLeading) {
-                if n == 0 {
-                    emptyState
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 0) {
-                            Color.clear.frame(width: sidePad, height: 1)
-                            ForEach(Array(tray.items.enumerated()), id: \.element.id) { i, item in
-                                let cx = sidePad + slotW * (CGFloat(i) + 0.5)
-                                FileCard(item: item, tray: tray)
-                                    .rotationEffect(.degrees([-2.0, 1.6, -1.2, 2.2, -1.6][i % 5]), anchor: .top)
-                                    .frame(width: slotW, alignment: .top)
-                                    .padding(.top, ropeY(cx, top: top, span: span) - 2)
-                                    .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity),
-                                                            removal: .opacity))
-                            }
-                            Color.clear.frame(width: sidePad, height: 1)
-                        }
-                        .animation(.spring(response: 0.4, dampingFraction: 0.72), value: tray.items.map(\.id))
-                        .frame(width: contentW, alignment: .leading)
-                        .background(alignment: .topLeading) {
-                            Path { p in
-                                for k in 0..<segs {
-                                    let x0 = 8 + CGFloat(k) * span
-                                    p.move(to: CGPoint(x: x0, y: top))
-                                    p.addQuadCurve(to: CGPoint(x: x0 + span, y: top),
-                                                   control: CGPoint(x: x0 + span / 2, y: top + 14))
-                                }
-                            }
-                            .stroke(Color(red: 0.86, green: 0.74, blue: 0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-                            .shadow(color: .black.opacity(0.5), radius: 1.5, y: 1)
-                        }
-                    }
-                    .frame(width: size.width, height: areaH - 24, alignment: .topLeading)
-
-                    HStack {
-                        Text(n == 1 ? tr("1 item · drag it anywhere") : tr("%d items · drag them anywhere", n))
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.45))
-                        Spacer()
-                        Button(tr("Remove all")) { tray.clear() }
-                            .buttonStyle(PressStyle())
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.55))
-                    }
-                    .padding(.horizontal, 26)
-                    .frame(width: size.width)
-                    .offset(y: areaH - 22)
-                }
-            }
-            .frame(width: size.width, height: areaH, alignment: .topLeading)
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(accent.opacity(target.on ? 0.9 : 0), style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(accent.opacity(target.on ? 0.12 : 0)))
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 12)
-                    .animation(.easeOut(duration: 0.15), value: target.on)
-                    .allowsHitTesting(false)
-            }
-        }
-        .frame(width: size.width, height: size.height, alignment: .top)
-        .onDrop(of: [UTType.fileURL], isTargeted: Binding(get: { target.on }, set: { target.on = $0 })) { providers in
-            for p in providers {
-                _ = p.loadObject(ofClass: URL.self) { url, _ in
-                    if let url { DispatchQueue.main.async { tray.add([url]) } }
-                }
-            }
-            return true
-        }
-        .onAppear { if ui.expanded { tray.startWatching() } }
-        .onChange(of: ui.expanded) { _, open in open ? tray.startWatching() : tray.stopWatching() }
-        .onDisappear { tray.stopWatching() }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 7) {
-            Image(systemName: "tray.and.arrow.down")
-                .font(.system(size: 24, weight: .light))
-                .foregroundStyle(.white.opacity(target.on ? 0.9 : 0.4))
-            Text(tr("Drop files or folders here"))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.6))
-            Text(tr("They stay hanging until you take them back."))
-                .font(.system(size: 10.5))
-                .foregroundStyle(.white.opacity(0.4))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.bottom, 14)
-    }
-}
-
-private struct FileCard: View {
-    let item: TrayItem
-    @ObservedObject var tray: FileTray
-    @StateObject private var hover = HoverBox()
-
-    var body: some View {
-        VStack(spacing: 4) {
-            ZStack(alignment: .top) {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.white.opacity(0.1))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
-                    .overlay(
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: item.path))
-                            .resizable()
-                            .frame(width: 40, height: 40)
-                            .padding(.top, 6)
-                    )
-                    .frame(width: 66, height: 60)
-                    .shadow(color: .black.opacity(0.45), radius: hover.on ? 8 : 4, y: 2)
-                    .padding(.top, 7)
-                Peg()
-            }
-            .overlay(alignment: .topTrailing) {
-                if hover.on {
-                    Button { tray.remove(item) } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 8, weight: .heavy))
-                            .foregroundStyle(.white)
-                            .frame(width: 18, height: 18)
-                            .background(Circle().fill(Color.black.opacity(0.75)))
-                            .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.5))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(PressStyle())
-                    .offset(x: -3, y: 12)
-                    .transition(.scale(scale: 0.5).combined(with: .opacity))
-                    .help(tr("Remove from tray (the file stays untouched)"))
-                }
-            }
-            Text(item.name)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.75))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(width: 82)
-        }
-        .scaleEffect(hover.on ? 1.08 : 1, anchor: .top)
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hover.on)
-        .hoverAlways { hover.on = $0 }
-        .onTapGesture { NSWorkspace.shared.open(item.url) }
-        .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
-        .contextMenu {
-            Button(tr("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
-            Button(tr("Copy path")) {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(item.path, forType: .string)
-            }
-            Button(tr("Remove from tray")) { tray.remove(item) }
-        }
-        .help(item.path)
-    }
-}
-
 // MARK: - Batterie et système
 
 enum SystemMetric: String, CaseIterable, Identifiable {
@@ -218,27 +35,50 @@ struct SystemPage: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            Spacer().frame(height: ui.geometry.notchHeight + 2)
-            heroView
-                .id(hero)
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                .frame(height: 46)
-            HStack(spacing: 0) {
-                ForEach(others) { m in
-                    // Seule la jauge elle-même est cliquable, pas le vide autour : le geste est posé
-                    // avant que la colonne ne s'étire sur toute sa largeur.
-                    gauge(m)
-                        .contentShape(Rectangle())
-                        .onTapGesture { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { settings.systemHero = m.rawValue } }
-                        .help(tr("Show “%@” in large", m.title))
-                        .frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 0) {
+            ToolChrome(ui: ui, page: .system, subtitle: monitor.thermal == "" ? nil : tr("Thermal pressure: %@", monitor.thermal),
+                       actions: {
+                RoundButton(symbol: "waveform.path.ecg", help: tr("Open Activity Monitor")) {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
+                }
+                if monitor.battery.hasBattery {
+                    RoundButton(symbol: "battery.100percent", help: tr("Battery settings")) {
+                        if let u = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") {
+                            NSWorkspace.shared.open(u)
+                        }
+                    }
+                }
+            }, extra: {
+                // Choix de l'info affichée en grand : un bouton rond par mesure (celle en grand en blanc).
+                Capsule().fill(.white.opacity(0.18)).frame(width: 1.5, height: 18).padding(.horizontal, 2)
+                MetricPicker(metrics: SystemMetric.allCases.filter { $0 != .battery || monitor.battery.hasBattery },
+                             selected: hero, symbol: symbol) { m in
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { settings.systemHero = m.rawValue }
+                }
+            })
+            VStack(spacing: 8) {
+                heroView
+                    .id(hero)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                    .frame(height: 50)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
+                HStack(spacing: 8) {
+                    ForEach(others) { m in
+                        gauge(m)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(ToolStyle.panel))
+                            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .onTapGesture { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { settings.systemHero = m.rawValue } }
+                            .help(tr("Show “%@” in large", m.title))
+                    }
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 30)
-        .padding(.bottom, 10)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: hero)
         .onChange(of: hero) { _, h in monitor.trackHistory = (h == .cpu) }
         .onAppear { monitor.trackHistory = (hero == .cpu); if ui.expanded { monitor.start() } }
@@ -289,7 +129,7 @@ struct SystemPage: View {
         if m == .battery { return batteryColor }
         if m == .pressure { return pressureColor }
         let v = fraction(m)
-        return v > 0.9 ? Color(red: 1, green: 0.4, blue: 0.4) : (v > 0.75 ? Color(red: 1, green: 0.7, blue: 0.3) : accent)
+        return v > 0.9 ? Color(red: 1, green: 0.4, blue: 0.4) : (v > 0.75 ? Color(red: 1, green: 0.7, blue: 0.3) : .white)
     }
 
     private var batteryColor: Color {
@@ -312,34 +152,58 @@ struct SystemPage: View {
 
     // MARK: Info en grand
 
+    private func history(_ m: SystemMetric) -> [Double]? {
+        switch m {
+        case .cpu: return monitor.cpuHistory
+        case .memory: return monitor.memoryHistory
+        case .pressure: return monitor.pressureHistory
+        default: return nil
+        }
+    }
+
     @ViewBuilder private var heroView: some View {
         switch hero {
         case .battery: batteryHero
         case .cpu:
-            bigNumber(String(format: "%.0f %%", monitor.cpu * 100), tr("CPU · load"), color: color(.cpu)) {
-                VStack(alignment: .trailing, spacing: 3) {
-                    Sparkline(values: monitor.cpuHistory, color: color(.cpu)).frame(width: 150, height: 28)
-                    Text(tr("Thermal pressure: %@", monitor.thermal))
-                        .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45))
-                }
-            }
+            bigNumber(String(format: "%.0f %%", monitor.cpu * 100), tr("CPU · load"),
+                      color: color(.cpu)) { chart(.cpu) }
         case .memory:
             bigNumber(String(format: "%.0f %%", monitor.memoryUsed * 100),
                       tr("%.1f of %.0f GB used", monitor.memoryUsedGB, monitor.memoryTotalGB),
-                      color: color(.memory)) { bar(monitor.memoryUsed, color(.memory)) }
+                      color: color(.memory)) { chart(.memory) }
         case .pressure:
-            bigNumber(pressureName, tr("Memory pressure"), color: pressureColor) {
-                VStack(alignment: .trailing, spacing: 4) {
-                    bar(monitor.pressure, pressureColor)
-                    Text(tr("%.0f%% of memory unavailable", monitor.pressure * 100))
-                        .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
-                }
-            }
+            bigNumber(pressureName, tr("%.0f%% of memory unavailable", monitor.pressure * 100),
+                      color: pressureColor) { chart(.pressure) }
         case .disk:
             bigNumber(tr("%.0f GB", monitor.diskFreeGB),
                       tr("free of %.0f GB · %.0f%% used", monitor.diskTotalGB, monitor.diskUsed * 100),
-                      color: color(.disk)) { bar(monitor.diskUsed, color(.disk)) }
+                      color: color(.disk)) { capacity(monitor.diskUsed, color(.disk), width: 260, height: 14) }
         }
+    }
+
+    /// Grande courbe des 80 dernières secondes, avec repères à 50 et 100 %.
+    private func chart(_ m: SystemMetric) -> some View {
+        ZStack {
+            VStack(spacing: 0) {
+                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+                Spacer()
+                Rectangle().fill(.white.opacity(0.05)).frame(height: 1)
+                Spacer()
+                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+            }
+            Sparkline(values: history(m) ?? [], color: color(m))
+        }
+        .frame(width: 260, height: 48)
+    }
+
+    /// Barre de capacité : partie utilisée pleine, reste en gris.
+    private func capacity(_ value: Double, _ c: Color, width: CGFloat, height: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(.white.opacity(0.12))
+            Capsule().fill(c).frame(width: max(height, width * max(0.02, min(1, value))))
+        }
+        .frame(width: width, height: height)
+        .animation(.easeOut(duration: 0.5), value: value)
     }
 
     private func bar(_ value: Double, _ c: Color) -> some View {
@@ -400,41 +264,90 @@ struct SystemPage: View {
 
     // MARK: Jauges (cliquables)
 
+    private func symbol(_ m: SystemMetric) -> String {
+        switch m {
+        case .battery: return monitor.battery.isCharging ? "battery.100percent.bolt" : "battery.75percent"
+        case .cpu: return "cpu"
+        case .memory: return "memorychip"
+        case .pressure: return "gauge.with.dots.needle.33percent"
+        case .disk: return "internaldrive"
+        }
+    }
+
+    /// Tuile : nom, valeur en grand, puis une petite courbe (ou une barre pour la batterie et le disque).
     private func gauge(_ m: SystemMetric) -> some View {
         let value = fraction(m)
-        return VStack(spacing: 5) {
-            ZStack {
-                Circle().stroke(.white.opacity(0.14), lineWidth: 5)
-                Circle()
-                    .trim(from: 0, to: max(0.01, min(1, value)))
-                    .stroke(color(m), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(.easeOut(duration: 0.5), value: value)
-                Text("\(Int((value * 100).rounded()))")
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol(m)).font(.system(size: 9.5, weight: .semibold))
+                Text(m.title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
             }
-            .frame(width: 46, height: 46)
-            VStack(spacing: 0) {
-                Text(m.title).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
-                Text(detail(m)).font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+            .foregroundStyle(.white.opacity(0.55))
+            Text(m == .pressure ? pressureName : "\(Int((value * 100).rounded())) %")
+                .font(.system(size: 17, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            Group {
+                if let h = history(m) {
+                    Sparkline(values: h, color: color(m), lineWidth: 1.3)
+                } else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Spacer(minLength: 0)
+                        GeometryReader { g in capacity(value, color(m), width: g.size.width, height: 6) }
+                            .frame(height: 6)
+                    }
+                }
+            }
+            .frame(height: 20)
+            Text(detail(m)).font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Sélecteur de l'info affichée en grand : une pastille groupant une petite icône par mesure.
+private struct MetricPicker: View {
+    let metrics: [SystemMetric]
+    let selected: SystemMetric
+    let symbol: (SystemMetric) -> String
+    let pick: (SystemMetric) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(metrics) { m in
+                Button { pick(m) } label: {
+                    Image(systemName: symbol(m))
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(m == selected ? Color.black : .white.opacity(0.8))
+                        .frame(width: 30, height: 24)
+                        .background(Capsule().fill(m == selected ? Color.white : .clear))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressStyle())
+                .hoverLabel(m.title)
             }
         }
-        .fixedSize()
+        .padding(2)
+        .background(Capsule().fill(ClipStyle.chipFill))
+        .animation(.easeOut(duration: 0.15), value: selected)
     }
 }
 
 private struct Sparkline: View {
     let values: [Double]
     let color: Color
+    var lineWidth: CGFloat = 1.8
 
     var body: some View {
         GeometryReader { g in
-            // La mesure la plus récente est à droite ; la courbe défile vers la gauche.
-            let step = g.size.width / 39
-            let pts = values.enumerated().map { i, v in
-                CGPoint(x: g.size.width - CGFloat(values.count - 1 - i) * step,
-                        y: g.size.height * (1 - CGFloat(min(1, max(0, v)))))
+            // La mesure la plus récente est à droite. Tant que l'historique est court, la courbe s'étire sur
+            // toute la largeur (une seule mesure donne une ligne plate) ; ensuite elle défile vers la gauche.
+            let vals = values.count == 1 ? [values[0], values[0]] : values
+            let step = g.size.width / CGFloat(max(1, vals.count - 1))
+            let pts = vals.enumerated().map { i, v in
+                CGPoint(x: g.size.width - CGFloat(vals.count - 1 - i) * step,
+                        y: max(1, g.size.height * (1 - CGFloat(min(1, max(0, v))))))
             }
             ZStack {
                 Path { p in
@@ -444,13 +357,17 @@ private struct Sparkline: View {
                     p.addLine(to: CGPoint(x: pts.last!.x, y: g.size.height))
                     p.closeSubpath()
                 }
-                .fill(LinearGradient(colors: [color.opacity(0.35), color.opacity(0)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                 Path { p in
                     guard let f = pts.first else { return }
                     p.move(to: f)
                     pts.dropFirst().forEach { p.addLine(to: $0) }
                 }
-                .stroke(color, style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+                // Dernière mesure
+                if let last = pts.last {
+                    Circle().fill(color).frame(width: lineWidth * 3, height: lineWidth * 3).position(last)
+                }
             }
         }
     }

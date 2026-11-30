@@ -13,6 +13,12 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
     func start(store: ClipboardStore) {
         self.store = store
         UNUserNotificationCenter.current().delegate = self
+        // Boutons de la notification : copier le clip, ou l'ouvrir dans la bibliothèque.
+        let copy = UNNotificationAction(identifier: "copy", title: tr("Copy"), options: [])
+        let show = UNNotificationAction(identifier: "show", title: tr("Show in library"), options: [.foreground])
+        UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: "clipReminder", actions: [copy, show], intentIdentifiers: [], options: []),
+        ])
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { note in
@@ -97,15 +103,43 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// Notification claire : quoi (nom du clip), d'où et quand il a été copié, puis son contenu.
     private func notify(_ item: ClipItem) {
         let c = UNMutableNotificationContent()
-        c.title = tr("Clip reminder")
-        c.body = item.kind == .image ? tr("Image from %@", item.appName ?? "?") : String(item.headline.prefix(180))
+        let name = (item.title?.isEmpty == false) ? item.title! : item.kind.singular
+        c.title = tr("⏰ Reminder: %@", name)
+        c.subtitle = [item.appName.map { tr("Copied from %@", $0) }, ClipFormat.relative(item.date)]
+            .compactMap { $0 }.joined(separator: " · ")
+        c.body = Self.preview(item)
         c.sound = .default
+        c.categoryIdentifier = "clipReminder"
         c.userInfo = ["clip": item.id.uuidString]
+        // Image : miniature jointe à la notification (copie temporaire, macOS déplace le fichier).
+        if item.kind == .image, let store {
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("notchloft-\(UUID().uuidString).png")
+            if (try? FileManager.default.copyItem(at: store.blobURL(item.id, "png"), to: tmp)) != nil,
+               let att = try? UNNotificationAttachment(identifier: "image", url: tmp) {
+                c.attachments = [att]
+            }
+        }
         let req = UNNotificationRequest(identifier: "clip-\(item.id.uuidString)-\(Date().timeIntervalSince1970)",
                                         content: c, trigger: nil)
         UNUserNotificationCenter.current().add(req)
+    }
+
+    private static func preview(_ item: ClipItem) -> String {
+        if item.sensitive { return tr("Sensitive content") }
+        switch item.kind {
+        case .image:
+            let size = item.pixelWidth.map { "\($0) × \(item.pixelHeight ?? 0)" } ?? ""
+            if let ocr = item.ocr, !ocr.isEmpty { return size + " · " + String(ocr.prefix(140)) }
+            return tr("Image") + (size.isEmpty ? "" : " · " + size)
+        case .file: return item.fileURLs.map(\.lastPathComponent).joined(separator: ", ")
+        case .combo: return tr("%d items together", item.parts?.count ?? 0)
+        default:
+            let flat = item.text.replacingOccurrences(of: "\n", with: " ")
+            return String(flat.prefix(220)) + (flat.count > 220 ? "…" : "")
+        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
@@ -116,9 +150,18 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let s = response.notification.request.content.userInfo["clip"] as? String
+        let action = response.actionIdentifier
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                if let s, let id = UUID(uuidString: s), let store = ClipReminders.shared.store, let it = store.item(id) {
+                guard let s, let id = UUID(uuidString: s), let store = ClipReminders.shared.store, let it = store.item(id)
+                else { return }
+                switch action {
+                case "copy":
+                    store.copy(it)
+                case "show":
+                    ClipReminders.shared.onOpen?(id)
+                default:
+                    // Clic sur la notification : copie le clip et l'affiche dans la bibliothèque.
                     store.copy(it)
                     ClipReminders.shared.onOpen?(id)
                 }

@@ -51,6 +51,14 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 
 <sub>Batterie et système</sub>
 
+<img src="docs/fr/welcome.png" width="460" alt="L'écran d'accueil et son tutoriel en une minute">
+
+<sub>Accueil et tutoriel</sub>
+
+<img src="docs/fr/permissions.png" width="460" alt="La vérification des autorisations : ce que chaque accès permet, et son état">
+
+<sub>Vérification des autorisations</sub>
+
 </div>
 
 ## Fonctionnalités
@@ -61,11 +69,14 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 - **Collage rapide** : **⌃⌘V** ouvre l'encoche avec la recherche, tu choisis au clavier (← → choisir, Espace aperçu, ↩ coller, ⇧↩ en texte brut, Échap fermer). Le raccourci se change dans le menu.
 - **⌃⌘1 à ⌃⌘0** collent les 10 dernières copies sans rien ouvrir.
 - **Recherche** dans le texte, le nom de l'app… et le **texte des images** (OCR, sur ton Mac).
-- **Filtres** par type, par app d'origine et par **collections** que tu crées (Prompts, Extraits, Inspiration…), plus les **favoris**.
+- **Filtres** par type, par app d'origine et par **collections** que tu crées (des idées comme Prompts, Extraits ou Inspiration sont proposées à la création), plus les **favoris**.
 - **Aperçu** en grand sous l'encoche (bouton œil ou Espace). Pour une couleur : HEX, RGB, CMYK et HSL, prêts à copier.
 - **Copier en** texte brut, MAJUSCULES, minuscules ou Majuscule En Début De Mot.
 - **Raccourcis de texte** : donne un mot comme `;salut` à un clip, tape-le n'importe où, il est remplacé par le clip.
 - **Multi-copie** : ⌘-clic sur plusieurs cartes (texte, images, fichiers) puis « Combiner » pour les coller d'un coup.
+- **Supprime** un clip à l'unité (corbeille sur la carte, dans l'aperçu, ou ⌘⌫ dans le collage rapide), ou **vide tout** en deux clics (les favoris restent ; clic droit pour tout effacer).
+- **Une petite animation** dans l'encoche à chaque copie : elle s'élargit un instant avec un aperçu du clip et une coche (désactivable).
+- **Chaque bouton affiche son nom** au survol.
 - **Rappels** sur un clip : dans 15 minutes, dans 1 heure, ce soir, demain, à la date de ton choix, ou quand tu reviens dans l'app d'où il vient.
 - **Pipette** pour prendre une couleur à l'écran, **capture de texte** pour copier le texte d'une zone de l'écran, **notes** rapides.
 - **Bibliothèque** dans une fenêtre : tout l'historique classé par jour, collections, types, apps, et le détail de chaque clip (modifier le texte, nom, raccourci, collections, rappel).
@@ -75,7 +86,7 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 ### 🧷 Étendoir à captures d'écran
 - Tes dernières captures (jusqu'à 30) s'accrochent à une corde à linge, avec leurs pinces. Fais défiler à gauche ou à droite pour voir les autres.
 - **Tout y passe** : captures d'écran, **enregistrements d'écran** (avec leur durée), et captures copiées dans le presse-papiers (⌃⇧⌘3 / ⌃⇧⌘4).
-- **Animation** : à chaque nouvelle capture, la miniature s'envole vers l'encoche, qui s'ouvre un instant pour l'accrocher.
+- **Animation** : chaque nouvelle capture s'envole vers l'encoche là où disparaît la miniature de macOS, et l'encoche s'ouvre un instant pour la montrer.
 - Clic pour ouvrir, **glisse-dépose** vers n'importe quelle app, **croix** au survol qui met la capture à la corbeille (elle disparaît donc aussi du Bureau, et tu peux la récupérer dans la corbeille), clic droit pour copier, afficher dans le Finder, ou la retirer de l'étendoir seulement (le fichier reste intact).
 
 ### 📥 Dépôt de fichiers
@@ -98,12 +109,14 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 
 ### 🔋 Batterie et système
 - Niveau, état de charge, temps restant, santé et cycles de la batterie, plus processeur, mémoire, **pression mémoire** (normale / élevée / critique, comme le Moniteur d'activité) et disque.
-- **Tu choisis ce qui s'affiche en grand** : clique sur une jauge pour la mettre en avant (ou utilise le menu de la barre des menus). Le processeur y ajoute sa courbe en direct.
+- **Tu choisis ce qui s'affiche en grand**, directement dans l'encoche : un petit sélecteur à côté des boutons d'outils, ou un clic sur une tuile. Chaque tuile montre une courbe en direct des 80 dernières secondes (processeur, mémoire, pression mémoire) ou une barre (batterie, disque).
 
 ### Et aussi
-- **Boutons d'outils** dans la notch pour passer d'un outil à l'autre.
+- **Écran d'accueil** au premier lancement avec un tutoriel en une minute, et une **vérification des autorisations** (menu → Vérifier les autorisations…) qui montre ce que permet chaque accès macOS et ouvre le bon endroit des Réglages Système.
+- **Rappels clairs** : la notification dit quel clip, d'où et quand il a été copié, montre son contenu (ou l'image), avec les boutons **Copier** et **Afficher dans la bibliothèque**.
+- **Boutons d'outils** dans l'encoche pour passer d'un outil à l'autre, celui ouvert en blanc.
 - **Anglais ou français** : l'interface est en anglais par défaut ; passe en français dans le menu de la barre des menus → Language.
-- **Personnalisable** depuis l'icône de la barre des menus : clic qui colle ou copie, taille des cartes, filtres, raccourcis, OCR, règles, page à l'ouverture, outils actifs, couleur d'accent, retour haptique, lancement au démarrage, mises à jour.
+- **Personnalisable** depuis l'icône de la barre des menus : clic qui colle ou copie, taille des cartes, filtres, raccourcis, OCR, règles, page à l'ouverture, outils actifs, couleur de sélection, retour haptique, animation des copies, lancement au démarrage, mises à jour.
 - **Discret** : aucune icône dans le Dock ; l'encoche reste invisible tant que tu ne la survoles pas.
 - **Pour tous les Mac** : sur un Mac sans encoche, une encoche simulée prend le relais.
 
@@ -114,6 +127,7 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 3. Au premier lancement, macOS affiche un avertissement car l'app n'est pas notarisée. Ouvre **Réglages Système → Confidentialité et sécurité**, descends jusqu'à NotchLoft et clique sur **Ouvrir quand même**.
 4. Pour coller automatiquement et utiliser les raccourcis de texte, autorise NotchLoft dans **Réglages Système → Confidentialité et sécurité → Accessibilité**.
 5. Pour l'étendoir, autorise l'accès au dossier des captures (Bureau par défaut) quand macOS te le demande.
+6. L'écran d'accueil liste chaque autorisation avec son état. Si NotchLoft n'est pas dans une liste des Réglages Système, clique sur **+** sous la liste et choisis NotchLoft dans Applications.
 
 ## Limites
 

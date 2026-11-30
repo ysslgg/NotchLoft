@@ -25,8 +25,11 @@ if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
     cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
 
-echo "▸ Signature ad hoc"
-codesign --force --deep --sign - "$APP"
+# SIGN_ID="NotchLoft Dev" ./build.sh : signe avec un certificat local, pour que macOS garde les
+# autorisations (Accessibilité…) d'une compilation à l'autre. Sans SIGN_ID : signature ad hoc.
+SIGN="${SIGN_ID:--}"
+echo "▸ Signature (${SIGN})"
+codesign --force --deep --sign "$SIGN" "$APP"
 
 echo "✓ $APP"
 lipo -info "$APP/Contents/MacOS/NotchLoft"

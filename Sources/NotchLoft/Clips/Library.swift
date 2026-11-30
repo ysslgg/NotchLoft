@@ -31,13 +31,13 @@ final class ClipLibrary: NSObject, NSWindowDelegate {
             window = w
         }
         window?.contentView = NSHostingView(rootView: LibraryView(store: store, state: state))
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        if let window { WindowActivation.bringForward(window) }
     }
 
     func windowWillClose(_ notification: Notification) {
         // Libère la vue (et ses images) ; la fenêtre sera reconstruite à la prochaine ouverture.
         window?.contentView = nil
+        if let window { WindowActivation.closed(window) }
     }
 }
 
@@ -59,6 +59,7 @@ struct LibraryView: View {
     @ObservedObject var state: LibraryState
     @ObservedObject private var settings = Settings.shared
     @FocusState private var newFocused: Bool
+    @StateObject private var clearConfirm = HoverBox()
 
     private var items: [ClipItem] {
         switch state.section {
@@ -134,6 +135,34 @@ struct LibraryView: View {
                         }
                 }
                 .padding(.horizontal, 10).frame(height: 30)
+                // Exemples à un clic pendant la saisie d'une nouvelle collection.
+                if newFocused || state.wantsNewCollection {
+                    let taken = Set(store.collections.map { $0.name.lowercased() })
+                    let ideas = ClipboardStore.suggestions.filter { !taken.contains($0.name.lowercased()) }
+                    if !ideas.isEmpty {
+                        Text(tr("Ideas")).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
+                            .padding(.horizontal, 10).padding(.top, 2)
+                        FlowLayout(spacing: 5) {
+                            ForEach(ideas, id: \.name) { idea in
+                                Button {
+                                    if let c = store.addCollection(idea.name, symbol: idea.symbol) {
+                                        state.section = .collection(c.id)
+                                    }
+                                    state.newCollection = ""
+                                    state.wantsNewCollection = false
+                                } label: {
+                                    Label(idea.name, systemImage: idea.symbol)
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundStyle(.white.opacity(0.9))
+                                        .padding(.horizontal, 8).frame(height: 24)
+                                        .background(Capsule().fill(ClipStyle.chipFill))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 10).padding(.bottom, 4)
+                    }
+                }
 
                 header(tr("Types"))
                 ForEach(ClipKind.allCases) { k in
@@ -196,6 +225,7 @@ struct LibraryView: View {
             libButton("eyedropper", tr("Pick a color on screen")) { CaptureTools.pickColor(store: store) }
             libButton(settings.pauseCapture ? "play.fill" : "pause.fill",
                       settings.pauseCapture ? tr("Resume capture") : tr("Pause capture")) { settings.pauseCapture.toggle() }
+            ClearAllButton(store: store, confirm: clearConfirm)
         }
         .padding(.horizontal, 18)
         .padding(.top, 34)
@@ -265,7 +295,7 @@ struct LibraryView: View {
         ClipCard(item: it, store: store, accent: settings.accentColor, size: CGSize(width: 184, height: 136),
                  selected: state.selection.contains(it.id),
                  onPick: { picked in
-                     if NSEvent.modifierFlags.contains(.shift), let last = state.selection.first,
+                     if (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.shift), let last = state.selection.first,
                         let a = list.firstIndex(where: { $0.id == last }),
                         let b = list.firstIndex(where: { $0.id == picked.id }) {
                          state.selection = Set(list[min(a, b)...max(a, b)].map(\.id))
@@ -361,6 +391,10 @@ private struct ClipDetail: View {
 
                 GroupBox(tr("Collections")) {
                     VStack(alignment: .leading) {
+                        if store.collections.isEmpty {
+                            Text(tr("No collection yet: create one in the sidebar."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         ForEach(store.collections) { c in
                             Toggle(isOn: Binding(get: { item.collections.contains(c.id) },
                                                  set: { _ in store.toggle(item, in: c) })) {

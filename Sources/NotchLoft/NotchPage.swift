@@ -32,10 +32,14 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .clipboard:
             let card = Settings.shared.clipCardSize.card
             return CGSize(width: 640, height: 36 + 6 + 34 + 22 + card.height + 8 + 14)
-        case .shelf: return CGSize(width: 530, height: 180)
-        case .files: return CGSize(width: 480, height: 178)
-        case .convert: return CGSize(width: 520, height: 296)
-        case .system: return CGSize(width: 480, height: 190)
+        case .shelf, .files:
+            // Même rangée de cartes que le presse-papiers.
+            return CGSize(width: 640, height: ToolStyle.chromeHeight + 22 + Settings.shared.clipCardSize.card.height + 8 + 14)
+        case .convert:
+            // Vide : aussi compact que l'étendoir et le dépôt ; un fichier chargé agrandit la page.
+            let idle = MainActor.assumeIsolated { ToolsHub.shared.converter.phase == .idle }
+            return idle ? NotchPage.files.size : CGSize(width: 640, height: ToolStyle.chromeHeight + 316)
+        case .system: return CGSize(width: 640, height: ToolStyle.chromeHeight + 214)
         }
     }
 

@@ -51,6 +51,14 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 
 <sub>Battery & system</sub>
 
+<img src="docs/welcome.png" width="460" alt="The welcome screen and its one-minute tutorial">
+
+<sub>Welcome & tutorial</sub>
+
+<img src="docs/permissions.png" width="460" alt="The permissions checker: what each macOS permission enables, and its status">
+
+<sub>Permissions checker</sub>
+
 </div>
 
 ## Features
@@ -61,11 +69,14 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 - **Quick paste**: **⌃⌘V** opens the notch with search, and you pick with the keyboard (← → choose, Space preview, ↩ paste, ⇧↩ paste as plain text, Esc close). The shortcut can be changed in the menu.
 - **⌃⌘1 to ⌃⌘0** paste your 10 latest copies without opening anything.
 - **Search** in the text, the app name… and the **text inside images** (OCR, on your Mac).
-- **Filters** by type, by source app, and by **collections** you create (Prompts, Snippets, Inspiration…), plus **favorites**.
+- **Filters** by type, by source app, and by **collections** you create (ideas like Prompts, Snippets or Inspiration are suggested when you create one), plus **favorites**.
 - **Large preview** under the notch (eye button or Space). For a color: HEX, RGB, CMYK and HSL, ready to copy.
 - **Copy as** plain text, UPPERCASE, lowercase or Capitalized.
 - **Text shortcuts**: give a clip a trigger like `;hello`, type it anywhere and it's replaced by the clip.
 - **Multi-copy**: ⌘-click several cards (text, images, files), then "Combine" to paste them all at once.
+- **Delete** any clip on its own (trash button on the card, in the preview, or ⌘⌫ in quick paste), or **clear everything** in two clicks (favorites are kept; right-click for everything).
+- **A small animation** in the notch each time you copy something: it widens for a moment with a preview of the clip and a checkmark (can be turned off).
+- **Every button shows its name** when you hover it.
 - **Reminders** on a clip: in 15 minutes, in 1 hour, this evening, tomorrow, at the date you choose, or when you return to the app it came from.
 - **Color picker** to grab a color on screen, **text capture** to copy the text in an area of the screen, quick **notes**.
 - **Library** in a window: your whole history sorted by day, collections, types, apps, and each clip's details (edit the text, name, shortcut, collections, reminder).
@@ -75,7 +86,7 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 ### 🧷 Screenshot shelf
 - Your latest captures (up to 30) hang on a clothesline with clothespins. Scroll left or right to see the others.
 - **Everything goes in**: screenshots, **screen recordings** (with their duration), and captures copied to the clipboard (⌃⇧⌘3 / ⌃⇧⌘4).
-- **Animation**: each new capture flies to the notch, which opens for a moment to hang it up.
+- **Animation**: each new capture flies to the notch right where macOS's own thumbnail disappears, and the notch opens for a moment to show it.
 - Click to open, **drag and drop** into any app, a **cross** on hover that moves the capture to the Trash (so it disappears from your Desktop too, and you can still recover it from the Trash), right-click to copy, show in Finder, or remove it from the shelf only (the file stays untouched).
 
 ### 📥 File tray
@@ -98,12 +109,14 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 
 ### 🔋 Battery & system
 - Battery level, charging state, time remaining, health and cycles, plus CPU, memory, **memory pressure** (normal / elevated / critical, like Activity Monitor) and disk.
-- **You choose what is shown large**: click a gauge to bring it forward (or use the menu bar menu). The CPU adds a live graph.
+- **You choose what is shown large**, right in the notch: a small selector next to the tool buttons, or click a tile. Each tile shows a live graph of the last 80 seconds (CPU, memory, memory pressure) or a bar (battery, disk).
 
 ### And also
-- **Tool buttons** in the notch to switch between tools.
+- **Welcome screen** on first launch with a one-minute tutorial, and a **permissions checker** (menu → Check permissions…) that shows what each macOS permission enables and opens the right place in System Settings.
+- **Clear reminders**: the notification says which clip, where and when it was copied, shows its content (or the image), with **Copy** and **Show in library** buttons.
+- **Tool buttons** in the notch to switch between tools, the open one in white.
 - **English or French**: the interface is in English by default; switch to French from the menu bar menu → Language.
-- **Customizable** from the menu bar icon: click to paste or copy, card size, filters, shortcuts, OCR, rules, page on open, enabled tools, accent color, haptic feedback, launch at login, update checks.
+- **Customizable** from the menu bar icon: click to paste or copy, card size, filters, shortcuts, OCR, rules, page on open, enabled tools, selection color, haptic feedback, copy animation, launch at login, update checks.
 - **Discreet**: no Dock icon; the notch stays invisible until you hover it.
 - **For every Mac**: on a Mac without a notch, a simulated notch takes over.
 
@@ -114,6 +127,7 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 3. On first launch, macOS shows a warning because the app is not notarized. Open **System Settings → Privacy & Security**, scroll down to NotchLoft and click **Open Anyway**.
 4. To paste automatically and use text shortcuts, allow NotchLoft in **System Settings → Privacy & Security → Accessibility**.
 5. For the shelf, allow access to the screenshots folder (Desktop by default) when macOS asks.
+6. The welcome screen lists every permission with its status. If NotchLoft isn't in a list in System Settings, click **+** under the list and choose NotchLoft in Applications.
 
 ## Limitations
 
