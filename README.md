@@ -6,63 +6,71 @@
 
 # NotchLoft
 
-**The toolbox hidden in your MacBook's notch.**
+**Your clipboard and tools, hidden in your MacBook's notch.**
 
-Now playing, clipboard history, a screenshot shelf, a file tray, a file converter, battery and system stats: hover the notch and everything is there.
+A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tray, a file converter, battery and system stats: hover the notch and everything is there.
 
-[![Download NotchLoft](https://img.shields.io/badge/%E2%AC%87%EF%B8%8E%20Download-NotchLoft.dmg-8A2BE2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
+[![Download NotchLoft](https://img.shields.io/badge/%E2%AC%87%EF%B8%8E%20Download-NotchLoft.dmg-2F6BF2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
 
-![Latest version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?color=8A2BE2&label=version)
-![Downloads](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?color=ec4899&label=downloads)
+![Latest version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?color=2F6BF2&label=version)
+![Downloads](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?color=7C5CFF&label=downloads)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-444?logo=apple&logoColor=white)
 ![Apple Silicon and Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-444)
 
 <br>
 
-<img src="docs/hover.png" width="460" alt="Now playing, when hovering the notch">
-
-<sub>Music</sub>
-
-<img src="docs/shelf.png" width="460" alt="The shelf: your latest screenshots hanging on a clothesline">
-
-<sub>Screenshot shelf</sub>
-
-<img src="docs/clipboard.png" width="400" alt="Clipboard history">
+<img src="docs/clipboard.png" width="560" alt="The clipboard in the notch: color, link, image and text cards">
 
 <sub>Clipboard</sub>
 
-<img src="docs/files.png" width="460" alt="The file tray: files hanging on the clothesline">
+<img src="docs/quickpaste.png" width="560" alt="Quick paste: keyboard search with ⌃⌘V">
+
+<sub>Quick paste (⌃⌘V)</sub>
+
+<img src="docs/preview.png" width="560" alt="A color preview under the notch, with HEX, RGB, CMYK and HSL">
+
+<sub>Preview</sub>
+
+<img src="docs/library.png" width="720" alt="The library: collections, types, apps and a clip's details">
+
+<sub>Library</sub>
+
+<img src="docs/shelf.png" width="480" alt="The shelf: your latest screenshots hanging on a clothesline">
+
+<sub>Screenshot shelf</sub>
+
+<img src="docs/files.png" width="440" alt="The file tray: files hanging on the clothesline">
 
 <sub>File tray</sub>
 
-<img src="docs/converter.png" width="460" alt="The file converter: pick a format, with a description on hover">
+<img src="docs/converter.png" width="480" alt="The file converter: pick a format, with a description on hover">
 
 <sub>File converter</sub>
 
-<img src="docs/system.png" width="420" alt="Battery and system: battery level, CPU, memory and disk">
+<img src="docs/system.png" width="440" alt="Battery and system: battery, CPU, memory, memory pressure and disk">
 
 <sub>Battery & system</sub>
-
-<br>
-
-<img src="docs/compact.png" width="460" alt="The idle notch: artwork on the left, visualizer on the right">
-
-<sub>Idle</sub>
 
 </div>
 
 ## Features
 
-### 🎵 Music
-- Reads the system "Now Playing": Apple Music, Spotify, your browser…
-- **Idle**, the notch widens just a little: artwork on the left (with a progress ring), animated visualizer on the right (the bars follow the sound, bass on the left and treble on the right), a pause symbol when paused. Nothing shows when nothing is playing.
-- **On hover**: artwork, title and artist (scrolling when long), a progress bar you can click or drag, elapsed and remaining time, previous / play-pause / next. Click the source app's icon to open Spotify, Music…
-- Accent colors taken from the artwork, or a fixed color of your choice.
-
 ### 📋 Clipboard
-- History of copied text (30 items); one click puts an item back on the clipboard.
-- Pin the important items: they stay, even after a restart.
-- Passwords copied from password managers (1Password and others) are never recorded.
+- **Everything is kept**: text, links, code, colors, images, files. Each copy becomes a card that shows its content (the color, the image, a preview of the document…), with the app it came from and the time.
+- **Click to paste** straight into the current app (or just copy, your choice), **drag and drop** into any app.
+- **Quick paste**: **⌃⌘V** opens the notch with search, and you pick with the keyboard (← → choose, Space preview, ↩ paste, ⇧↩ paste as plain text, Esc close). The shortcut can be changed in the menu.
+- **⌃⌘1 to ⌃⌘0** paste your 10 latest copies without opening anything.
+- **Search** in the text, the app name… and the **text inside images** (OCR, on your Mac).
+- **Filters** by type, by source app, and by **collections** you create (Prompts, Snippets, Inspiration…), plus **favorites**.
+- **Large preview** under the notch (eye button or Space). For a color: HEX, RGB, CMYK and HSL, ready to copy.
+- **Copy as** plain text, UPPERCASE, lowercase or Capitalized.
+- **Text shortcuts**: give a clip a trigger like `;hello`, type it anywhere and it's replaced by the clip.
+- **Multi-copy**: ⌘-click several cards (text, images, files), then "Combine" to paste them all at once.
+- **Reminders** on a clip: in 15 minutes, in 1 hour, this evening, tomorrow, at the date you choose, or when you return to the app it came from.
+- **Color picker** to grab a color on screen, **text capture** to copy the text in an area of the screen, quick **notes**.
+- **Library** in a window: your whole history sorted by day, collections, types, apps, and each clip's details (edit the text, name, shortcut, collections, reminder).
+- **Privacy**: everything stays on your Mac. Passwords from password managers (1Password and others) are never recorded; detected sensitive content (card numbers, IBAN, API keys, passwords) is masked, never written to disk and forgotten after 2 minutes.
+- **Rules**: maximum size for images and files, skip images or files, pause capture.
 
 ### 🧷 Screenshot shelf
 - Your latest captures (up to 30) hang on a clothesline with clothespins. Scroll left or right to see the others.
@@ -90,13 +98,13 @@ Now playing, clipboard history, a screenshot shelf, a file tray, a file converte
 
 ### 🔋 Battery & system
 - Battery level, charging state, time remaining, health and cycles, plus CPU, memory, **memory pressure** (normal / elevated / critical, like Activity Monitor) and disk.
-- **You choose what is shown large**: click a gauge to bring it forward (or use the ♪ menu). The CPU adds a live graph.
+- **You choose what is shown large**: click a gauge to bring it forward (or use the menu bar menu). The CPU adds a live graph.
 
 ### And also
-- **Tabs** in the notch's wings to switch between tools.
-- **English or French**: the interface is in English by default; switch to French from the ♪ menu → Language.
-- **Customizable** from the menu bar icon: page on open (a fixed page or the last used), enable or disable each tool, visualizer, progress ring, blurred background, haptic feedback, accent color, idle width, hide after a pause, launch at login, update checks.
-- **Discreet**: no Dock icon, and the idle notch hides in full-screen apps (it still opens when you hover the notch). Adjustable in the ♪ menu.
+- **Tool buttons** in the notch to switch between tools.
+- **English or French**: the interface is in English by default; switch to French from the menu bar menu → Language.
+- **Customizable** from the menu bar icon: click to paste or copy, card size, filters, shortcuts, OCR, rules, page on open, enabled tools, accent color, haptic feedback, launch at login, update checks.
+- **Discreet**: no Dock icon; the notch stays invisible until you hover it.
 - **For every Mac**: on a Mac without a notch, a simulated notch takes over.
 
 ## Installation
@@ -104,13 +112,13 @@ Now playing, clipboard history, a screenshot shelf, a file tray, a file converte
 1. Download **NotchLoft.dmg** with the button above.
 2. Open the DMG and drag **NotchLoft** into **Applications**.
 3. On first launch, macOS shows a warning because the app is not notarized. Open **System Settings → Privacy & Security**, scroll down to NotchLoft and click **Open Anyway**.
-4. For the shelf, allow access to the screenshots folder (Desktop by default) when macOS asks.
+4. To paste automatically and use text shortcuts, allow NotchLoft in **System Settings → Privacy & Security → Accessibility**.
+5. For the shelf, allow access to the screenshots folder (Desktop by default) when macOS asks.
 
 ## Limitations
 
-- The clipboard keeps text only, not images or files.
+- No iCloud sync and no iPhone app: the app isn't signed with an Apple developer account.
+- Automatic paste and text shortcuts need Accessibility access; macOS asks again after an update, because the app isn't signed.
 - The shelf can't see captures sent straight to an app (Mail, Messages…): they exist neither as a file nor on the clipboard.
-- The visualizer follows the Mac's sound when you allow it (macOS 14.2 or later); without permission it stays a decorative animation. It can't see DRM-protected audio.
 - The app is not notarized by Apple, hence the warning on first launch.
-- Playback info depends on what the app reports to the system: some players send neither artwork nor duration.
 - Personal use only, see the [license](LICENSE).

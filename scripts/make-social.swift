@@ -7,26 +7,15 @@ let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: W, pixelsHigh: H, 
 NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 let full = NSRect(x: 0, y: 0, width: W, height: H)
-NSGradient(colors: [NSColor(calibratedRed: 0.24, green: 0.09, blue: 0.52, alpha: 1),
-                    NSColor(calibratedRed: 0.55, green: 0.20, blue: 0.80, alpha: 1),
-                    NSColor(calibratedRed: 0.95, green: 0.42, blue: 0.75, alpha: 1)])!.draw(in: full, angle: -30)
+NSGradient(colors: [NSColor(calibratedRed: 0.55, green: 0.78, blue: 1, alpha: 1),
+                    NSColor(calibratedRed: 0.18, green: 0.42, blue: 0.95, alpha: 1),
+                    NSColor(calibratedRed: 0.08, green: 0.19, blue: 0.78, alpha: 1)])!.draw(in: full, angle: 90)
 
-// Capture de l'encoche collée au bord haut ; le fond uni de la capture est rendu transparent.
+// Capture de la fenêtre de l'encoche (fond transparent, `screencapture -o -l<id>`), collée au bord haut.
 let shotRep = NSBitmapImageRep(data: try! Data(contentsOf: URL(fileURLWithPath: a[2])))!
-let c0 = shotRep.colorAt(x: 2, y: 2)!.usingColorSpace(.deviceRGB)!
-for y in 0..<shotRep.pixelsHigh {
-    for x in 0..<shotRep.pixelsWide {
-        guard let c = shotRep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-        let d = sqrt(pow(c.redComponent - c0.redComponent, 2) + pow(c.greenComponent - c0.greenComponent, 2)
-                     + pow(c.blueComponent - c0.blueComponent, 2)) * 255
-        let t = min(1, max(0, (d - 14) / 30))
-        shotRep.setColor(NSColor(deviceRed: c.redComponent, green: c.greenComponent, blue: c.blueComponent,
-                                 alpha: t * t * (3 - 2 * t)), atX: x, y: y)
-    }
-}
 let shot = NSImage(size: NSSize(width: shotRep.pixelsWide, height: shotRep.pixelsHigh))
 shot.addRepresentation(shotRep)
-let sw: CGFloat = 760, sh = sw * CGFloat(shotRep.pixelsHigh) / CGFloat(shotRep.pixelsWide)
+let sw: CGFloat = 820, sh = sw * CGFloat(shotRep.pixelsHigh) / CGFloat(shotRep.pixelsWide)
 shot.draw(in: NSRect(x: (CGFloat(W) - sw) / 2, y: CGFloat(H) - sh, width: sw, height: sh))
 
 // Icône et textes
@@ -36,7 +25,7 @@ func text(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight, _ alpha: CGFloa
                                                   .foregroundColor: NSColor.white.withAlphaComponent(alpha)])
 }
 text("NotchLoft", 92, .heavy, 1, at: NSPoint(x: 350, y: 150))
-text("Music, clipboard, screenshots, files: all in your notch.", 33, .medium, 0.9, at: NSPoint(x: 356, y: 100))
+text("Clipboard, screenshots, files: all in your notch.", 33, .medium, 0.9, at: NSPoint(x: 356, y: 100))
 text("macOS 14+  ·  Apple Silicon and Intel  ·  Free", 23, .regular, 0.7, at: NSPoint(x: 358, y: 58))
 NSGraphicsContext.restoreGraphicsState()
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: a[3]))

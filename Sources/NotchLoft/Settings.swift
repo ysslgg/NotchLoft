@@ -2,11 +2,11 @@ import SwiftUI
 import ServiceManagement
 
 enum AccentChoice: String, CaseIterable, Identifiable {
-    case auto, pink, blue, green, orange, white
+    case violet, pink, blue, green, orange, white
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .auto: tr("From artwork")
+        case .violet: tr("Violet")
         case .pink: tr("Pink")
         case .blue: tr("Blue")
         case .green: tr("Green")
@@ -14,9 +14,9 @@ enum AccentChoice: String, CaseIterable, Identifiable {
         case .white: tr("White")
         }
     }
-    var color: Color? {
+    var color: Color {
         switch self {
-        case .auto: nil
+        case .violet: Color(hue: 0.78, saturation: 0.55, brightness: 1)
         case .pink: Color(hue: 0.92, saturation: 0.6, brightness: 1)
         case .blue: Color(hue: 0.58, saturation: 0.65, brightness: 1)
         case .green: Color(hue: 0.38, saturation: 0.65, brightness: 0.95)
@@ -26,76 +26,90 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     }
 }
 
-enum CompactWidth: String, CaseIterable, Identifiable {
-    case narrow, normal, wide
+/// Taille des cartes du presse-papiers dans l'encoche.
+enum ClipCardSize: String, CaseIterable, Identifiable {
+    case small, medium, large
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .narrow: tr("Narrow")
-        case .normal: tr("Normal")
-        case .wide: tr("Wide")
+        case .small: tr("Small")
+        case .medium: tr("Medium")
+        case .large: tr("Large")
         }
     }
-    var side: CGFloat {
+    var card: CGSize {
         switch self {
-        case .narrow: 38
-        case .normal: 46
-        case .wide: 58
+        case .small: CGSize(width: 116, height: 88)
+        case .medium: CGSize(width: 136, height: 104)
+        case .large: CGSize(width: 164, height: 124)
         }
     }
 }
 
-enum IdleDelay: String, CaseIterable, Identifiable {
-    case never, s15, s45, min2
+/// Ce que fait un clic sur une carte du presse-papiers.
+enum ClipClickAction: String, CaseIterable, Identifiable {
+    case paste, copy
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .never: tr("Never")
-        case .s15: tr("15 seconds")
-        case .s45: tr("45 seconds")
-        case .min2: "2 minutes"
-        }
-    }
-    var seconds: TimeInterval? {
-        switch self {
-        case .never: nil
-        case .s15: 15
-        case .s45: 45
-        case .min2: 120
+        case .paste: tr("Paste into the current app")
+        case .copy: tr("Copy only")
         }
     }
 }
+
+/// Raccourci qui ouvre le collage rapide.
+enum QuickPasteShortcut: String, CaseIterable, Identifiable {
+    case ctrlCmdV, optCmdV, shiftCmdV, ctrlOptV
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .ctrlCmdV: "⌃⌘V"
+        case .optCmdV: "⌥⌘V"
+        case .shiftCmdV: "⇧⌘V"
+        case .ctrlOptV: "⌃⌥V"
+        }
+    }
+}
+
+/// Limite de taille des images et fichiers enregistrés (0 = aucune).
+let clipSizeLimits: [Int] = [1, 5, 10, 25, 50, 100, 250, 0]
 
 /// Réglages personnalisables, enregistrés dans UserDefaults.
 final class Settings: ObservableObject {
     static let shared = Settings()
     private let d = UserDefaults.standard
 
-    @Published var showVisualizer: Bool { didSet { d.set(showVisualizer, forKey: "showVisualizer") } }
-    @Published var showProgressRing: Bool { didSet { d.set(showProgressRing, forKey: "showProgressRing") } }
-    @Published var blurBackdrop: Bool { didSet { d.set(blurBackdrop, forKey: "blurBackdrop") } }
     @Published var enableClipboard: Bool { didSet { d.set(enableClipboard, forKey: "enableClipboard") } }
     @Published var enableShelf: Bool { didSet { d.set(enableShelf, forKey: "enableShelf") } }
     @Published var autoUpdateCheck: Bool { didSet { d.set(autoUpdateCheck, forKey: "autoUpdateCheck") } }
     @Published var enableFiles: Bool { didSet { d.set(enableFiles, forKey: "enableFiles") } }
     @Published var enableConverter: Bool { didSet { d.set(enableConverter, forKey: "enableConverter") } }
     @Published var enableSystem: Bool { didSet { d.set(enableSystem, forKey: "enableSystem") } }
-    /// Info système affichée en grand : battery, cpu, memory ou disk.
+    /// Info système affichée en grand : battery, cpu, memory, pressure ou disk.
     @Published var systemHero: String { didSet { d.set(systemHero, forKey: "systemHero") } }
-    /// Barres du visualiseur calées sur le vrai son (demande l'autorisation d'écouter le son du Mac).
-    @Published var reactiveVisualizer: Bool { didSet { d.set(reactiveVisualizer, forKey: "reactiveVisualizer") } }
-    /// Masque l'encoche au repos dans une app en plein écran (elle s'ouvre toujours au survol).
-    @Published var hideInFullscreen: Bool { didSet { d.set(hideInFullscreen, forKey: "hideInFullscreen") } }
     /// Page affichée à l'ouverture : « last » (la dernière utilisée) ou le nom d'une page.
     @Published var openPage: String { didSet { d.set(openPage, forKey: "openPage") } }
     /// Langue de l'app : anglais par défaut, français en option.
     @Published var language: AppLanguage { didSet { d.set(language.rawValue, forKey: "language") } }
     @Published var animateArrivals: Bool { didSet { d.set(animateArrivals, forKey: "animateArrivals") } }
-    @Published var openWhenIdle: Bool { didSet { d.set(openWhenIdle, forKey: "openWhenIdle") } }
     @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
     @Published var accent: AccentChoice { didSet { d.set(accent.rawValue, forKey: "accent") } }
-    @Published var compactWidth: CompactWidth { didSet { d.set(compactWidth.rawValue, forKey: "compactWidth") } }
-    @Published var idleDelay: IdleDelay { didSet { d.set(idleDelay.rawValue, forKey: "idleDelay") } }
+
+    // Presse-papiers
+    @Published var pauseCapture: Bool { didSet { d.set(pauseCapture, forKey: "pauseCapture") } }
+    @Published var clipCardSize: ClipCardSize { didSet { d.set(clipCardSize.rawValue, forKey: "clipCardSize") } }
+    @Published var clipClick: ClipClickAction { didSet { d.set(clipClick.rawValue, forKey: "clipClick") } }
+    @Published var showClipFilters: Bool { didSet { d.set(showClipFilters, forKey: "showClipFilters") } }
+    @Published var clipShortcuts: Bool { didSet { d.set(clipShortcuts, forKey: "clipShortcuts") } }
+    @Published var quickPasteShortcut: QuickPasteShortcut { didSet { d.set(quickPasteShortcut.rawValue, forKey: "quickPasteShortcut") } }
+    @Published var textShortcuts: Bool { didSet { d.set(textShortcuts, forKey: "textShortcuts") } }
+    @Published var clipOCR: Bool { didSet { d.set(clipOCR, forKey: "clipOCR") } }
+    @Published var skipImages: Bool { didSet { d.set(skipImages, forKey: "skipImages") } }
+    @Published var skipFiles: Bool { didSet { d.set(skipFiles, forKey: "skipFiles") } }
+    /// Taille maximale (Mo) des images et fichiers ; 0 = aucune limite.
+    @Published var clipMaxMB: Int { didSet { d.set(clipMaxMB, forKey: "clipMaxMB") } }
+
     @Published var launchAtLogin: Bool {
         didSet {
             guard launchAtLogin != oldValue else { return }
@@ -109,32 +123,34 @@ final class Settings: ObservableObject {
     }
 
     var hasTools: Bool { enableClipboard || enableShelf || enableFiles || enableConverter || enableSystem }
-
-    var compactSide: CGFloat { compactWidth.side }
+    var accentColor: Color { accent.color }
 
     private init() {
         let d = UserDefaults.standard
-        func bool(_ key: String) -> Bool { d.object(forKey: key) as? Bool ?? true }
-        showVisualizer = bool("showVisualizer")
-        showProgressRing = bool("showProgressRing")
-        blurBackdrop = bool("blurBackdrop")
+        func bool(_ key: String, _ def: Bool = true) -> Bool { d.object(forKey: key) as? Bool ?? def }
         haptics = bool("haptics")
         enableClipboard = bool("enableClipboard")
         enableShelf = bool("enableShelf")
-        openWhenIdle = bool("openWhenIdle")
         animateArrivals = bool("animateArrivals")
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .en
         openPage = d.string(forKey: "openPage") ?? "last"
-        hideInFullscreen = bool("hideInFullscreen")
-        reactiveVisualizer = bool("reactiveVisualizer")
         systemHero = d.string(forKey: "systemHero") ?? "battery"
         enableFiles = bool("enableFiles")
         enableSystem = bool("enableSystem")
         enableConverter = bool("enableConverter")
         autoUpdateCheck = bool("autoUpdateCheck")
-        accent = AccentChoice(rawValue: d.string(forKey: "accent") ?? "") ?? .auto
-        compactWidth = CompactWidth(rawValue: d.string(forKey: "compactWidth") ?? "") ?? .normal
-        idleDelay = IdleDelay(rawValue: d.string(forKey: "idleDelay") ?? "") ?? .s45
+        accent = AccentChoice(rawValue: d.string(forKey: "accent") ?? "") ?? .blue
+        pauseCapture = bool("pauseCapture", false)
+        clipCardSize = ClipCardSize(rawValue: d.string(forKey: "clipCardSize") ?? "") ?? .medium
+        clipClick = ClipClickAction(rawValue: d.string(forKey: "clipClick") ?? "") ?? .paste
+        showClipFilters = bool("showClipFilters")
+        clipShortcuts = bool("clipShortcuts")
+        quickPasteShortcut = QuickPasteShortcut(rawValue: d.string(forKey: "quickPasteShortcut") ?? "") ?? .ctrlCmdV
+        textShortcuts = bool("textShortcuts")
+        clipOCR = bool("clipOCR")
+        skipImages = bool("skipImages", false)
+        skipFiles = bool("skipFiles", false)
+        clipMaxMB = d.object(forKey: "clipMaxMB") as? Int ?? 25
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 }

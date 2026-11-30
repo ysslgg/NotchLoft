@@ -1,177 +1,140 @@
-// Génère Resources/AppIcon-1024.png (icône NotchLoft). Usage : swift scripts/make-icon.swift <sortie.png>
+// Génère l'icône NotchLoft (1024 px). Usage : swift scripts/make-icon.swift <sortie.png>
+// Motif : une encoche d'où sortent, en éventail, trois cartes du presse-papiers (texte, couleur, image).
 import AppKit
 import CoreGraphics
 
 let S: CGFloat = 1024
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon-1024.png"
-let cs = CGColorSpaceCreateDeviceRGB()
+let cs = CGColorSpace(name: CGColorSpace.sRGB)!
 let ctx = CGContext(data: nil, width: Int(S), height: Int(S), bitsPerComponent: 8, bytesPerRow: 0,
                     space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 
 func col(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(colorSpace: cs, components: [r, g, b, a])! }
+func hex(_ v: Int, _ a: CGFloat = 1) -> CGColor {
+    col(CGFloat((v >> 16) & 0xff) / 255, CGFloat((v >> 8) & 0xff) / 255, CGFloat(v & 0xff) / 255, a)
+}
 func grad(_ cols: [CGColor], _ locs: [CGFloat]) -> CGGradient { CGGradient(colorsSpace: cs, colors: cols as CFArray, locations: locs)! }
+func rr(_ r: CGRect, _ radius: CGFloat) -> CGPath { CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil) }
 
-// Squircle macOS : 824 pt dans un canvas de 1024 (marges pour l'ombre).
+// Squircle macOS : 824 px dans un canvas de 1024 (marges pour l'ombre).
 let body = CGRect(x: 100, y: 100, width: 824, height: 824)
-let squircle = CGPath(roundedRect: body, cornerWidth: 184, cornerHeight: 184, transform: nil)
+let squircle = rr(body, 186)
 
-// Ombre portée
+// Ombre portée douce
 ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 36, color: col(0.1, 0, 0.2, 0.5))
-ctx.addPath(squircle); ctx.setFillColor(col(0.4, 0.15, 0.7)); ctx.fillPath()
+ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: col(0.02, 0.05, 0.2, 0.35))
+ctx.addPath(squircle); ctx.setFillColor(hex(0x2346E0)); ctx.fillPath()
 ctx.restoreGState()
 
 ctx.saveGState()
 ctx.addPath(squircle); ctx.clip()
-// Fond violet → rose
-ctx.drawLinearGradient(grad([col(0.28, 0.10, 0.62), col(0.55, 0.18, 0.78), col(0.95, 0.38, 0.72)], [0, 0.5, 1]),
-                       start: CGPoint(x: 200, y: 924), end: CGPoint(x: 800, y: 100), options: [])
-// Lueur douce en bas à droite
-ctx.drawRadialGradient(grad([col(1, 0.6, 0.85, 0.55), col(1, 0.6, 0.85, 0)], [0, 1]),
-                       startCenter: CGPoint(x: 760, y: 220), startRadius: 0,
-                       endCenter: CGPoint(x: 760, y: 220), endRadius: 460, options: [])
 
-// Corde à linge avec trois objets accrochés : une note, un vinyle, une capture d'écran
-func peg(_ x: CGFloat, _ y: CGFloat) {
-    let r = CGRect(x: x - 14, y: y - 24, width: 28, height: 62)
-    let p = CGPath(roundedRect: r, cornerWidth: 8, cornerHeight: 8, transform: nil)
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -4), blur: 8, color: col(0, 0, 0, 0.45))
-    ctx.addPath(p); ctx.setFillColor(col(0.97, 0.95, 1)); ctx.fillPath()
-    ctx.restoreGState()
-    ctx.setFillColor(col(0.55, 0.4, 0.75, 0.55))
-    ctx.fill(CGRect(x: x - 14, y: y + 6, width: 28, height: 3))
-}
-let ropeTop: CGFloat = 610
-func ropeY(_ x: CGFloat) -> CGFloat {
-    let t = (x - 150) / (874 - 150)
-    return ropeTop - 4 * 38 * t * (1 - t)
-}
+// Fond : bleu profond en haut, bleu ciel en bas
+ctx.drawLinearGradient(grad([hex(0x1430C8), hex(0x2F6BF2), hex(0x8CC6FF)], [0, 0.5, 1]),
+                       start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
+// Reflet clair en bas
+ctx.drawRadialGradient(grad([col(1, 1, 1, 0.35), col(1, 1, 1, 0)], [0, 1]),
+                       startCenter: CGPoint(x: 512, y: 60), startRadius: 0,
+                       endCenter: CGPoint(x: 512, y: 60), endRadius: 520, options: [])
+
+// Encoche : bloc noir collé au bord haut, coins bas arrondis, petites « oreilles » concaves
+let nW: CGFloat = 430, nH: CGFloat = 150, nTop: CGFloat = 924, nR: CGFloat = 64, ear: CGFloat = 34
+let nx0 = 512 - nW / 2, nx1 = 512 + nW / 2
+let notch = CGMutablePath()
+notch.move(to: CGPoint(x: nx0 - ear, y: nTop + 2))
+notch.addQuadCurve(to: CGPoint(x: nx0, y: nTop - ear), control: CGPoint(x: nx0, y: nTop + 2))
+notch.addLine(to: CGPoint(x: nx0, y: nTop - nH + nR))
+notch.addQuadCurve(to: CGPoint(x: nx0 + nR, y: nTop - nH), control: CGPoint(x: nx0, y: nTop - nH))
+notch.addLine(to: CGPoint(x: nx1 - nR, y: nTop - nH))
+notch.addQuadCurve(to: CGPoint(x: nx1, y: nTop - nH + nR), control: CGPoint(x: nx1, y: nTop - nH))
+notch.addLine(to: CGPoint(x: nx1, y: nTop - ear))
+notch.addQuadCurve(to: CGPoint(x: nx1 + ear, y: nTop + 2), control: CGPoint(x: nx1, y: nTop + 2))
+notch.closeSubpath()
 ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: -5), blur: 8, color: col(0, 0, 0, 0.4))
-ctx.setStrokeColor(col(1, 0.9, 0.75)); ctx.setLineWidth(8); ctx.setLineCap(.round)
-ctx.move(to: CGPoint(x: 150, y: ropeTop))
-ctx.addQuadCurve(to: CGPoint(x: 874, y: ropeTop), control: CGPoint(x: 512, y: ropeTop - 76))
-ctx.strokePath()
+ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 30, color: col(0, 0.02, 0.15, 0.45))
+ctx.addPath(notch); ctx.setFillColor(hex(0x05060B)); ctx.fillPath()
 ctx.restoreGState()
+// Caméra
+ctx.setFillColor(hex(0x1B2033))
+ctx.fillEllipse(in: CGRect(x: 512 - 13, y: nTop - 62 - 13, width: 26, height: 26))
+ctx.setFillColor(hex(0x3A4A8A, 0.8))
+ctx.fillEllipse(in: CGRect(x: 512 - 5, y: nTop - 62 - 1, width: 8, height: 8))
 
-func hang(_ cx: CGFloat, angle: CGFloat, _ draw: () -> Void) {
-    let top = ropeY(cx) - 6
+// Cartes
+let cardW: CGFloat = 268, cardH: CGFloat = 330, cardR: CGFloat = 50
+
+func card(center: CGPoint, angle: CGFloat, draw: (CGRect) -> Void) {
     ctx.saveGState()
-    ctx.translateBy(x: cx, y: top)
+    ctx.translateBy(x: center.x, y: center.y)
     ctx.rotate(by: angle * .pi / 180)
-    ctx.translateBy(x: 0, y: -8)
-    ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 18, color: col(0, 0, 0, 0.45))
-    draw()
-    ctx.restoreGState()
-}
-
-// Note / presse-papier (à gauche)
-hang(280, angle: 5) {
-    let r = CGRect(x: -85, y: -225, width: 170, height: 215)
-    let p = CGPath(roundedRect: r, cornerWidth: 22, cornerHeight: 22, transform: nil)
-    ctx.addPath(p); ctx.setFillColor(col(0.98, 0.96, 1)); ctx.fillPath()
-    ctx.setShadow(offset: .zero, blur: 0, color: nil)
-    ctx.setFillColor(col(0.96, 0.45, 0.78))
-    ctx.addPath(CGPath(roundedRect: CGRect(x: -62, y: -62, width: 100, height: 20), cornerWidth: 10, cornerHeight: 10, transform: nil)); ctx.fillPath()
-    ctx.setFillColor(col(0.55, 0.4, 0.8, 0.35))
-    for (i, w) in [124, 110, 124, 80].enumerated() {
-        ctx.addPath(CGPath(roundedRect: CGRect(x: -62, y: -105 - CGFloat(i) * 28, width: CGFloat(w), height: 14), cornerWidth: 7, cornerHeight: 7, transform: nil)); ctx.fillPath()
-    }
-}
-// Vinyle (au centre)
-hang(512, angle: -2) {
-    let c = CGPoint(x: 0, y: -135), rr: CGFloat = 130
-    ctx.setFillColor(col(0.05, 0.03, 0.09))
-    ctx.fillEllipse(in: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2))
-    ctx.setShadow(offset: .zero, blur: 0, color: nil)
-    ctx.setLineWidth(1.5)
-    var g: CGFloat = 52
-    while g < rr - 6 {
-        ctx.setStrokeColor(col(1, 1, 1, 0.07))
-        ctx.strokeEllipse(in: CGRect(x: c.x - g, y: c.y - g, width: g * 2, height: g * 2))
-        g += 8
-    }
+    let r = CGRect(x: -cardW / 2, y: -cardH / 2, width: cardW, height: cardH)
+    let p = rr(r, cardR)
     ctx.saveGState()
-    ctx.addEllipse(in: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2)); ctx.clip()
-    for (a0, a1) in [(25.0, 70.0), (205.0, 250.0)] {
-        ctx.move(to: c)
-        ctx.addArc(center: c, radius: rr, startAngle: a0 * .pi / 180, endAngle: a1 * .pi / 180, clockwise: false)
-        ctx.closePath(); ctx.clip()
-        ctx.drawRadialGradient(grad([col(1, 1, 1, 0.0), col(1, 1, 1, 0.36), col(1, 1, 1, 0.0)], [0, 0.7, 1]),
-                               startCenter: c, startRadius: 30, endCenter: c, endRadius: rr, options: [])
-        ctx.resetClip()
-        ctx.addEllipse(in: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2)); ctx.clip()
-    }
+    ctx.setShadow(offset: CGSize(width: 0, height: -18), blur: 34, color: col(0.02, 0.06, 0.25, 0.5))
+    ctx.addPath(p); ctx.setFillColor(hex(0xFFFFFF)); ctx.fillPath()
     ctx.restoreGState()
-    ctx.drawRadialGradient(grad([col(1, 0.55, 0.8), col(0.7, 0.2, 0.75)], [0, 1]),
-                           startCenter: CGPoint(x: c.x - 8, y: c.y + 8), startRadius: 0, endCenter: c, endRadius: 46, options: [])
-    ctx.setFillColor(col(0.07, 0.03, 0.12))
-    ctx.fillEllipse(in: CGRect(x: c.x - 8, y: c.y - 8, width: 16, height: 16))
-}
-// Capture d'écran (à droite)
-hang(744, angle: -5) {
-    let r = CGRect(x: -88, y: -215, width: 176, height: 205)
-    let p = CGPath(roundedRect: r, cornerWidth: 22, cornerHeight: 22, transform: nil)
     ctx.saveGState()
     ctx.addPath(p); ctx.clip()
-    ctx.drawLinearGradient(grad([col(0.35, 0.78, 1), col(0.55, 0.45, 0.98)], [0, 1]),
-                           start: CGPoint(x: 0, y: -10), end: CGPoint(x: 0, y: -215), options: [])
-    ctx.setFillColor(col(1, 0.95, 0.7))
-    ctx.fillEllipse(in: CGRect(x: 18, y: -85, width: 40, height: 40))
-    ctx.setFillColor(col(0.2, 0.15, 0.5, 0.85))
-    ctx.move(to: CGPoint(x: -88, y: -215)); ctx.addLine(to: CGPoint(x: -88, y: -160))
-    ctx.addLine(to: CGPoint(x: -35, y: -108)); ctx.addLine(to: CGPoint(x: 5, y: -150))
-    ctx.addLine(to: CGPoint(x: 40, y: -125)); ctx.addLine(to: CGPoint(x: 88, y: -175))
-    ctx.addLine(to: CGPoint(x: 88, y: -215)); ctx.closePath(); ctx.fillPath()
+    draw(r)
     ctx.restoreGState()
-    ctx.setShadow(offset: .zero, blur: 0, color: nil)
-    ctx.addPath(p); ctx.setStrokeColor(col(1, 1, 1, 0.9)); ctx.setLineWidth(7); ctx.strokePath()
-}
-peg(280, ropeY(280)); peg(512, ropeY(512)); peg(744, ropeY(744))
-
-// Encoche noire en haut (forme avec oreilles concaves)
-let nw: CGFloat = 470, nh: CGFloat = 150, ear: CGFloat = 34, br: CGFloat = 56
-let nx = 512 - nw / 2, top = body.maxY
-let n = CGMutablePath()
-n.move(to: CGPoint(x: nx - ear, y: top))
-n.addQuadCurve(to: CGPoint(x: nx, y: top - ear), control: CGPoint(x: nx, y: top))
-n.addLine(to: CGPoint(x: nx, y: top - nh + br))
-n.addQuadCurve(to: CGPoint(x: nx + br, y: top - nh), control: CGPoint(x: nx, y: top - nh))
-n.addLine(to: CGPoint(x: nx + nw - br, y: top - nh))
-n.addQuadCurve(to: CGPoint(x: nx + nw, y: top - nh + br), control: CGPoint(x: nx + nw, y: top - nh))
-n.addLine(to: CGPoint(x: nx + nw, y: top - ear))
-n.addQuadCurve(to: CGPoint(x: nx + nw + ear, y: top), control: CGPoint(x: nx + nw, y: top))
-n.closeSubpath()
-ctx.addPath(n); ctx.setFillColor(col(0, 0, 0)); ctx.fillPath()
-
-// Barres roses lumineuses dans l'encoche
-let heights: [CGFloat] = [34, 64, 92, 52, 76]
-let bw: CGFloat = 20, gap: CGFloat = 22
-let total = CGFloat(heights.count) * bw + CGFloat(heights.count - 1) * gap
-var bx = 512 - total / 2
-let cy = top - nh / 2 - 8
-for h in heights {
-    let rect = CGRect(x: bx, y: cy - h / 2, width: bw, height: h)
-    let p = CGPath(roundedRect: rect, cornerWidth: bw / 2, cornerHeight: bw / 2, transform: nil)
-    ctx.saveGState()
-    ctx.setShadow(offset: .zero, blur: 28, color: col(1, 0.3, 0.7, 0.95))
-    ctx.addPath(p); ctx.setFillColor(col(1, 0.42, 0.78)); ctx.fillPath()
+    // Liseré clair
+    ctx.addPath(rr(r.insetBy(dx: 1.5, dy: 1.5), cardR - 1.5))
+    ctx.setStrokeColor(col(1, 1, 1, 0.55)); ctx.setLineWidth(3); ctx.strokePath()
     ctx.restoreGState()
-    ctx.addPath(p); ctx.setFillColor(col(1, 0.6, 0.88)); ctx.fillPath()
-    bx += bw + gap
 }
 
-// Reflet de verre sur la moitié haute
-ctx.saveGState()
-ctx.addPath(squircle); ctx.clip()
-ctx.drawLinearGradient(grad([col(1, 1, 1, 0.16), col(1, 1, 1, 0)], [0, 1]),
-                       start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 560), options: [])
-ctx.restoreGState()
-// Liseré clair intérieur
-ctx.setLineWidth(3)
-ctx.addPath(squircle); ctx.setStrokeColor(col(1, 1, 1, 0.22)); ctx.strokePath()
+/// Légende en bas d'une carte : dégradé sombre, une ligne de titre et une pastille de raccourci.
+func caption(_ r: CGRect, dark: Bool) {
+    if dark {
+        ctx.drawLinearGradient(grad([col(0, 0, 0, 0), col(0, 0, 0, 0.55)], [0, 1]),
+                               start: CGPoint(x: 0, y: r.minY + 120), end: CGPoint(x: 0, y: r.minY), options: [])
+    }
+    let c = dark ? col(1, 1, 1, 0.95) : hex(0x1D2240, 0.85)
+    ctx.addPath(rr(CGRect(x: r.minX + 26, y: r.minY + 58, width: 120, height: 18), 9)); ctx.setFillColor(c); ctx.fillPath()
+    ctx.addPath(rr(CGRect(x: r.minX + 26, y: r.minY + 28, width: 70, height: 14), 7))
+    ctx.setFillColor(dark ? col(1, 1, 1, 0.55) : hex(0x1D2240, 0.35)); ctx.fillPath()
+    ctx.addPath(rr(CGRect(x: r.maxX - 74, y: r.minY + 24, width: 48, height: 24), 7))
+    ctx.setFillColor(dark ? col(0, 0, 0, 0.45) : hex(0x1D2240, 0.12)); ctx.fillPath()
+}
+
+let cy: CGFloat = 500
+
+// Gauche : texte
+card(center: CGPoint(x: 334, y: cy - 14), angle: 13) { r in
+    ctx.setFillColor(hex(0xF4F6FF)); ctx.fill(r)
+    ctx.addPath(rr(CGRect(x: r.minX + 30, y: r.maxY - 68, width: 140, height: 24), 12))
+    ctx.setFillColor(hex(0x2F6BF2)); ctx.fillPath()
+    for (i, w) in [200, 170, 196, 140, 180, 110].enumerated() {
+        ctx.addPath(rr(CGRect(x: r.minX + 30, y: r.maxY - 112 - CGFloat(i) * 34, width: CGFloat(w), height: 15), 7.5))
+        ctx.setFillColor(hex(0x1D2240, 0.16)); ctx.fillPath()
+    }
+}
+
+// Droite : image
+card(center: CGPoint(x: 690, y: cy - 14), angle: -13) { r in
+    ctx.drawLinearGradient(grad([hex(0xFFB36B), hex(0xFF7A8A), hex(0x8E6BFF)], [0, 0.5, 1]),
+                           start: CGPoint(x: 0, y: r.maxY), end: CGPoint(x: 0, y: r.minY), options: [])
+    ctx.setFillColor(hex(0xFFF1C9)); ctx.fillEllipse(in: CGRect(x: r.maxX - 96, y: r.maxY - 104, width: 58, height: 58))
+    let m = CGMutablePath()
+    m.move(to: CGPoint(x: r.minX, y: r.minY + 90))
+    m.addLine(to: CGPoint(x: r.minX + 80, y: r.minY + 170))
+    m.addLine(to: CGPoint(x: r.minX + 130, y: r.minY + 125))
+    m.addLine(to: CGPoint(x: r.minX + 190, y: r.minY + 195))
+    m.addLine(to: CGPoint(x: r.maxX, y: r.minY + 110))
+    m.addLine(to: CGPoint(x: r.maxX, y: r.minY)); m.addLine(to: CGPoint(x: r.minX, y: r.minY)); m.closeSubpath()
+    ctx.addPath(m); ctx.setFillColor(hex(0x3A2A8C)); ctx.fillPath()
+    caption(r, dark: true)
+}
+
+// Centre, devant : couleur
+card(center: CGPoint(x: 512, y: cy + 18), angle: 0) { r in
+    ctx.drawLinearGradient(grad([hex(0xB98CFF), hex(0xFF6FB5)], [0, 1]),
+                           start: CGPoint(x: r.minX, y: r.maxY), end: CGPoint(x: r.maxX, y: r.minY), options: [])
+    caption(r, dark: true)
+}
 ctx.restoreGState()
 
-let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+let img = ctx.makeImage()!
+let rep = NSBitmapImageRep(cgImage: img)
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))
+print("✓ \(out)")

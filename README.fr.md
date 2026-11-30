@@ -6,63 +6,71 @@
 
 # NotchLoft
 
-**La boîte à outils cachée dans l'encoche de ton MacBook.**
+**Ton presse-papiers et tes outils, cachés dans l'encoche de ton MacBook.**
 
-Musique en cours, presse-papier, étendoir à captures, dépôt de fichiers, convertisseur de fichiers, batterie et système : survole l'encoche, tout est là.
+Historique visuel du presse-papiers, collage rapide au clavier, étendoir à captures, dépôt de fichiers, convertisseur, batterie et système : survole l'encoche, tout est là.
 
-[![Télécharger NotchLoft](https://img.shields.io/badge/%E2%AC%87%EF%B8%8E%20T%C3%A9l%C3%A9charger-NotchLoft.dmg-8A2BE2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
+[![Télécharger NotchLoft](https://img.shields.io/badge/%E2%AC%87%EF%B8%8E%20T%C3%A9l%C3%A9charger-NotchLoft.dmg-2F6BF2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
 
-![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?color=8A2BE2&label=version)
-![Téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?color=ec4899&label=t%C3%A9l%C3%A9chargements)
+![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?color=2F6BF2&label=version)
+![Téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?color=7C5CFF&label=t%C3%A9l%C3%A9chargements)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-444?logo=apple&logoColor=white)
 ![Apple Silicon et Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-444)
 
 <br>
 
-<img src="docs/fr/hover.png" width="460" alt="La musique en cours, au survol de l'encoche">
+<img src="docs/fr/clipboard.png" width="560" alt="Le presse-papiers dans l'encoche : cartes couleur, lien, image, texte">
 
-<sub>Musique</sub>
+<sub>Presse-papiers</sub>
 
-<img src="docs/fr/shelf.png" width="460" alt="L'étendoir : les dernières captures d'écran accrochées à une corde à linge">
+<img src="docs/fr/quickpaste.png" width="560" alt="Le collage rapide : recherche au clavier avec ⌃⌘V">
+
+<sub>Collage rapide (⌃⌘V)</sub>
+
+<img src="docs/fr/preview.png" width="560" alt="L'aperçu d'une couleur sous l'encoche, avec HEX, RGB, CMYK et HSL">
+
+<sub>Aperçu</sub>
+
+<img src="docs/fr/library.png" width="720" alt="La bibliothèque : collections, types, apps et détail d'un clip">
+
+<sub>Bibliothèque</sub>
+
+<img src="docs/fr/shelf.png" width="480" alt="L'étendoir : les dernières captures d'écran accrochées à une corde à linge">
 
 <sub>Étendoir à captures d'écran</sub>
 
-<img src="docs/fr/clipboard.png" width="400" alt="L'historique du presse-papier">
-
-<sub>Presse-papier</sub>
-
-<img src="docs/fr/files.png" width="460" alt="Le dépôt de fichiers : fichiers accrochés à la corde à linge">
+<img src="docs/fr/files.png" width="440" alt="Le dépôt de fichiers : fichiers accrochés à la corde à linge">
 
 <sub>Dépôt de fichiers</sub>
 
-<img src="docs/fr/converter.png" width="460" alt="Le convertisseur de fichiers : choix du format, avec description au survol">
+<img src="docs/fr/converter.png" width="480" alt="Le convertisseur de fichiers : choix du format, avec description au survol">
 
 <sub>Convertisseur de fichiers</sub>
 
-<img src="docs/fr/system.png" width="420" alt="Batterie et système : niveau de batterie, processeur, mémoire et disque">
+<img src="docs/fr/system.png" width="440" alt="Batterie et système : batterie, processeur, mémoire, pression mémoire et disque">
 
 <sub>Batterie et système</sub>
-
-<br>
-
-<img src="docs/fr/compact.png" width="460" alt="L'encoche au repos : pochette à gauche, visualiseur à droite">
-
-<sub>Au repos</sub>
 
 </div>
 
 ## Fonctionnalités
 
-### 🎵 Musique
-- Lit le « Now Playing » du système : Apple Music, Spotify, ton navigateur…
-- **Au repos**, l'encoche s'élargit juste un peu : pochette à gauche (avec une bague de progression), visualiseur animé à droite (les barres suivent le son, graves à gauche et aigus à droite), symbole pause en pause. Rien ne s'affiche quand rien ne joue.
-- **Au survol** : pochette, titre et artiste (qui défilent s'ils sont longs), barre de progression à cliquer ou glisser, temps écoulé et restant, précédent / lecture-pause / suivant. Un clic sur l'icône de l'app ouvre Spotify, Musique…
-- Couleurs d'accent tirées de la pochette, ou teintes fixes au choix.
-
-### 📋 Presse-papier
-- Historique du texte copié (30 éléments), un clic remet l'élément dans le presse-papier.
-- Épingle les éléments importants : ils restent, même après un redémarrage.
-- Les copies de mots de passe (1Password et autres gestionnaires) ne sont jamais enregistrées.
+### 📋 Presse-papiers
+- **Tout est gardé** : texte, liens, code, couleurs, images, fichiers. Chaque copie devient une carte qui montre son contenu (la couleur, l'image, l'aperçu du document…), avec l'app d'où elle vient et l'heure.
+- **Clic pour coller** directement dans l'app en cours (ou seulement copier, au choix), **glisser-déposer** vers n'importe quelle app.
+- **Collage rapide** : **⌃⌘V** ouvre l'encoche avec la recherche, tu choisis au clavier (← → choisir, Espace aperçu, ↩ coller, ⇧↩ en texte brut, Échap fermer). Le raccourci se change dans le menu.
+- **⌃⌘1 à ⌃⌘0** collent les 10 dernières copies sans rien ouvrir.
+- **Recherche** dans le texte, le nom de l'app… et le **texte des images** (OCR, sur ton Mac).
+- **Filtres** par type, par app d'origine et par **collections** que tu crées (Prompts, Extraits, Inspiration…), plus les **favoris**.
+- **Aperçu** en grand sous l'encoche (bouton œil ou Espace). Pour une couleur : HEX, RGB, CMYK et HSL, prêts à copier.
+- **Copier en** texte brut, MAJUSCULES, minuscules ou Majuscule En Début De Mot.
+- **Raccourcis de texte** : donne un mot comme `;salut` à un clip, tape-le n'importe où, il est remplacé par le clip.
+- **Multi-copie** : ⌘-clic sur plusieurs cartes (texte, images, fichiers) puis « Combiner » pour les coller d'un coup.
+- **Rappels** sur un clip : dans 15 minutes, dans 1 heure, ce soir, demain, à la date de ton choix, ou quand tu reviens dans l'app d'où il vient.
+- **Pipette** pour prendre une couleur à l'écran, **capture de texte** pour copier le texte d'une zone de l'écran, **notes** rapides.
+- **Bibliothèque** dans une fenêtre : tout l'historique classé par jour, collections, types, apps, et le détail de chaque clip (modifier le texte, nom, raccourci, collections, rappel).
+- **Confidentialité** : tout reste sur ton Mac. Les mots de passe des gestionnaires (1Password et autres) ne sont jamais enregistrés ; les contenus sensibles détectés (carte bancaire, IBAN, clés d'API, mots de passe) sont masqués, jamais écrits sur le disque et oubliés au bout de 2 minutes.
+- **Règles** : taille maximale des images et fichiers, ignorer les images ou les fichiers, mise en pause de la capture.
 
 ### 🧷 Étendoir à captures d'écran
 - Tes dernières captures (jusqu'à 30) s'accrochent à une corde à linge, avec leurs pinces. Fais défiler à gauche ou à droite pour voir les autres.
@@ -90,13 +98,13 @@ Musique en cours, presse-papier, étendoir à captures, dépôt de fichiers, con
 
 ### 🔋 Batterie et système
 - Niveau, état de charge, temps restant, santé et cycles de la batterie, plus processeur, mémoire, **pression mémoire** (normale / élevée / critique, comme le Moniteur d'activité) et disque.
-- **Tu choisis ce qui s'affiche en grand** : clique sur une jauge pour la mettre en avant (ou utilise le menu ♪). Le processeur y ajoute sa courbe en direct.
+- **Tu choisis ce qui s'affiche en grand** : clique sur une jauge pour la mettre en avant (ou utilise le menu de la barre des menus). Le processeur y ajoute sa courbe en direct.
 
 ### Et aussi
-- **Onglets** dans les ailes de l'encoche pour passer d'un outil à l'autre.
-- **Anglais ou français** : l'interface est en anglais par défaut ; passe en français dans le menu ♪ → Langue.
-- **Personnalisable** depuis l'icône de la barre des menus : page à l'ouverture (par défaut ou la dernière utilisée), activer ou non chaque outil, visualiseur, bague de progression, fond flou, retour haptique, couleur d'accent, largeur au repos, masquage après une pause, lancement au démarrage, vérification des mises à jour.
-- **Discret** : aucune icône dans le Dock, et l'encoche se masque au repos dans les apps en plein écran (elle s'ouvre toujours quand tu survoles l'encoche). Réglable dans le menu ♪.
+- **Boutons d'outils** dans la notch pour passer d'un outil à l'autre.
+- **Anglais ou français** : l'interface est en anglais par défaut ; passe en français dans le menu de la barre des menus → Language.
+- **Personnalisable** depuis l'icône de la barre des menus : clic qui colle ou copie, taille des cartes, filtres, raccourcis, OCR, règles, page à l'ouverture, outils actifs, couleur d'accent, retour haptique, lancement au démarrage, mises à jour.
+- **Discret** : aucune icône dans le Dock ; l'encoche reste invisible tant que tu ne la survoles pas.
 - **Pour tous les Mac** : sur un Mac sans encoche, une encoche simulée prend le relais.
 
 ## Installation
@@ -104,13 +112,13 @@ Musique en cours, presse-papier, étendoir à captures, dépôt de fichiers, con
 1. Télécharge **NotchLoft.dmg** avec le bouton ci-dessus.
 2. Ouvre le DMG et glisse **NotchLoft** dans **Applications**.
 3. Au premier lancement, macOS affiche un avertissement car l'app n'est pas notarisée. Ouvre **Réglages Système → Confidentialité et sécurité**, descends jusqu'à NotchLoft et clique sur **Ouvrir quand même**.
-4. Pour l'étendoir, autorise l'accès au dossier des captures (Bureau par défaut) quand macOS te le demande.
+4. Pour coller automatiquement et utiliser les raccourcis de texte, autorise NotchLoft dans **Réglages Système → Confidentialité et sécurité → Accessibilité**.
+5. Pour l'étendoir, autorise l'accès au dossier des captures (Bureau par défaut) quand macOS te le demande.
 
 ## Limites
 
-- Le presse-papier ne garde que le texte, pas les images ni les fichiers.
+- Pas de synchronisation iCloud ni d'app iPhone : l'app n'est pas signée avec un compte développeur Apple.
+- Coller automatiquement et les raccourcis de texte demandent l'accès Accessibilité ; macOS le redemande après une mise à jour, car l'app n'est pas signée.
 - L'étendoir ne voit pas les captures envoyées directement vers une app (Mail, Messages…) : elles n'existent ni en fichier ni dans le presse-papiers.
-- Le visualiseur suit le son du Mac quand tu l'autorises (macOS 14.2 ou plus) ; sans autorisation, il reste une animation décorative. Il ne voit pas le son protégé par DRM.
 - L'app n'est pas notarisée par Apple, d'où l'avertissement au premier lancement.
-- Les informations de lecture dépendent de ce que l'app transmet au système : certains lecteurs n'envoient ni pochette ni durée.
 - Usage personnel uniquement, voir la [licence](LICENSE).

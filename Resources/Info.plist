@@ -10,12 +10,11 @@
     <key>CFBundleName</key><string>NotchLoft</string>
     <key>CFBundleDisplayName</key><string>NotchLoft</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>2.3.2</string>
-    <key>CFBundleVersion</key><string>14</string>
+    <key>CFBundleShortVersionString</key><string>3.0</string>
+    <key>CFBundleVersion</key><string>15</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSAudioCaptureUsageDescription</key><string>NotchLoft listens to your Mac's sound, read-only, to animate the visualizer. Nothing is recorded or sent.</string>
     <key>NSDesktopFolderUsageDescription</key><string>NotchLoft watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>NotchLoft watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.</string>
     <key>NSDownloadsFolderUsageDescription</key><string>NotchLoft watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.</string>

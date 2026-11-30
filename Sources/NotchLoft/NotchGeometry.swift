@@ -1,17 +1,13 @@
 import AppKit
 
-/// Dimensions de l'encoche physique (ou simulée) et tailles des deux modes.
+/// Dimensions de l'encoche physique (ou simulée).
 struct NotchGeometry: Equatable {
     var notchWidth: CGFloat
     var notchHeight: CGFloat
     var hasHardwareNotch: Bool
-    /// Largeur de chaque côté de l'encoche en mode compact.
-    var side: CGFloat = Settings.shared.compactSide
 
     /// Fenêtre fixe, un peu plus grande que la plus grande page.
-    static let panelSize = CGSize(width: 560, height: 312)
-
-    var compactSize: CGSize { CGSize(width: notchWidth + 2 * side, height: notchHeight) }
+    static let panelSize = CGSize(width: 700, height: 520)
 
     /// Écran portant l'encoche, sinon l'écran de la barre des menus (encoche simulée).
     static func resolve() -> (screen: NSScreen, geometry: NotchGeometry)? {

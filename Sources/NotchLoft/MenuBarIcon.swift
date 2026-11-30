@@ -1,6 +1,6 @@
 import AppKit
 
-/// Version monochrome (template) du logo : encoche avec ses barres au-dessus d'un vinyle.
+/// Version monochrome (template) du logo : une encoche d'où sortent deux cartes du presse-papiers.
 enum MenuBarIcon {
     /// `badge` ajoute une pastille quand une mise à jour est disponible.
     static func make(badge: Bool = false) -> NSImage {
@@ -15,7 +15,7 @@ enum MenuBarIcon {
             frame.stroke()
 
             // Encoche pleine, collée au bord haut, avec oreilles concaves
-            let nx: CGFloat = 4.6, nw: CGFloat = 9.8, top: CGFloat = 16.8, nh: CGFloat = 5.6
+            let nx: CGFloat = 5.6, nw: CGFloat = 7.8, top: CGFloat = 16.8, nh: CGFloat = 4.0
             let ear: CGFloat = 1.5, br: CGFloat = 2.2
             let n = NSBezierPath()
             n.move(to: NSPoint(x: nx - ear, y: top))
@@ -33,39 +33,32 @@ enum MenuBarIcon {
             n.close()
             n.fill()
 
-            // Barres découpées dans l'encoche
+            // Deux cartes du presse-papiers qui sortent de l'encoche : une inclinée derrière, une devant.
+            func cardPath(_ r: NSRect, angle: CGFloat) -> NSBezierPath {
+                let p = NSBezierPath(roundedRect: r, xRadius: 1.3, yRadius: 1.3)
+                var t = AffineTransform(translationByX: r.midX, byY: r.midY)
+                t.rotate(byDegrees: angle)
+                t.translate(x: -r.midX, y: -r.midY)
+                p.transform(using: t)
+                return p
+            }
+            let back = cardPath(NSRect(x: 4.0, y: 3.2, width: 6.0, height: 7.6), angle: 14)
+            back.lineWidth = 1.1
+            back.stroke()
+            let front = NSRect(x: 7.9, y: 2.8, width: 6.8, height: 8.4)
+            // Découpe autour de la carte de devant pour la détacher de celle de derrière
             NSGraphicsContext.current?.compositingOperation = .clear
-            let heights: [CGFloat] = [1.8, 3.1, 4.0, 2.4, 3.4]
-            let bw: CGFloat = 0.85, gap: CGFloat = 0.95
-            let total = CGFloat(heights.count) * bw + CGFloat(heights.count - 1) * gap
-            var x = nx + (nw - total) / 2
-            let cy = top - nh / 2 - 0.2
-            for h in heights {
-                NSBezierPath(roundedRect: NSRect(x: x, y: cy - h / 2, width: bw, height: h),
-                             xRadius: bw / 2, yRadius: bw / 2).fill()
-                x += bw + gap
+            NSBezierPath(roundedRect: front.insetBy(dx: -1.0, dy: -1.0), xRadius: 2.2, yRadius: 2.2).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            NSBezierPath(roundedRect: front, xRadius: 1.4, yRadius: 1.4).fill()
+            // Lignes de texte en creux sur la carte de devant
+            NSGraphicsContext.current?.compositingOperation = .clear
+            for (i, w) in [4.0, 2.8, 3.4].enumerated() {
+                NSBezierPath(roundedRect: NSRect(x: 9.3, y: 8.4 - CGFloat(i) * 1.9, width: CGFloat(w), height: 1.0),
+                             xRadius: 0.45, yRadius: 0.45).fill()
             }
             NSGraphicsContext.current?.compositingOperation = .sourceOver
 
-            // Corde à linge avec trois objets : une note, un vinyle, une capture
-            let ropeY: CGFloat = 9.4
-            let rope = NSBezierPath()
-            rope.move(to: NSPoint(x: 4.2, y: ropeY + 0.4))
-            rope.curve(to: NSPoint(x: 14.8, y: ropeY + 0.4),
-                       controlPoint1: NSPoint(x: 7.5, y: ropeY - 0.9), controlPoint2: NSPoint(x: 11.5, y: ropeY - 0.9))
-            rope.lineWidth = 0.9
-            rope.lineCapStyle = .round
-            rope.stroke()
-            // note (rectangle)
-            NSBezierPath(roundedRect: NSRect(x: 4.5, y: 4.4, width: 3.2, height: 4.6), xRadius: 0.8, yRadius: 0.8).fill()
-            // vinyle (disque)
-            NSBezierPath(ovalIn: NSRect(x: 7.85, y: 4.9, width: 3.5, height: 3.5)).fill()
-            // capture (rectangle)
-            NSBezierPath(roundedRect: NSRect(x: 11.5, y: 4.4, width: 3.2, height: 4.6), xRadius: 0.8, yRadius: 0.8).fill()
-            // pinces
-            for x in [6.1, 9.6, 13.1] as [CGFloat] {
-                NSBezierPath(roundedRect: NSRect(x: x - 0.5, y: 8.2, width: 1.0, height: 2.4), xRadius: 0.4, yRadius: 0.4).fill()
-            }
             if badge {
                 NSGraphicsContext.current?.compositingOperation = .clear
                 NSBezierPath(ovalIn: NSRect(x: 12.2, y: 11.2, width: 7.6, height: 7.6)).fill()

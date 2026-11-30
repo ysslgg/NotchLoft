@@ -10,6 +10,48 @@ struct NotchLoftApp: App {
 
     var body: some Scene {
         MenuBarExtra {
+            if settings.enableClipboard {
+                Button(tr("Quick paste") + "  " + settings.quickPasteShortcut.label) { QuickPaste.shared.show() }
+                Button(tr("Open the library…")) { ClipLibrary.shared.show() }
+                Toggle(tr("Pause clipboard capture"), isOn: $settings.pauseCapture)
+                Divider()
+            }
+
+            Menu {
+                Picker(tr("Clicking a clip"), selection: $settings.clipClick) {
+                    ForEach(ClipClickAction.allCases) { Text($0.label).tag($0) }
+                }
+                Picker(tr("Card size"), selection: $settings.clipCardSize) {
+                    ForEach(ClipCardSize.allCases) { Text($0.label).tag($0) }
+                }
+                Toggle(tr("Show filters"), isOn: $settings.showClipFilters)
+                Divider()
+                Toggle(tr("Keyboard shortcuts (quick paste, ⌃⌘1…9)"), isOn: $settings.clipShortcuts)
+                Picker(tr("Quick paste shortcut"), selection: $settings.quickPasteShortcut) {
+                    ForEach(QuickPasteShortcut.allCases) { Text($0.label).tag($0) }
+                }
+                .disabled(!settings.clipShortcuts)
+                Toggle(tr("Text shortcuts (;trigger)"), isOn: $settings.textShortcuts)
+                Toggle(tr("Recognize text in images (OCR)"), isOn: $settings.clipOCR)
+                Divider()
+                Text(tr("Rules"))
+                Picker(tr("Max size for images and files"), selection: $settings.clipMaxMB) {
+                    ForEach(clipSizeLimits, id: \.self) { mb in Text(mb == 0 ? tr("No limit") : "\(mb) MB").tag(mb) }
+                }
+                Toggle(tr("Skip images"), isOn: $settings.skipImages)
+                Toggle(tr("Skip files"), isOn: $settings.skipFiles)
+                Divider()
+                if !Paster.isTrusted {
+                    Button(tr("Allow automatic paste (Accessibility)…")) {
+                        Paster.ensureTrusted()
+                        Paster.openAccessibilitySettings()
+                    }
+                }
+                Button(tr("Clear clipboard history")) { ToolsHub.shared.clipboard.clearUnpinned() }
+            } label: {
+                Label(tr("Clipboard"), systemImage: "doc.on.clipboard")
+            }
+
             Menu {
                 Toggle(tr("Clipboard"), isOn: $settings.enableClipboard)
                 Toggle(tr("Screenshot shelf"), isOn: $settings.enableShelf)
@@ -20,7 +62,6 @@ struct NotchLoftApp: App {
                 Picker(tr("Featured system info"), selection: $settings.systemHero) {
                     ForEach(SystemMetric.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-                Button(tr("Clear clipboard history")) { ToolsHub.shared.clipboard.clearUnpinned() }
                 Button(tr("Retry access to the screenshots folder")) { ToolsHub.shared.shelf.retryAccess() }
             } label: {
                 Label(tr("Tools"), systemImage: "square.grid.2x2")
@@ -31,29 +72,11 @@ struct NotchLoftApp: App {
                     Text(tr("Last used")).tag("last")
                     ForEach(NotchPage.enabled) { Text($0.title).tag($0.rawValue) }
                 }
-                Toggle(tr("Open tools when nothing is playing"), isOn: $settings.openWhenIdle)
-                Toggle(tr("Hide in full-screen apps"), isOn: $settings.hideInFullscreen)
-                Picker(tr("Hide after a pause"), selection: $settings.idleDelay) {
-                    ForEach(IdleDelay.allCases) { Text($0.label).tag($0) }
-                }
-            } label: {
-                Label(tr("Opening & display"), systemImage: "rectangle.topthird.inset.filled")
-            }
-
-            Menu {
                 Picker(tr("Accent color"), selection: $settings.accent) {
                     ForEach(AccentChoice.allCases) { Text($0.label).tag($0) }
                 }
-                Picker(tr("Idle width"), selection: $settings.compactWidth) {
-                    ForEach(CompactWidth.allCases) { Text($0.label).tag($0) }
-                }
-                Divider()
-                Toggle(tr("Animated visualizer"), isOn: $settings.showVisualizer)
-                Toggle(tr("Sound-reactive visualizer (permission required)"), isOn: $settings.reactiveVisualizer)
-                Toggle(tr("Progress ring"), isOn: $settings.showProgressRing)
-                Toggle(tr("Blurred artwork background"), isOn: $settings.blurBackdrop)
             } label: {
-                Label(tr("Appearance & music"), systemImage: "paintpalette")
+                Label(tr("Opening & appearance"), systemImage: "paintpalette")
             }
 
             Menu {
@@ -94,7 +117,6 @@ struct NotchLoftApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let model = NowPlayingModel()
     private var controller: NotchWindowController?
     private var signalSources: [DispatchSourceSignal] = []
 
@@ -115,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         replaceOtherInstances()
-        // Arrêt par `kill` ou fermeture du Moniteur d'activité : on referme proprement l'adaptateur.
+        // Arrêt par `kill` ou fermeture du Moniteur d'activité : on quitte proprement.
         for sig in [SIGTERM, SIGINT] {
             signal(sig, SIG_IGN)
             let src = DispatchSource.makeSignalSource(signal: sig, queue: .main)
@@ -124,16 +146,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             signalSources.append(src)
         }
         NSApp.setActivationPolicy(.accessory)
-        controller = NotchWindowController(model: model, tools: ToolsHub.shared)
+        controller = NotchWindowController(tools: ToolsHub.shared)
         controller?.start()
+        QuickPaste.shared.notch = controller
         ToolsHub.shared.start()
-        FullscreenDetector.shared.start()
         UpdateChecker.shared.startAutomaticChecks()
-        model.start()
     }
 
-    func applicationWillTerminate(_ notification: Notification) {
-        model.stop()
-        AudioLevels.shared.shutdown()
+    /// Rouvrir l'app (Finder, Spotlight) ouvre la bibliothèque du presse-papiers.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if Settings.shared.enableClipboard { ClipLibrary.shared.show() }
+        return false
     }
 }

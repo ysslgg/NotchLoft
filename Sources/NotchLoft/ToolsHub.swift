@@ -12,24 +12,39 @@ final class ToolsHub {
     let converter = ConverterModel()
     let system = SystemMonitor()
 
-    private var observer: AnyCancellable?
-    private var current: (Bool, Bool) = (false, false)
+    private var observers: [AnyCancellable] = []
+    private var current: (Bool, Bool)?
+    private var keys: (Bool, Bool, QuickPasteShortcut)?
 
     func start() {
+        QuickPaste.shared.store = clipboard
+        ClipLibrary.shared.store = clipboard
+        TextExpander.shared.store = clipboard
+        ClipReminders.shared.start(store: clipboard)
+        ClipReminders.shared.onOpen = { id in ClipLibrary.shared.show(select: id) }
         apply()
-        observer = Settings.shared.objectWillChange.sink { [weak self] _ in
-            DispatchQueue.main.async { self?.apply() }
-        }
+        observers.append(Settings.shared.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.apply() } }
+        })
+        // Raccourcis de texte : la liste suit les modifications de l'historique.
+        observers.append(clipboard.$items
+            .map { $0.compactMap(\.trigger) }
+            .removeDuplicates()
+            .sink { _ in DispatchQueue.main.async { MainActor.assumeIsolated { TextExpander.shared.refresh() } } })
     }
 
     private func apply() {
         let s = Settings.shared
         let wanted = (s.enableClipboard, s.enableShelf)
-        if wanted.0 != current.0 || timerStateUnset { clipboard.setEnabled(wanted.0) }
-        if wanted.1 != current.1 || timerStateUnset { shelf.setEnabled(wanted.1) }
+        if current == nil || wanted.0 != current!.0 { clipboard.setEnabled(wanted.0) }
+        if current == nil || wanted.1 != current!.1 { shelf.setEnabled(wanted.1) }
         current = wanted
-        timerStateUnset = false
+        let k = (s.enableClipboard, s.clipShortcuts, s.quickPasteShortcut)
+        if keys == nil || keys! != k {
+            keys = k
+            HotKeys.shared.apply(quickPaste: { QuickPaste.shared.toggle() },
+                                 pasteRecent: { QuickPaste.shared.pasteRecent($0) })
+        }
+        TextExpander.shared.refresh()
     }
-
-    private var timerStateUnset = true
 }

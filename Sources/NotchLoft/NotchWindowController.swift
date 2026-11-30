@@ -12,8 +12,11 @@ final class NotchPanel: NSPanel {
 
 @MainActor
 final class NotchWindowController {
-    private let model: NowPlayingModel
-    private let ui = NotchUIState()
+    let ui = NotchUIState()
+    /// Le collage rapide (clavier) est affiché par-dessus : l'encoche ne s'ouvre pas au survol.
+    var suspended = false {
+        didSet { if suspended { cancelPending(); setExpanded(false) } }
+    }
     private let panel: NotchPanel
     private var screen: NSScreen?
 
@@ -26,8 +29,7 @@ final class NotchWindowController {
     private let animator = ArrivalAnimator()
     private var peekUntil = Date.distantPast
 
-    init(model: NowPlayingModel, tools: ToolsHub) {
-        self.model = model
+    init(tools: ToolsHub) {
         self.tools = tools
         panel = NotchPanel(
             contentRect: NSRect(origin: .zero, size: NotchGeometry.panelSize),
@@ -45,7 +47,7 @@ final class NotchWindowController {
         panel.ignoresMouseEvents = true
         panel.acceptsMouseMovedEvents = true
 
-        let host = NSHostingView(rootView: NotchRootView(model: model, ui: ui, tools: tools))
+        let host = NSHostingView(rootView: NotchRootView(ui: ui, tools: tools))
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: NotchGeometry.panelSize)
         panel.contentView = host
@@ -95,15 +97,8 @@ final class NotchWindowController {
 
     // MARK: Survol
 
-    /// L'encoche s'ouvre s'il y a de la musique, ou à défaut des outils (si le réglage l'autorise).
-    /// Le mode repos est affiché (musique en cours, et pas masqué par un plein écran).
-    private var compactVisible: Bool {
-        model.isShown && !(Settings.shared.hideInFullscreen && FullscreenDetector.shared.isFullscreen)
-    }
-
-    private var canExpand: Bool {
-        model.isShown || (Settings.shared.hasTools && Settings.shared.openWhenIdle)
-    }
+    /// L'encoche s'ouvre au survol dès qu'au moins un outil est actif.
+    private var canExpand: Bool { Settings.shared.hasTools && !suspended }
 
     /// Un fichier est en cours de glissement (bouton enfoncé + fichiers sur le presse-papiers de glisser).
     /// macOS garde le contenu du dernier glisser-déposer après la fin du geste : un simple clic ne doit
@@ -124,9 +119,10 @@ final class NotchWindowController {
     private func hitRect(expanded: Bool) -> NSRect? {
         guard let screen else { return nil }
         let g = ui.geometry
-        var size = expanded
-            ? ui.pageSize
-            : (compactVisible ? g.compactSize : CGSize(width: g.notchWidth, height: g.notchHeight))
+        var size = expanded ? ui.pageSize : CGSize(width: g.notchWidth, height: g.notchHeight)
+        if expanded, ui.effectivePage == .clipboard, ClipBrowse.shared.previewID != nil {
+            size.height += ClipStyle.previewGap + ClipStyle.previewHeight
+        }
         // Marges : tolérance au bord haut de l'écran, et hystérésis une fois ouvert.
         let pad: CGFloat = expanded ? 10 : 0
         size.width += 2 * pad
@@ -202,6 +198,11 @@ final class NotchWindowController {
     }
 
     private func mouseChanged() {
+        if let f = QuickPaste.shared.frame {
+            let m = NSEvent.mouseLocation
+            MouseHub.shared.location = CGPoint(x: m.x - f.minX, y: f.maxY - m.y)
+            return
+        }
         guard Date() >= peekUntil else { return }
         if ui.expanded {
             let m = NSEvent.mouseLocation
@@ -209,14 +210,14 @@ final class NotchWindowController {
         }
         let fileDrag = isFileDrag
         trackFileDrag(fileDrag)
-        guard canExpand || fileDrag else {
+        guard (canExpand || fileDrag) && !suspended else {
             if ui.expanded { schedule(open: false, delay: 0.24) } else { cancelPending() }
             return
         }
         guard let rect = hitRect(expanded: ui.expanded) else { return }
         var inside = rect.contains(NSEvent.mouseLocation)
         // Pendant un glisser (curseur, vignette), on reste ouvert.
-        if !inside && ui.expanded && (ui.isScrubbing || NSEvent.pressedMouseButtons != 0) { inside = true }
+        if !inside && ui.expanded && NSEvent.pressedMouseButtons != 0 { inside = true }
         // La fenêtre ne capte la souris que sur l'encoche ouverte, jamais autour.
         panel.ignoresMouseEvents = !(ui.expanded && inside)
         // Un fichier qu'on traîne jusqu'à l'encoche ouvre le dépôt.
@@ -239,13 +240,13 @@ final class NotchWindowController {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
-    private func cancelPending() {
+    func cancelPending() {
         pending?.cancel()
         pending = nil
         pendingTarget = nil
     }
 
-    private func setExpanded(_ value: Bool) {
+    func setExpanded(_ value: Bool) {
         pending = nil
         pendingTarget = nil
         guard ui.expanded != value else { return }
@@ -255,12 +256,9 @@ final class NotchWindowController {
                   let fixed = NotchPage(rawValue: Settings.shared.openPage), fixed.isEnabled {
             // Page par défaut choisie dans les réglages.
             ui.page = fixed
-        } else if value, ui.restoreAfterClose == nil, !model.isShown, ui.effectivePage == .music {
-            // Rien ne joue : on rouvre le dernier outil utilisé (à défaut, le premier disponible).
-            let tools = NotchPage.enabled.filter { $0 != .music }
-            if let tool = tools.first(where: { $0 == ui.lastTool }) ?? tools.first { ui.page = tool }
         }
         ui.expanded = value
+        if !value { ClipBrowse.shared.previewID = nil }
         if !value, let back = ui.restoreAfterClose {
             ui.restoreAfterClose = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
@@ -270,7 +268,6 @@ final class NotchWindowController {
         }
         MouseHub.shared.location = CGPoint(x: -10_000, y: -10_000)
         panel.ignoresMouseEvents = !value
-        model.tracksPosition = value
         if value && Settings.shared.haptics {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
         }
