@@ -9,6 +9,7 @@ final class NotchUIState: ObservableObject {
     /// Copie qui vient d'arriver : l'encoche fermée s'élargit un instant pour l'annoncer.
     @Published var copyFlash: ClipItem?
     @Published var page: NotchPage = NotchPage(rawValue: UserDefaults.standard.string(forKey: "lastPage") ?? "") ?? .clipboard {
+        willSet { if newValue != page { PageSwitch.last = Date() } }
         didSet { UserDefaults.standard.set(page.rawValue, forKey: "lastPage") }
     }
 
