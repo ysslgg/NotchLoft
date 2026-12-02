@@ -188,6 +188,8 @@ final class AnnouncementSources {
     // MARK: Téléchargements
 
     private var downloadsWatcher: DispatchSourceFileSystemObject?
+    /// Fichiers déjà vus, repérés par leur nom et leur date d'arrivée dans le dossier : un fichier
+    /// retéléchargé sous le même nom (Safari remplace alors l'ancien) compte comme un nouveau.
     private var knownDownloads = Set<String>()
     private var downloadScan: DispatchWorkItem?
     private static let partialExtensions: Set<String> = ["download", "crdownload", "part", "partial", "tmp", "opdownload"]
@@ -200,15 +202,15 @@ final class AnnouncementSources {
         let path = downloadsURL.path
         DispatchQueue.global(qos: .utility).async {
             let fd = open(path, O_EVTONLY)
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: path))?.filter { !$0.hasPrefix(".") } ?? []
+            let keys = Set(Self.downloadEntries(in: URL(fileURLWithPath: path)).map(\.key))
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { AnnouncementSources.shared.startDownloadsSource(fd: fd, names: names) }
+                MainActor.assumeIsolated { AnnouncementSources.shared.startDownloadsSource(fd: fd, keys: keys) }
             }
         }
     }
 
-    private func startDownloadsSource(fd: Int32, names: [String]) {
-        knownDownloads = Set(names)
+    private func startDownloadsSource(fd: Int32, keys: Set<String>) {
+        knownDownloads = keys
         guard fd >= 0 else { return }
         let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename], queue: .main)
         src.setEventHandler { [weak self] in
@@ -225,22 +227,33 @@ final class AnnouncementSources {
         downloadsWatcher = src
     }
 
-    private func listDownloads() -> [String] {
-        (try? FileManager.default.contentsOfDirectory(atPath: downloadsURL.path))?.filter { !$0.hasPrefix(".") } ?? []
+    private struct DownloadEntry {
+        let url: URL
+        let added: Date
+        let size: Int?
+        var key: String { "\(url.lastPathComponent)|\(added.timeIntervalSince1970)" }
+    }
+
+    private nonisolated static func downloadEntries(in dir: URL) -> [DownloadEntry] {
+        let keys: [URLResourceKey] = [.addedToDirectoryDateKey, .creationDateKey, .fileSizeKey]
+        let urls = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys,
+                                                                 options: [.skipsHiddenFiles])) ?? []
+        return urls.map { u in
+            let v = try? u.resourceValues(forKeys: Set(keys))
+            return DownloadEntry(url: u, added: v?.addedToDirectoryDate ?? v?.creationDate ?? .distantPast, size: v?.fileSize)
+        }
     }
 
     private func scanDownloads() {
-        let now = Set(listDownloads())
-        let added = now.subtracting(knownDownloads)
-        knownDownloads = now
-        for name in added {
-            let url = downloadsURL.appendingPathComponent(name)
+        let entries = Self.downloadEntries(in: downloadsURL)
+        let fresh = entries.filter { !knownDownloads.contains($0.key) }
+        knownDownloads = Set(entries.map(\.key))
+        for entry in fresh {
+            let url = entry.url, name = url.lastPathComponent
             guard !Self.partialExtensions.contains(url.pathExtension.lowercased()) else { continue }
             // Seulement un fichier qui vient d'arriver (pas un renommage d'ancien fichier).
-            let vals = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey, .fileSizeKey])
-            let date = vals?.addedToDirectoryDate ?? vals?.creationDate ?? .distantPast
-            guard -date.timeIntervalSinceNow < 120 else { continue }
-            let size = vals?.fileSize.map { ClipFormat.bytes($0) }
+            guard -entry.added.timeIntervalSinceNow < 30 else { continue }
+            let size = entry.size.map { ClipFormat.bytes($0) }
             announcer.post(Announcement(kind: .download, icon: .image(NSWorkspace.shared.icon(forFile: url.path)),
                                         title: tr("Download complete"),
                                         subtitle: [name, size].compactMap { $0 }.joined(separator: " · "),
