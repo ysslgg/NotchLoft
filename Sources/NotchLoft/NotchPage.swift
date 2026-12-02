@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Pages (outils) de l'encoche.
 enum NotchPage: String, CaseIterable, Identifiable {
-    case clipboard, shelf, files, convert, system
+    case clipboard, shelf, files, convert, system, pomodoro
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .files: "tray.and.arrow.down"
         case .convert: "arrow.triangle.2.circlepath"
         case .system: "battery.75percent"
+        case .pomodoro: "timer"
         }
     }
 
@@ -23,6 +24,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .files: tr("File tray")
         case .convert: tr("File converter")
         case .system: tr("Battery & system")
+        case .pomodoro: tr("Pomodoro")
         }
     }
 
@@ -40,6 +42,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
             let idle = MainActor.assumeIsolated { ToolsHub.shared.converter.phase == .idle }
             return idle ? NotchPage.files.size : CGSize(width: 640, height: ToolStyle.chromeHeight + 316)
         case .system: return CGSize(width: 640, height: ToolStyle.chromeHeight + 214)
+        case .pomodoro: return CGSize(width: 640, height: ToolStyle.chromeHeight + 168)
         }
     }
 
@@ -51,6 +54,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .files: return s.enableFiles
         case .convert: return s.enableConverter
         case .system: return s.enableSystem
+        case .pomodoro: return s.enablePomodoro
         }
     }
 

@@ -61,6 +61,10 @@ final class NotchWindowController {
         tools.shelf.arrivalHandler = { [weak self] shot in
             MainActor.assumeIsolated { self?.celebrate(shot) }
         }
+        // Les annonces attendent que l'encoche soit fermée et libre.
+        Announcer.shared.canShow = { [weak self] in
+            MainActor.assumeIsolated { self.map { !$0.ui.expanded && !$0.suspended } ?? false }
+        }
         // Chaque nouvelle copie : l'encoche fermée s'élargit un instant (aperçu + coche), puis se rétracte.
         copyObserver = tools.clipboard.$captured.dropFirst().compactMap { $0 }.sink { [weak self] item in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.flashCopy(item) } }
@@ -168,6 +172,18 @@ final class NotchWindowController {
         }
     }
 
+    /// Ouvre l'encoche sur un onglet (palette de commandes) ; elle reste ouverte quelques secondes,
+    /// ou tant que la souris la survole.
+    func open(page: NotchPage, for seconds: TimeInterval = 5) {
+        cancelPending()
+        peekUntil = Date().addingTimeInterval(seconds)
+        setExpanded(true)
+        ui.select(page)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds + 0.1) { [weak self] in
+            MainActor.assumeIsolated { self?.mouseChanged() }
+        }
+    }
+
     private func peekShelf() {
         ui.showTemporarily(.shelf)
         peekUntil = Date().addingTimeInterval(3.2)
@@ -225,6 +241,21 @@ final class NotchWindowController {
             return
         }
         guard Date() >= peekUntil else { return }
+        // Annonce affichée sur l'encoche fermée : ses boutons doivent recevoir les clics, et elle reste
+        // tant que la souris est dessus (hors de l'encoche elle-même, qui s'ouvre au survol comme d'habitude).
+        if !ui.expanded, Announcer.shared.current != nil, let screen {
+            let g = ui.geometry
+            let w = g.notchWidth + 2 * AnnouncementView.wing, h = g.notchHeight + AnnouncementView.extraHeight
+            let area = NSRect(x: screen.frame.midX - w / 2, y: screen.frame.maxY - h, width: w, height: h)
+            let notchArea = NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight,
+                                   width: g.notchWidth, height: g.notchHeight)
+            let m = NSEvent.mouseLocation
+            let over = area.contains(m) && !notchArea.contains(m)
+            if Announcer.shared.hovering != over { Announcer.shared.hovering = over }
+            if over { panel.ignoresMouseEvents = false; return }
+        } else if Announcer.shared.hovering {
+            Announcer.shared.hovering = false
+        }
         if ui.expanded {
             let m = NSEvent.mouseLocation
             MouseHub.shared.location = CGPoint(x: m.x - panel.frame.minX, y: panel.frame.maxY - m.y)
@@ -279,7 +310,8 @@ final class NotchWindowController {
             ui.page = fixed
         }
         ui.expanded = value
-        if value { ui.copyFlash = nil }
+        if value { ui.copyFlash = nil; Announcer.shared.suspend() }
+        if !value { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { Announcer.shared.resume() } }
         if !value { ClipBrowse.shared.previewID = nil; HoverLabelHub.shared.hideAll() }
         if !value, let back = ui.restoreAfterClose {
             ui.restoreAfterClose = nil

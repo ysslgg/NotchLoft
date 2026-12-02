@@ -107,7 +107,7 @@ final class SystemMonitor: ObservableObject {
 
     // MARK: Batterie
 
-    private static func readBattery() -> BatteryInfo {
+    static func readBattery() -> BatteryInfo {
         var info = BatteryInfo()
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return info }

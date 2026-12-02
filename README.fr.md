@@ -8,7 +8,7 @@
 
 **Ton presse-papiers et tes outils, cachés dans l'encoche de ton MacBook.**
 
-Historique visuel du presse-papiers, collage rapide au clavier, étendoir à captures, dépôt de fichiers, convertisseur, batterie et système : survole l'encoche, tout est là.
+Historique visuel du presse-papiers, collage rapide au clavier, étendoir à captures, dépôt de fichiers, convertisseur, batterie et système, minuteur Pomodoro et annonces : survole l'encoche, tout est là.
 
 [![Télécharger NotchLoft](https://img.shields.io/badge/%E2%AC%87%EF%B8%8E%20T%C3%A9l%C3%A9charger-NotchLoft.dmg-2F6BF2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
 
@@ -50,6 +50,14 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 <img src="docs/fr/system.png" width="440" alt="Batterie et système : batterie, processeur, mémoire, pression mémoire et disque">
 
 <sub>Batterie et système</sub>
+
+<img src="docs/fr/pomodoro.png" width="440" alt="Le minuteur Pomodoro : anneau, phase, sessions et minutes de concentration de la semaine">
+
+<sub>Pomodoro</sub>
+
+<img src="docs/fr/announcements.png" width="400" alt="Une annonce dans l'encoche : le Mac est en charge, avec un remplissage animé">
+
+<sub>Annonces dans l'encoche</sub>
 
 <img src="docs/fr/welcome.png" width="460" alt="L'écran d'accueil et son tutoriel en une minute">
 
@@ -111,7 +119,18 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 - Niveau, état de charge, temps restant, santé et cycles de la batterie, plus processeur, mémoire, **pression mémoire** (normale / élevée / critique, comme le Moniteur d'activité) et disque.
 - **Tu choisis ce qui s'affiche en grand**, directement dans l'encoche : un petit sélecteur à côté des boutons d'outils, ou un clic sur une tuile. Chaque tuile montre une courbe en direct des 80 dernières secondes (processeur, mémoire, pression mémoire) ou une barre (batterie, disque).
 
+### 🍅 Pomodoro
+- Sessions de concentration et pauses (25 / 5 / 15 min par défaut, toutes réglables), avec une pause longue toutes les 4 sessions.
+- Un anneau et un compte à rebours dans l'onglet ; **pendant une session, l'encoche fermée garde le temps visible**.
+- À la fin d'une session, une annonce dans l'encoche avec un bouton **Démarrer** et un son au choix ; ou la suivante démarre toute seule.
+- Les minutes de concentration du jour, ta **série de jours** et un graphique des 7 derniers jours. Les commandes sont aussi dans le menu de la barre des menus.
+
+### 🔔 Annonces dans l'encoche
+- L'encoche s'élargit un instant pour te dire ce qui vient de se passer, chacune avec sa propre animation : **téléchargement terminé** (Afficher), **disque branché** (Éjecter) et **éjection sans risque**, **en charge** avec une vague qui se remplit, **chargé**, **batterie faible**, **AirPods / casque** connectés avec leur batterie, **Verr. Maj**, **Wi-Fi** connecté ou perdu, fin d'une session **Pomodoro**.
+- Survole-la pour la garder affichée ; masquée dans les apps en plein écran. Chaque type se désactive dans le menu.
+
 ### Et aussi
+- **Des animations fluides** partout : le contenu de l'encoche apparaît en cascade, les onglets glissent, les cartes rebondissent, les chiffres défilent.
 - **Écran d'accueil** au premier lancement avec un tutoriel en une minute, et une **vérification des autorisations** (menu → Vérifier les autorisations…) qui montre ce que permet chaque accès macOS et ouvre le bon endroit des Réglages Système.
 - **Rappels clairs** : la notification dit quel clip, d'où et quand il a été copié, montre son contenu (ou l'image), avec les boutons **Copier** et **Afficher dans la bibliothèque**.
 - **Boutons d'outils** dans l'encoche pour passer d'un outil à l'autre, celui ouvert en blanc.
@@ -126,7 +145,7 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 2. Ouvre le DMG et glisse **NotchLoft** dans **Applications**.
 3. Au premier lancement, macOS affiche un avertissement car l'app n'est pas notarisée. Ouvre **Réglages Système → Confidentialité et sécurité**, descends jusqu'à NotchLoft et clique sur **Ouvrir quand même**.
 4. Pour coller automatiquement et utiliser les raccourcis de texte, autorise NotchLoft dans **Réglages Système → Confidentialité et sécurité → Accessibilité**.
-5. Pour l'étendoir, autorise l'accès au dossier des captures (Bureau par défaut) quand macOS te le demande.
+5. Pour l'étendoir, autorise l'accès au dossier des captures (Bureau par défaut) quand macOS te le demande, et au dossier Téléchargements pour les annonces de téléchargement.
 6. L'écran d'accueil liste chaque autorisation avec son état. Si NotchLoft n'est pas dans une liste des Réglages Système, clique sur **+** sous la liste et choisis NotchLoft dans Applications.
 
 ## Limites

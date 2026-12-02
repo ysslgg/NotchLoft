@@ -86,6 +86,14 @@ final class Settings: ObservableObject {
     @Published var enableFiles: Bool { didSet { d.set(enableFiles, forKey: "enableFiles") } }
     @Published var enableConverter: Bool { didSet { d.set(enableConverter, forKey: "enableConverter") } }
     @Published var enableSystem: Bool { didSet { d.set(enableSystem, forKey: "enableSystem") } }
+    // Pomodoro : durées en minutes, pause longue toutes les N sessions.
+    @Published var enablePomodoro: Bool { didSet { d.set(enablePomodoro, forKey: "enablePomodoro") } }
+    @Published var pomodoroFocus: Int { didSet { d.set(pomodoroFocus, forKey: "pomodoroFocus") } }
+    @Published var pomodoroShortBreak: Int { didSet { d.set(pomodoroShortBreak, forKey: "pomodoroShortBreak") } }
+    @Published var pomodoroLongBreak: Int { didSet { d.set(pomodoroLongBreak, forKey: "pomodoroLongBreak") } }
+    @Published var pomodoroLongEvery: Int { didSet { d.set(pomodoroLongEvery, forKey: "pomodoroLongEvery") } }
+    @Published var pomodoroAutoStart: Bool { didSet { d.set(pomodoroAutoStart, forKey: "pomodoroAutoStart") } }
+    @Published var pomodoroSound: Bool { didSet { d.set(pomodoroSound, forKey: "pomodoroSound") } }
     /// Info système affichée en grand : battery, cpu, memory, pressure ou disk.
     @Published var systemHero: String { didSet { d.set(systemHero, forKey: "systemHero") } }
     /// Page affichée à l'ouverture : « last » (la dernière utilisée) ou le nom d'une page.
@@ -93,6 +101,17 @@ final class Settings: ObservableObject {
     /// Langue de l'app : anglais par défaut, français en option.
     @Published var language: AppLanguage { didSet { d.set(language.rawValue, forKey: "language") } }
     @Published var animateArrivals: Bool { didSet { d.set(animateArrivals, forKey: "animateArrivals") } }
+    /// Annonces dans l'encoche (interrupteur général) et niveau de charge annoncé comme « chargé ».
+    @Published var announcements: Bool { didSet { d.set(announcements, forKey: "announcements") } }
+    @Published var fullChargeLevel: Int { didSet { d.set(fullChargeLevel, forKey: "fullChargeLevel") } }
+
+    /// Chaque type d'annonce peut être coupé (activé par défaut).
+    func announces(_ k: AnnouncementKind) -> Bool { d.object(forKey: k.settingKey) as? Bool ?? true }
+    func setAnnounces(_ k: AnnouncementKind, _ on: Bool) {
+        objectWillChange.send()
+        d.set(on, forKey: k.settingKey)
+    }
+
     /// Courte animation de l'encoche fermée à chaque nouvelle copie.
     @Published var animateCopies: Bool { didSet { d.set(animateCopies, forKey: "animateCopies") } }
     @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
@@ -124,7 +143,7 @@ final class Settings: ObservableObject {
         }
     }
 
-    var hasTools: Bool { enableClipboard || enableShelf || enableFiles || enableConverter || enableSystem }
+    var hasTools: Bool { enableClipboard || enableShelf || enableFiles || enableConverter || enableSystem || enablePomodoro }
     var accentColor: Color { accent.color }
 
     private init() {
@@ -135,11 +154,20 @@ final class Settings: ObservableObject {
         enableShelf = bool("enableShelf")
         animateArrivals = bool("animateArrivals")
         animateCopies = bool("animateCopies")
+        announcements = bool("announcements")
+        fullChargeLevel = d.object(forKey: "fullChargeLevel") as? Int ?? 100
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .en
         openPage = d.string(forKey: "openPage") ?? "last"
         systemHero = d.string(forKey: "systemHero") ?? "battery"
         enableFiles = bool("enableFiles")
         enableSystem = bool("enableSystem")
+        enablePomodoro = bool("enablePomodoro")
+        pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
+        pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
+        pomodoroLongBreak = d.object(forKey: "pomodoroLongBreak") as? Int ?? 15
+        pomodoroLongEvery = d.object(forKey: "pomodoroLongEvery") as? Int ?? 4
+        pomodoroAutoStart = bool("pomodoroAutoStart", false)
+        pomodoroSound = bool("pomodoroSound")
         enableConverter = bool("enableConverter")
         autoUpdateCheck = bool("autoUpdateCheck")
         accent = AccentChoice(rawValue: d.string(forKey: "accent") ?? "") ?? .blue

@@ -51,10 +51,12 @@ struct ClipPanelContent: View {
             }
             .frame(height: max(geometry.notchHeight, 30))
             .padding(.top, 4)
+            .notchAppear(0)
 
             ClipFilterRow(store: store, accent: accent, tools: tools, onTool: onTool)
                 .frame(height: 34)
                 .padding(.top, 6)
+                .notchAppear(1)
 
             HStack {
                 if let toast = store.toast {
@@ -80,6 +82,7 @@ struct ClipPanelContent: View {
             .padding(.horizontal, 24)
             .frame(height: 22)
             .animation(.easeOut(duration: 0.15), value: store.toast)
+            .notchAppear(2)
 
             ClipStrip(store: store, items: items, accent: accent, selected: quick ? browse.selected : nil,
                       onPick: quick ? { QuickPaste.shared.pick($0) } : nil)
@@ -198,10 +201,13 @@ struct RoundButton: View {
                 .frame(width: size, height: size)
                 .background(Circle().fill(on ? Color.white : (hover.on ? ClipStyle.chipHover : ClipStyle.chipFill)))
                 .contentShape(Circle())
+                .scaleEffect(hover.on && !on ? 1.08 : 1)
         }
         .buttonStyle(PressStyle())
         .hoverAlways { hover.on = $0 }
         .hoverLabel(help)
+        .animation(.spring(response: 0.28, dampingFraction: 0.65), value: hover.on)
+        .animation(.spring(response: 0.35, dampingFraction: 0.7), value: on)
     }
 }
 
@@ -275,9 +281,12 @@ struct Pill: View {
             .frame(height: 28)
             .background(Capsule().fill(on ? Color.white : (hover.on ? ClipStyle.chipHover : ClipStyle.chipFill)))
             .contentShape(Capsule())
+            .scaleEffect(hover.on && !on ? 1.04 : 1)
         }
         .buttonStyle(PressStyle())
         .hoverAlways { hover.on = $0 }
+        .animation(.spring(response: 0.28, dampingFraction: 0.65), value: hover.on)
+        .animation(.spring(response: 0.35, dampingFraction: 0.7), value: on)
     }
 }
 
@@ -308,10 +317,13 @@ struct ClipStrip: View {
                             ClipCard(item: it, store: store, accent: accent, size: card,
                                      shortcut: shortcutNumber(it), selected: selected == it.id, onPick: onPick)
                                 .id(it.id)
+                                .transition(.card)
+                                .notchAppear(3 + i)
                         }
                     }
                     .padding(.horizontal, 20)
                     .padding(.vertical, 4)
+                    .animation(.spring(response: 0.42, dampingFraction: 0.78), value: items.map(\.id))
                 }
                 .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.03),
                                              .init(color: .black, location: 0.97), .init(color: .clear, location: 1)],

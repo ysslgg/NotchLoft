@@ -8,7 +8,7 @@
 
 **Your clipboard and tools, hidden in your MacBook's notch.**
 
-A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tray, a file converter, battery and system stats: hover the notch and everything is there.
+A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tray, a file converter, battery and system stats, a Pomodoro timer and notch announcements: hover the notch and everything is there.
 
 [![Download NotchLoft](https://img.shields.io/badge/%E2%AC%87%EF%B8%8E%20Download-NotchLoft.dmg-2F6BF2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
 
@@ -50,6 +50,14 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 <img src="docs/system.png" width="440" alt="Battery and system: battery, CPU, memory, memory pressure and disk">
 
 <sub>Battery & system</sub>
+
+<img src="docs/pomodoro.png" width="440" alt="The Pomodoro timer: ring, phase, sessions and the week's focus minutes">
+
+<sub>Pomodoro</sub>
+
+<img src="docs/announcements.png" width="400" alt="An announcement in the notch: the Mac is charging, with an animated fill">
+
+<sub>Notch announcements</sub>
 
 <img src="docs/welcome.png" width="460" alt="The welcome screen and its one-minute tutorial">
 
@@ -111,7 +119,18 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 - Battery level, charging state, time remaining, health and cycles, plus CPU, memory, **memory pressure** (normal / elevated / critical, like Activity Monitor) and disk.
 - **You choose what is shown large**, right in the notch: a small selector next to the tool buttons, or click a tile. Each tile shows a live graph of the last 80 seconds (CPU, memory, memory pressure) or a bar (battery, disk).
 
+### 🍅 Pomodoro
+- Focus sessions and breaks (25 / 5 / 15 min by default, all adjustable), with a long break every 4 sessions.
+- A ring and a countdown in the tab; **while a session runs, the closed notch keeps the time visible**.
+- At the end of a session, an announcement in the notch with a **Start** button and an optional sound; or start the next one automatically.
+- Today's focus minutes, your **streak** and a chart of the last 7 days. Controls are also in the menu bar menu.
+
+### 🔔 Notch announcements
+- The notch briefly widens to tell you what just happened, each with its own animation: **download finished** (Show), **disk connected** (Eject) and **safe to disconnect**, **charging** with a filling wave, **fully charged**, **low battery**, **AirPods / headphones** connected with their battery, **Caps Lock**, **Wi-Fi** connected or lost, end of a **Pomodoro** session.
+- Hover to keep it on screen; hidden in full-screen apps. Each type can be turned off in the menu.
+
 ### And also
+- **Smooth animations** everywhere: the notch content appears in a cascade, tabs slide, cards bounce in and out, numbers roll.
 - **Welcome screen** on first launch with a one-minute tutorial, and a **permissions checker** (menu → Check permissions…) that shows what each macOS permission enables and opens the right place in System Settings.
 - **Clear reminders**: the notification says which clip, where and when it was copied, shows its content (or the image), with **Copy** and **Show in library** buttons.
 - **Tool buttons** in the notch to switch between tools, the open one in white.
@@ -126,7 +145,7 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 2. Open the DMG and drag **NotchLoft** into **Applications**.
 3. On first launch, macOS shows a warning because the app is not notarized. Open **System Settings → Privacy & Security**, scroll down to NotchLoft and click **Open Anyway**.
 4. To paste automatically and use text shortcuts, allow NotchLoft in **System Settings → Privacy & Security → Accessibility**.
-5. For the shelf, allow access to the screenshots folder (Desktop by default) when macOS asks.
+5. For the shelf, allow access to the screenshots folder (Desktop by default) when macOS asks, and the Downloads folder for download announcements.
 6. The welcome screen lists every permission with its status. If NotchLoft isn't in a list in System Settings, click **+** under the list and choose NotchLoft in Applications.
 
 ## Limitations

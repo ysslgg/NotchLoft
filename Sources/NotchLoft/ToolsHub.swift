@@ -46,5 +46,6 @@ final class ToolsHub {
                                  pasteRecent: { QuickPaste.shared.pasteRecent($0) })
         }
         TextExpander.shared.refresh()
+        PomodoroTimer.shared.settingsChanged()
     }
 }

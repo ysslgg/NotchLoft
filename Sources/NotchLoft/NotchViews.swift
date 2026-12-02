@@ -44,6 +44,8 @@ final class NotchUIState: ObservableObject {
 
 private enum Anim {
     static let shape = Animation.spring(response: 0.36, dampingFraction: 0.84)
+    /// Retour à l'encoche fermée : amorti sans dépassement.
+    static let close = Animation.spring(response: 0.34, dampingFraction: 1)
     // Contenu étendu : léger délai à l'ouverture, disparaît vite à la fermeture.
     static let expandedIn = Animation.easeOut(duration: 0.2).delay(0.1)
     static let expandedOut = Animation.easeOut(duration: 0.08)
@@ -56,6 +58,8 @@ struct NotchRootView: View {
     let tools: ToolsHub
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var browse = ClipBrowse.shared
+    @ObservedObject private var announcer = Announcer.shared
+    @ObservedObject private var pomodoro = PomodoroTimer.shared
     /// La taille de la page du convertisseur dépend de son état (vide ou fichier chargé).
     @ObservedObject private var converter = ToolsHub.shared.converter
 
@@ -63,10 +67,18 @@ struct NotchRootView: View {
         let g = ui.geometry
         let open = ui.expanded
         let accent = settings.accentColor
-        let flash = !open ? ui.copyFlash : nil
+        let announcement = !open ? announcer.current : nil
+        let flash = !open && announcement == nil ? ui.copyFlash : nil
+        // Pomodoro en cours : l'encoche fermée garde le temps restant visible.
+        let timerCompact = !open && announcement == nil && flash == nil && pomodoro.active && settings.enablePomodoro
         let size: CGSize = open ? ui.pageSize
-            : CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
-        let shape = NotchShape(topRadius: open ? 14 : 6, bottomRadius: open ? 24 : 10)
+            : announcement != nil
+                ? CGSize(width: g.notchWidth + 2 * AnnouncementView.wing, height: g.notchHeight + AnnouncementView.extraHeight)
+                : timerCompact
+                    ? CGSize(width: g.notchWidth + 2 * PomodoroCompact.wing, height: g.notchHeight)
+                    : CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
+        let shape = NotchShape(topRadius: open ? 14 : (announcement != nil ? 10 : 6),
+                               bottomRadius: open ? 24 : (announcement != nil ? 22 : 10))
 
         ZStack(alignment: .top) {
             Color.clear
@@ -79,26 +91,38 @@ struct NotchRootView: View {
                     } else {
                         switch ui.effectivePage {
                         case .clipboard:
-                            ClipboardPage(store: tools.clipboard, ui: ui, accent: accent).transition(.opacity)
+                            ClipboardPage(store: tools.clipboard, ui: ui, accent: accent).transition(.notchPage)
                         case .files:
-                            FilesPage(tray: tools.tray, ui: ui, accent: accent).transition(.opacity)
+                            FilesPage(tray: tools.tray, ui: ui, accent: accent).transition(.notchPage)
                         case .convert:
-                            ConverterPage(model: tools.converter, ui: ui, accent: accent).transition(.opacity)
+                            ConverterPage(model: tools.converter, ui: ui, accent: accent).transition(.notchPage)
                         case .system:
-                            SystemPage(monitor: tools.system, ui: ui, accent: accent).transition(.opacity)
+                            SystemPage(monitor: tools.system, ui: ui, accent: accent).transition(.notchPage)
                         case .shelf:
-                            ShelfPage(shelf: tools.shelf, ui: ui, accent: accent).transition(.opacity)
+                            ShelfPage(shelf: tools.shelf, ui: ui, accent: accent).transition(.notchPage)
+                        case .pomodoro:
+                            PomodoroPage(ui: ui).transition(.notchPage)
                         }
                     }
                 }
                 .frame(width: ui.contentWidth, height: ui.pageSize.height, alignment: .top)
                 .frame(width: ui.pageSize.width, alignment: .top)
-                .animation(.easeOut(duration: 0.18), value: ui.effectivePage)
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: ui.effectivePage)
+                .environment(\.notchOpen, open)
                 .opacity(open ? 1 : 0)
                 .animation(open ? Anim.expandedIn : Anim.expandedOut, value: open)
                 .allowsHitTesting(open)
 
                 // Annonce d'une copie, sur l'encoche fermée : aperçu à gauche, coche à droite.
+                if let announcement {
+                    AnnouncementView(item: announcement, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
+                        .transition(.opacity)
+                        .id(announcement.id)
+                }
+                if timerCompact {
+                    PomodoroCompact(notchWidth: g.notchWidth, height: g.notchHeight)
+                        .transition(.opacity)
+                }
                 if let flash {
                     CopyFlash(item: flash, store: tools.clipboard, notchWidth: g.notchWidth, height: g.notchHeight)
                         .transition(.opacity)
@@ -108,8 +132,14 @@ struct NotchRootView: View {
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(shape)
             // Sur un Mac sans encoche, la forme simulée n'apparaît qu'une fois ouverte.
-            .opacity(open || flash != nil || g.hasHardwareNotch ? 1 : 0)
-            .animation(Anim.shape, value: open)
+            .opacity(open || flash != nil || announcement != nil || timerCompact || g.hasHardwareNotch ? 1 : 0)
+            // L'ouverture et la fermeture gardent toujours leur propre animation, même quand le minuteur
+            // s'affiche au même moment. En se refermant, la forme ne rebondit pas : un rebond la rendrait un
+            // instant moins haute que l'encoche physique, qui dépasserait alors en dessous.
+            .animation(open ? Anim.shape : Anim.close, value: open)
+            .animation(.spring(response: 0.45, dampingFraction: 0.9), value: timerCompact)
+            .animation(announcement == nil ? Anim.close : .spring(response: 0.42, dampingFraction: 0.74),
+                       value: announcement?.id)
             .animation(.spring(response: 0.42, dampingFraction: 0.72), value: flash?.id)
             .animation(Anim.shape, value: ui.effectivePage)
             .animation(Anim.shape, value: settings.clipCardSize)

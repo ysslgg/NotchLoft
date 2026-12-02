@@ -70,6 +70,8 @@ struct ConverterPage: View {
                 case .done: done
                 }
             }
+            .transition(.notchPage)
+            .animation(.spring(response: 0.4, dampingFraction: 0.82), value: model.phase)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.top, model.phase == .idle ? 0 : 8)
             .padding(.bottom, model.phase == .idle ? 0 : 14)
@@ -92,6 +94,7 @@ struct ConverterPage: View {
                 .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, alignment: .leading).frame(height: 22)
+                .notchAppear(2)
             HStack {
                 Spacer()
                 DashedCard(symbol: "arrow.triangle.2.circlepath",
@@ -103,6 +106,7 @@ struct ConverterPage: View {
                 Spacer()
             }
             .padding(.vertical, 4)
+            .notchAppear(3)
             Spacer(minLength: 0)
         }
         .animation(.easeOut(duration: 0.12), value: dropping.on)
@@ -224,6 +228,7 @@ struct ConverterPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
         .padding(.horizontal, 20)
+        .notchAppear(2)
     }
 
     private var done: some View {
@@ -253,6 +258,7 @@ struct ConverterPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
         .padding(.horizontal, 20)
+        .notchAppear(2)
     }
 
     private func pill(_ title: String, filled: Bool, _ action: @escaping () -> Void) -> some View {

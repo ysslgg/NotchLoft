@@ -7,6 +7,7 @@ struct NotchLoftApp: App {
 
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var updates = UpdateChecker.shared
+    @ObservedObject private var pomodoro = PomodoroTimer.shared
 
     var body: some Scene {
         MenuBarExtra {
@@ -59,6 +60,7 @@ struct NotchLoftApp: App {
                 Toggle(tr("File tray"), isOn: $settings.enableFiles)
                 Toggle(tr("File converter"), isOn: $settings.enableConverter)
                 Toggle(tr("Battery & system"), isOn: $settings.enableSystem)
+                Toggle(tr("Pomodoro"), isOn: $settings.enablePomodoro)
 
                 Button(tr("Retry access to the screenshots folder")) { ToolsHub.shared.shelf.retryAccess() }
             } label: {
@@ -75,6 +77,46 @@ struct NotchLoftApp: App {
                 }
             } label: {
                 Label(tr("Opening & appearance"), systemImage: "paintpalette")
+            }
+
+            if settings.enablePomodoro {
+                Menu {
+                    Button(pomodoro.running ? tr("Pause") : (pomodoro.active ? tr("Resume") : tr("Start"))) { pomodoro.toggle() }
+                    Button(tr("Skip to next")) { pomodoro.skip() }
+                    Button(tr("Reset")) { pomodoro.reset() }
+                    Divider()
+                    Picker(tr("Focus"), selection: $settings.pomodoroFocus) {
+                        ForEach([15, 20, 25, 30, 45, 50, 60], id: \.self) { Text(tr("%d min", $0)).tag($0) }
+                    }
+                    Picker(tr("Short break"), selection: $settings.pomodoroShortBreak) {
+                        ForEach([3, 5, 10, 15], id: \.self) { Text(tr("%d min", $0)).tag($0) }
+                    }
+                    Picker(tr("Long break"), selection: $settings.pomodoroLongBreak) {
+                        ForEach([10, 15, 20, 30], id: \.self) { Text(tr("%d min", $0)).tag($0) }
+                    }
+                    Picker(tr("Long break every"), selection: $settings.pomodoroLongEvery) {
+                        ForEach([2, 3, 4, 5, 6], id: \.self) { Text(tr("%d sessions", $0)).tag($0) }
+                    }
+                    Toggle(tr("Start the next session automatically"), isOn: $settings.pomodoroAutoStart)
+                    Toggle(tr("Sound at the end of a session"), isOn: $settings.pomodoroSound)
+                } label: {
+                    Label(pomodoro.active ? tr("Pomodoro · %@", pomodoro.clock) : tr("Pomodoro"), systemImage: "timer")
+                }
+            }
+
+            Menu {
+                Toggle(tr("Show announcements"), isOn: $settings.announcements)
+                Divider()
+                ForEach(AnnouncementKind.allCases) { k in
+                    Toggle(k.title, isOn: Binding(get: { settings.announces(k) }, set: { settings.setAnnounces(k, $0) }))
+                        .disabled(!settings.announcements)
+                }
+                Picker(tr("Announce “charged” at"), selection: $settings.fullChargeLevel) {
+                    ForEach([80, 85, 90, 95, 100], id: \.self) { Text("\($0) %").tag($0) }
+                }
+                .disabled(!settings.announcements || !settings.announces(.power))
+            } label: {
+                Label(tr("Announcements"), systemImage: "bell.badge")
             }
 
             Menu {
@@ -152,6 +194,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         QuickPaste.shared.notch = controller
         ToolsHub.shared.start()
         NativeThumbWatcher.shared.start()
+        AnnouncementSources.shared.start()
+        PomodoroTimer.shared.runDemoIfRequested()
         // Premier lancement : accueil, tutoriel et autorisations.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Onboarding.shared.showIfNeeded() }
         // Aide aux captures : NOTCHLOFT_LIBRARY_TEST=1 ouvre la bibliothèque sur le premier clip à raccourci.

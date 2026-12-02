@@ -63,6 +63,7 @@ struct SystemPage: View {
                     .frame(height: 50)
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
+                    .notchAppear(2)
                 HStack(spacing: 8) {
                     ForEach(others) { m in
                         gauge(m)
@@ -72,6 +73,7 @@ struct SystemPage: View {
                             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .onTapGesture { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { settings.systemHero = m.rawValue } }
                             .help(tr("Show “%@” in large", m.title))
+                            .notchAppear(3 + (others.firstIndex { $0.id == m.id } ?? 0))
                     }
                 }
             }
@@ -222,6 +224,8 @@ struct SystemPage: View {
                 Text(value)
                     .font(.system(size: 26, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)
+                    .contentTransition(.numericText())
+                    .animation(.smooth(duration: 0.4), value: value)
                 Text(caption)
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.6))
@@ -240,6 +244,8 @@ struct SystemPage: View {
                 Text("\(b.percent) %")
                     .font(.system(size: 26, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)
+                    .contentTransition(.numericText(value: Double(b.percent)))
+                    .animation(.smooth(duration: 0.4), value: b.percent)
                 Text(batteryStatus)
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.6))
@@ -287,6 +293,8 @@ struct SystemPage: View {
                 .font(.system(size: 17, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.white)
                 .lineLimit(1)
+                .contentTransition(.numericText(value: value))
+                .animation(.smooth(duration: 0.4), value: value)
             Group {
                 if let h = history(m) {
                     Sparkline(values: h, color: color(m), lineWidth: 1.3)

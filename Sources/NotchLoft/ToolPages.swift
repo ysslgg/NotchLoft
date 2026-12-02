@@ -49,6 +49,7 @@ struct ToolChrome<Actions: View, Extra: View>: View {
             }
             .frame(height: max(ui.geometry.notchHeight, 30))
             .padding(.top, 4)
+            .notchAppear(0)
 
             HStack(spacing: 6) {
                 ForEach(NotchPage.enabled) { p in
@@ -60,6 +61,7 @@ struct ToolChrome<Actions: View, Extra: View>: View {
             .padding(.horizontal, 20)
             .frame(height: 34)
             .padding(.top, 6)
+            .notchAppear(1)
         }
     }
 }
@@ -208,7 +210,8 @@ struct ShelfPage: View {
                 CardRow {
                     ForEach(shelf.shots) { shot in
                         ShotCard(shot: shot, shelf: shelf, size: card)
-                            .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+                            .transition(.card)
+                            .notchAppear(2 + (shelf.shots.firstIndex { $0.id == shot.id } ?? 0))
                     }
                 }
                 .animation(.spring(response: 0.45, dampingFraction: 0.75), value: shelf.shots.map(\.url))
@@ -295,7 +298,8 @@ struct FilesPage: View {
             CardRow {
                 ForEach(tray.items) { item in
                     TrayCard(item: item, tray: tray, size: card)
-                        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+                        .transition(.card)
+                        .notchAppear(2 + (tray.items.firstIndex { $0.id == item.id } ?? 0))
                 }
                 DashedCard(symbol: "tray.and.arrow.down",
                            text: n == 0 ? tr("Drop files or folders here") : tr("Drop more"),

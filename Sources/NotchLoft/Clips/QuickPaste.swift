@@ -173,16 +173,21 @@ private struct QuickPasteView: View {
     let accent: Color
     @ObservedObject private var browse = ClipBrowse.shared
     @ObservedObject private var settings = Settings.shared
+    /// Le panneau sort de l'encoche comme elle s'ouvrirait, puis son contenu apparaît en cascade.
+    @State private var appeared = false
 
     var body: some View {
         ZStack(alignment: .top) {
             Color.clear
             ClipPanelContent(store: store, geometry: geometry, width: size.width - 2 * NotchShape.openFlare,
                              accent: accent, quick: true)
+                .environment(\.notchOpen, appeared)
                 .frame(width: size.width - 2 * NotchShape.openFlare, height: QuickPaste.mainHeight(geometry))
                 .frame(width: size.width)
                 .background(Color.black)
                 .clipShape(NotchShape(topRadius: 14, bottomRadius: 24))
+                .scaleEffect(x: appeared ? 1 : 0.55, y: appeared ? 1 : 0.25, anchor: .top)
+                .opacity(appeared ? 1 : 0)
             if let pid = browse.previewID, let it = store.item(pid) {
                 ClipPreviewBox(item: it, store: store, accent: accent) { browse.previewID = nil }
                     .frame(width: size.width - 2 * NotchShape.openFlare, height: ClipStyle.previewHeight)
@@ -203,6 +208,7 @@ private struct QuickPasteView: View {
         .onChange(of: browse.favorites) { _, _ in browse.selected = browse.list(store).first?.id }
         .onChange(of: browse.collection) { _, _ in browse.selected = browse.list(store).first?.id }
         .preferredColorScheme(.dark)
+        .onAppear { withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) { appeared = true } }
         .id(settings.language.rawValue)
     }
 }
