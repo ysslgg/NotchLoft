@@ -6,8 +6,9 @@ struct NotchLoftApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        // L'icône de la barre des menus et son panneau sont gérés par MenuPanelController.
-        SwiftUI.Settings { EmptyView() }
+        // L'icône de la barre des menus et son panneau sont gérés par MenuPanelController. SwiftUI exige une
+        // scène : celle-ci n'est jamais insérée. Une scène Settings vide s'ouvrait toute seule au lancement.
+        MenuBarExtra("NotchLoft", isInserted: .constant(false)) { EmptyView() }
     }
 }
 
