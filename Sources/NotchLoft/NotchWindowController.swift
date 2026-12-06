@@ -243,9 +243,21 @@ final class NotchWindowController {
         guard Date() >= peekUntil else { return }
         // Annonce affichée sur l'encoche fermée : ses boutons doivent recevoir les clics, et elle reste
         // tant que la souris est dessus (hors de l'encoche elle-même, qui s'ouvre au survol comme d'habitude).
-        if !ui.expanded, Announcer.shared.current != nil, let screen {
+        // Pastille « Prête » d'une session Pomodoro : la survoler fait revenir la carte et ses boutons.
+        if !ui.expanded, Announcer.shared.current == nil, PomodoroTimer.shared.waiting, Settings.shared.enablePomodoro,
+           let screen {
             let g = ui.geometry
-            let w = g.notchWidth + 2 * AnnouncementView.wing, h = g.notchHeight + AnnouncementView.extraHeight
+            let w = g.notchWidth + 2 * PomodoroCompact.wing(waiting: true), h = g.notchHeight + 4
+            let area = NSRect(x: screen.frame.midX - w / 2, y: screen.frame.maxY - h, width: w, height: h)
+            let notchArea = NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight,
+                                   width: g.notchWidth, height: g.notchHeight)
+            let m = NSEvent.mouseLocation
+            if area.contains(m) && !notchArea.contains(m) { PomodoroTimer.shared.reannounce() }
+        }
+        if !ui.expanded, let current = Announcer.shared.current, let screen {
+            let g = ui.geometry
+            let sz = AnnouncementView.size(for: current, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
+            let w = sz.width, h = sz.height
             let area = NSRect(x: screen.frame.midX - w / 2, y: screen.frame.maxY - h, width: w, height: h)
             let notchArea = NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight,
                                    width: g.notchWidth, height: g.notchHeight)

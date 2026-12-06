@@ -46,6 +46,10 @@ struct Announcement: Identifiable, Equatable {
     var fileURL: URL?
     /// Mise en charge : niveau de batterie (0…1), dessiné comme un remplissage qui monte avec une vague.
     var chargeLevel: Double?
+    /// Temps qu'elle reste une fois la souris partie.
+    var lingerAfterHover: TimeInterval = 1.2
+    /// Fin d'une session Pomodoro : grande carte avec ses boutons (PomodoroAnnouncementView).
+    var pomodoro: PomodoroCardInfo?
 
     static func == (a: Announcement, b: Announcement) -> Bool { a.id == b.id }
 }
@@ -56,7 +60,7 @@ final class Announcer: ObservableObject {
     static let shared = Announcer()
     @Published private(set) var current: Announcement?
     /// La souris est sur l'annonce : elle reste affichée.
-    var hovering = false { didSet { if !hovering { scheduleEnd(after: 1.2) } } }
+    var hovering = false { didSet { if !hovering { scheduleEnd(after: current?.lingerAfterHover ?? 1.2) } } }
     /// Faux tant que l'encoche est ouverte ou utilisée : les annonces attendent.
     var canShow: () -> Bool = { true }
 
@@ -79,6 +83,12 @@ final class Announcer: ObservableObject {
         endWork?.cancel()
         current = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.next() }
+    }
+
+    /// Retire les annonces d'un type, affichée ou en attente (session Pomodoro lancée depuis ailleurs…).
+    func withdraw(kind: AnnouncementKind) {
+        queue.removeAll { $0.kind == kind }
+        if current?.kind == kind { dismiss() }
     }
 
     /// L'encoche s'ouvre : l'annonce en cours s'efface, les suivantes attendent.
@@ -529,6 +539,15 @@ final class AnnouncementSources {
 struct AnnouncementView: View {
     static let wing: CGFloat = 104
     static let extraHeight: CGFloat = 56
+
+    /// Taille de l'île pour cette annonce (la carte Pomodoro est plus grande).
+    static func size(for item: Announcement, notchWidth: CGFloat, notchHeight: CGFloat) -> CGSize {
+        if item.pomodoro != nil {
+            return CGSize(width: notchWidth + 2 * PomodoroAnnouncementView.wing,
+                          height: notchHeight + PomodoroAnnouncementView.extraHeight)
+        }
+        return CGSize(width: notchWidth + 2 * wing, height: notchHeight + extraHeight)
+    }
     let item: Announcement
     let notchWidth: CGFloat
     let notchHeight: CGFloat

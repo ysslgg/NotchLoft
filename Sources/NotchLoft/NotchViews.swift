@@ -71,12 +71,13 @@ struct NotchRootView: View {
         let announcement = !open ? announcer.current : nil
         let flash = !open && announcement == nil ? ui.copyFlash : nil
         // Pomodoro en cours : l'encoche fermée garde le temps restant visible.
-        let timerCompact = !open && announcement == nil && flash == nil && pomodoro.active && settings.enablePomodoro
+        let timerCompact = !open && announcement == nil && flash == nil && (pomodoro.active || pomodoro.waiting)
+            && settings.enablePomodoro
         let size: CGSize = open ? ui.pageSize
             : announcement != nil
-                ? CGSize(width: g.notchWidth + 2 * AnnouncementView.wing, height: g.notchHeight + AnnouncementView.extraHeight)
+                ? AnnouncementView.size(for: announcement!, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
                 : timerCompact
-                    ? CGSize(width: g.notchWidth + 2 * PomodoroCompact.wing, height: g.notchHeight)
+                    ? CGSize(width: g.notchWidth + 2 * PomodoroCompact.wing(waiting: pomodoro.waiting), height: g.notchHeight)
                     : CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
         let shape = NotchShape(topRadius: open ? 14 : (announcement != nil ? 10 : 6),
                                bottomRadius: open ? 24 : (announcement != nil ? 22 : 10))
@@ -116,9 +117,15 @@ struct NotchRootView: View {
 
                 // Annonce d'une copie, sur l'encoche fermée : aperçu à gauche, coche à droite.
                 if let announcement {
-                    AnnouncementView(item: announcement, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
-                        .transition(.opacity)
-                        .id(announcement.id)
+                    Group {
+                        if let card = announcement.pomodoro {
+                            PomodoroAnnouncementView(card: card, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
+                        } else {
+                            AnnouncementView(item: announcement, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
+                        }
+                    }
+                    .transition(.opacity)
+                    .id(announcement.id)
                 }
                 if timerCompact {
                     PomodoroCompact(notchWidth: g.notchWidth, height: g.notchHeight)
@@ -139,6 +146,7 @@ struct NotchRootView: View {
             // instant moins haute que l'encoche physique, qui dépasserait alors en dessous.
             .animation(open ? Anim.shape : Anim.close, value: open)
             .animation(.spring(response: 0.45, dampingFraction: 0.9), value: timerCompact)
+            .animation(.spring(response: 0.45, dampingFraction: 0.9), value: pomodoro.waiting)
             .animation(announcement == nil ? Anim.close : .spring(response: 0.42, dampingFraction: 0.74),
                        value: announcement?.id)
             .animation(.spring(response: 0.42, dampingFraction: 0.72), value: flash?.id)

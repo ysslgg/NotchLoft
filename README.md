@@ -122,7 +122,7 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 ### 🍅 Pomodoro
 - Focus sessions and breaks (25 / 5 / 15 min by default, all adjustable), with a long break every 4 sessions.
 - A ring and a countdown in the tab; **while a session runs, the closed notch keeps the time visible**.
-- At the end of a session, an announcement in the notch with a **Start** button and an optional sound; or start the next one automatically.
+- At the end of a session, a card in the notch shows what's next and your progress in the cycle: **start the break** (or get back to focus), **5 more minutes**, or skip the break. With auto-start, a 5-second countdown lets you say **Not now**. Ignore it and it tucks into a small **Ready ▶** pill next to the notch; hover it to bring the card back. Optional sound.
 - Today's focus minutes, your **streak** and a chart of the last 7 days. Controls are also in the menu bar menu.
 
 ### 🔔 Notch announcements

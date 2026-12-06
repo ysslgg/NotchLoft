@@ -122,7 +122,7 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 ### 🍅 Pomodoro
 - Sessions de concentration et pauses (25 / 5 / 15 min par défaut, toutes réglables), avec une pause longue toutes les 4 sessions.
 - Un anneau et un compte à rebours dans l'onglet ; **pendant une session, l'encoche fermée garde le temps visible**.
-- À la fin d'une session, une annonce dans l'encoche avec un bouton **Démarrer** et un son au choix ; ou la suivante démarre toute seule.
+- À la fin d'une session, une carte dans l'encoche montre la suite et ta progression dans le cycle : **lancer la pause** (ou reprendre la concentration), **encore 5 min**, ou passer la pause. En démarrage automatique, un compte à rebours de 5 s te laisse dire **Pas maintenant**. Si tu l'ignores, elle se range en petite pastille **Prête ▶** à côté de l'encoche ; survole-la pour faire revenir la carte. Son au choix.
 - Les minutes de concentration du jour, ta **série de jours** et un graphique des 7 derniers jours. Les commandes sont aussi dans le menu de la barre des menus.
 
 ### 🔔 Annonces dans l'encoche
