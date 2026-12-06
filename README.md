@@ -134,7 +134,7 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 - **Welcome screen** on first launch with a one-minute tutorial, and a **permissions checker** (menu → Check permissions…) that shows what each macOS permission enables and opens the right place in System Settings.
 - **Clear reminders**: the notification says which clip, where and when it was copied, shows its content (or the image), with **Copy** and **Show in library** buttons.
 - **Tool buttons** in the notch to switch between tools, the open one in white.
-- **English or French**: the interface is in English by default; switch to French from the menu bar menu → Language.
+- **English or French**: the interface is in English by default; switch to French from the menu bar menu → Opening & appearance → Language.
 - **Customizable** from the menu bar icon: click to paste or copy, card size, filters, shortcuts, OCR, rules, page on open, enabled tools, selection color, haptic feedback, copy animation, launch at login, update checks.
 - **Discreet**: no Dock icon; the notch stays invisible until you hover it.
 - **For every Mac**: on a Mac without a notch, a simulated notch takes over.

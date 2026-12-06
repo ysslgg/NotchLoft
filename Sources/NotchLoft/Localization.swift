@@ -565,5 +565,13 @@ enum Localization {
         "Sound at the end of a session": "Son à la fin d'une session",
         "Pomodoro · %@": "Pomodoro · %@",
         "Pomodoro": "Pomodoro",
+            // Panneau du menu
+        "Capture on": "Capture active",
+        "Capture paused": "Capture en pause",
+        "Check for updates automatically": "Rechercher les mises à jour automatiquement",
+        "Library": "Bibliothèque",
+        "Permissions": "Autorisations",
+        "Quit": "Quitter",
+        "Tutorial": "Tutoriel",
     ]
 }

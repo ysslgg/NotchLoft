@@ -134,7 +134,7 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 - **Écran d'accueil** au premier lancement avec un tutoriel en une minute, et une **vérification des autorisations** (menu → Vérifier les autorisations…) qui montre ce que permet chaque accès macOS et ouvre le bon endroit des Réglages Système.
 - **Rappels clairs** : la notification dit quel clip, d'où et quand il a été copié, montre son contenu (ou l'image), avec les boutons **Copier** et **Afficher dans la bibliothèque**.
 - **Boutons d'outils** dans l'encoche pour passer d'un outil à l'autre, celui ouvert en blanc.
-- **Anglais ou français** : l'interface est en anglais par défaut ; passe en français dans le menu de la barre des menus → Language.
+- **Anglais ou français** : l'interface est en anglais par défaut ; passe en français dans le menu de la barre des menus → Opening & appearance → Language.
 - **Personnalisable** depuis l'icône de la barre des menus : clic qui colle ou copie, taille des cartes, filtres, raccourcis, OCR, règles, page à l'ouverture, outils actifs, couleur de sélection, retour haptique, animation des copies, lancement au démarrage, mises à jour.
 - **Discret** : aucune icône dans le Dock ; l'encoche reste invisible tant que tu ne la survoles pas.
 - **Pour tous les Mac** : sur un Mac sans encoche, une encoche simulée prend le relais.
