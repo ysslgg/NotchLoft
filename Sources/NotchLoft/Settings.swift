@@ -101,6 +101,18 @@ final class Settings: ObservableObject {
     /// Langue de l'app : anglais par défaut, français en option.
     @Published var language: AppLanguage { didSet { d.set(language.rawValue, forKey: "language") } }
     @Published var animateArrivals: Bool { didSet { d.set(animateArrivals, forKey: "animateArrivals") } }
+    /// Réglage de macOS, pas de l'app : sans la vignette flottante, macOS enregistre la capture tout de suite et elle
+    /// arrive aussitôt dans l'étendoir. Avec, il la garde de côté ~5 s, dans un dossier qui nous est fermé.
+    @Published var instantScreenshots: Bool {
+        didSet {
+            guard instantScreenshots != !ScreenCapturePrefs.showsThumbnail else { return }
+            ScreenCapturePrefs.showsThumbnail = !instantScreenshots
+        }
+    }
+    func refreshSystemSettings() {
+        let v = !ScreenCapturePrefs.showsThumbnail
+        if instantScreenshots != v { instantScreenshots = v }
+    }
     /// Annonces dans l'encoche (interrupteur général) et niveau de charge annoncé comme « chargé ».
     @Published var announcements: Bool { didSet { d.set(announcements, forKey: "announcements") } }
     @Published var fullChargeLevel: Int { didSet { d.set(fullChargeLevel, forKey: "fullChargeLevel") } }
@@ -153,6 +165,7 @@ final class Settings: ObservableObject {
         enableClipboard = bool("enableClipboard")
         enableShelf = bool("enableShelf")
         animateArrivals = bool("animateArrivals")
+        instantScreenshots = !ScreenCapturePrefs.showsThumbnail
         animateCopies = bool("animateCopies")
         announcements = bool("announcements")
         fullChargeLevel = d.object(forKey: "fullChargeLevel") as? Int ?? 100
@@ -183,5 +196,23 @@ final class Settings: ObservableObject {
         skipFiles = bool("skipFiles", false)
         clipMaxMB = d.object(forKey: "clipMaxMB") as? Int ?? 25
         launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+/// Préférences de l'outil Capture d'écran de macOS (celles de ⌘⇧5 → Options).
+enum ScreenCapturePrefs {
+    private static let domain = "com.apple.screencapture" as CFString
+    private static let thumbnailKey = "show-thumbnail" as CFString
+
+    /// « Afficher la vignette flottante » : activée par défaut.
+    static var showsThumbnail: Bool {
+        get {
+            CFPreferencesAppSynchronize(domain)
+            return CFPreferencesCopyAppValue(thumbnailKey, domain) as? Bool ?? true
+        }
+        set {
+            CFPreferencesSetAppValue(thumbnailKey, newValue as CFBoolean, domain)
+            CFPreferencesAppSynchronize(domain)
+        }
     }
 }

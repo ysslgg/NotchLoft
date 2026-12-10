@@ -286,12 +286,15 @@ final class PomodoroTimer: ObservableObject {
 
     // MARK: Statistiques
 
-    static func dayKey(_ date: Date) -> String {
+    /// Un seul formateur : la série et le graphique en demandent des dizaines à chaque affichage.
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
-    }
+        return f
+    }()
+
+    static func dayKey(_ date: Date) -> String { dayFormatter.string(from: date) }
 
     private func record(minutes: Int) {
         let key = Self.dayKey(Date())
@@ -331,6 +334,29 @@ final class PomodoroTimer: ObservableObject {
 // MARK: - Page de l'encoche
 
 struct PomodoroPage: View {
+    @ObservedObject var ui: NotchUIState
+    @Environment(\.notchOpen) private var open
+    /// Contenu présent seulement encoche ouverte (et le temps de son fondu de fermeture). Encoche fermée, la page
+    /// restait là, invisible, et son anneau lumineux se redessinait à chaque seconde d'une session : ~20 % de CPU.
+    @State private var live = false
+
+    var body: some View {
+        ZStack {
+            if live { PomodoroPageContent(ui: ui) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .task(id: open) {
+            if open {
+                live = true
+            } else {
+                try? await Task.sleep(for: .milliseconds(450))
+                if !Task.isCancelled { live = false }
+            }
+        }
+    }
+}
+
+private struct PomodoroPageContent: View {
     @ObservedObject var timer = PomodoroTimer.shared
     @ObservedObject var ui: NotchUIState
     @ObservedObject private var settings = Settings.shared
@@ -443,12 +469,91 @@ struct PomodoroCompact: View {
     static let wing: CGFloat = 52
     /// Ailes un peu plus larges pour la pastille « Prête ».
     static func wing(waiting: Bool) -> CGFloat { waiting ? 66 : wing }
+
+    /// Ailes de chaque côté de l'encoche. Quand un côté manque de place (icônes de la barre des menus), tout le
+    /// minuteur passe dans une seule aile, du côté libre ; s'il n'y a de place nulle part, l'encoche fermée reste
+    /// nue, comme au repos (le minuteur reste dans la page Pomodoro).
+    struct Wings: Equatable {
+        var left: CGFloat
+        var right: CGFloat
+        var single: Bool { left == 0 || right == 0 }
+    }
+
+    /// Aile seule : l'anneau et le temps côte à côte, ou « Prête ▶ ».
+    static func singleWing(waiting: Bool) -> CGFloat { waiting ? 96 : 92 }
+
+    /// nil : pas de place, rien ne s'affiche.
+    @MainActor static func wings(waiting: Bool) -> Wings? {
+        let mb = MenuBarRoom.shared
+        // Un peu d'air entre l'encoche et les icônes, sinon elles semblent collées.
+        let gap: CGFloat = 10
+        let l = mb.left - gap, r = mb.right - gap
+        let w = wing(waiting: waiting)
+        if l >= w && r >= w { return Wings(left: w, right: w) }
+        let one = singleWing(waiting: waiting)
+        if l >= one || r >= one { return l >= r ? Wings(left: one, right: 0) : Wings(left: 0, right: one) }
+        return nil
+    }
+
+    static func size(_ wings: Wings, notchWidth: CGFloat, notchHeight: CGFloat) -> CGSize {
+        CGSize(width: notchWidth + wings.left + wings.right, height: notchHeight)
+    }
+
+    /// Décalage horizontal de la forme quand ses ailes ne sont pas égales.
+    static func shift(_ wings: Wings?) -> CGFloat {
+        guard let wings else { return 0 }
+        return (wings.right - wings.left) / 2
+    }
+
     @ObservedObject var timer = PomodoroTimer.shared
     let notchWidth: CGFloat
     let height: CGFloat
+    var wings = Wings(left: PomodoroCompact.wing, right: PomodoroCompact.wing)
 
     var body: some View {
-        if timer.waiting && !timer.active { ready } else { counting }
+        if wings.single { side(wings) } else if timer.waiting && !timer.active { ready } else { counting }
+    }
+
+    /// Tout dans une seule aile, du côté où la barre des menus laisse de la place.
+    private func side(_ wings: Wings) -> some View {
+        let w = max(wings.left, wings.right)
+        return HStack(spacing: 0) {
+            if wings.left > 0 { compactRow.frame(width: w) }
+            Spacer(minLength: notchWidth)
+            if wings.right > 0 { compactRow.frame(width: w) }
+        }
+        .frame(width: notchWidth + w, height: height)
+    }
+
+    /// Anneau et temps restant côte à côte (ou « Prête ▶ »), pour l'aile seule.
+    private var compactRow: some View {
+        let ready = timer.waiting && !timer.active
+        let color = timer.phase.color
+        return HStack(spacing: 7) {
+            if ready {
+                Image(systemName: timer.phase.symbol)
+                    .font(.system(size: 9, weight: .bold)).foregroundStyle(color)
+                    .symbolEffect(.pulse, options: .repeating)
+                HStack(spacing: 4) {
+                    Text(tr("Ready")).font(.system(size: 11.5, weight: .semibold))
+                    Image(systemName: "play.fill").font(.system(size: 8, weight: .heavy))
+                }
+                .foregroundStyle(color)
+            } else {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.15), lineWidth: 2)
+                    Circle().trim(from: 0, to: timer.fraction)
+                        .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Image(systemName: timer.running ? timer.phase.symbol : "pause.fill")
+                        .font(.system(size: 6.5, weight: .bold)).foregroundStyle(color)
+                }
+                .frame(width: 15, height: 15)
+                Text(timer.clock)
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(timer.running ? .white : .white.opacity(0.5))
+            }
+        }
     }
 
     private var counting: some View {
@@ -464,11 +569,11 @@ struct PomodoroCompact: View {
             .frame(width: 18, height: 18)
             .frame(width: Self.wing)
             Spacer(minLength: notchWidth)
+            // Sans animation des chiffres : encoche fermée, elle tournait à chaque seconde de la session, dessinée
+            // par le processeur.
             Text(timer.clock)
                 .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .foregroundStyle(timer.running ? .white : .white.opacity(0.5))
-                .contentTransition(.numericText(countsDown: true))
-                .animation(.snappy, value: timer.clock)
                 .frame(width: Self.wing)
         }
         .frame(width: notchWidth + 2 * Self.wing, height: height)

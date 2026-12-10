@@ -95,6 +95,7 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 - Your latest captures (up to 30) hang on a clothesline with clothespins. Scroll left or right to see the others.
 - **Everything goes in**: screenshots, **screen recordings** (with their duration), and captures copied to the clipboard (⌃⇧⌘3 / ⌃⇧⌘4).
 - **Animation**: each new capture flies to the notch right where macOS's own thumbnail disappears, and the notch opens for a moment to show it.
+- **Instant captures** (menu bar menu → Tools): turns off macOS's floating thumbnail, so each capture lands in the shelf the moment you take it instead of ~5 seconds later.
 - Click to open, **drag and drop** into any app, a **cross** on hover that moves the capture to the Trash (so it disappears from your Desktop too, and you can still recover it from the Trash), right-click to copy, show in Finder, or remove it from the shelf only (the file stays untouched).
 
 ### 📥 File tray
@@ -116,7 +117,7 @@ A visual clipboard history, keyboard quick paste, a screenshot shelf, a file tra
 - <sub>*Extra formats (MP3, OGG, OPUS, WebM, MKV, WebP output…) appear automatically if [ffmpeg](https://ffmpeg.org) is installed (`brew install ffmpeg`).</sub>
 
 ### 🔋 Battery & system
-- Battery level, charging state, time remaining, health and cycles, plus CPU, memory, **memory pressure** (normal / elevated / critical, like Activity Monitor) and disk.
+- Battery level, charging state, time remaining, health and cycles, and while charging the **power going into the battery** (W), the **charging speed** (% per hour) and the charger's wattage, plus CPU, memory, **memory pressure** (normal / elevated / critical, like Activity Monitor) and disk.
 - **You choose what is shown large**, right in the notch: a small selector next to the tool buttons, or click a tile. Each tile shows a live graph of the last 80 seconds (CPU, memory, memory pressure) or a bar (battery, disk).
 
 ### 🍅 Pomodoro

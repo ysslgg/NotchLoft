@@ -61,6 +61,7 @@ struct NotchRootView: View {
     @ObservedObject private var browse = ClipBrowse.shared
     @ObservedObject private var announcer = Announcer.shared
     @ObservedObject private var pomodoro = PomodoroTimer.shared
+    @ObservedObject private var menuBar = MenuBarRoom.shared
     /// La taille de la page du convertisseur dépend de son état (vide ou fichier chargé).
     @ObservedObject private var converter = ToolsHub.shared.converter
 
@@ -71,13 +72,19 @@ struct NotchRootView: View {
         let announcement = !open ? announcer.current : nil
         let flash = !open && announcement == nil ? ui.copyFlash : nil
         // Pomodoro en cours : l'encoche fermée garde le temps restant visible.
-        let timerCompact = !open && announcement == nil && flash == nil && (pomodoro.active || pomodoro.waiting)
+        let timerWanted = !open && announcement == nil && flash == nil && (pomodoro.active || pomodoro.waiting)
             && settings.enablePomodoro
+        // Trop d'icônes dans la barre des menus pour l'afficher sans en cacher : l'encoche reste comme au repos.
+        // (menuBar est observé : la vue se recalcule quand la place change.)
+        let timerWings = timerWanted && menuBar.right >= 0 ? PomodoroCompact.wings(waiting: pomodoro.waiting) : nil
+        let timerCompact = timerWings != nil
+        // Ailes inégales (minuteur d'un seul côté) : la forme se décale vers ce côté.
+        let shift = timerCompact ? PomodoroCompact.shift(timerWings) : 0
         let size: CGSize = open ? ui.pageSize
             : announcement != nil
                 ? AnnouncementView.size(for: announcement!, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
                 : timerCompact
-                    ? CGSize(width: g.notchWidth + 2 * PomodoroCompact.wing(waiting: pomodoro.waiting), height: g.notchHeight)
+                    ? PomodoroCompact.size(timerWings!, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
                     : CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
         let shape = NotchShape(topRadius: open ? 14 : (announcement != nil ? 10 : 6),
                                bottomRadius: open ? 24 : (announcement != nil ? 22 : 10))
@@ -128,7 +135,7 @@ struct NotchRootView: View {
                     .id(announcement.id)
                 }
                 if timerCompact {
-                    PomodoroCompact(notchWidth: g.notchWidth, height: g.notchHeight)
+                    PomodoroCompact(notchWidth: g.notchWidth, height: g.notchHeight, wings: timerWings!)
                         .transition(.opacity)
                 }
                 if let flash {
@@ -139,6 +146,7 @@ struct NotchRootView: View {
             }
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(shape)
+            .offset(x: shift)
             // Sur un Mac sans encoche, la forme simulée n'apparaît qu'une fois ouverte.
             .opacity(open || flash != nil || announcement != nil || timerCompact || g.hasHardwareNotch ? 1 : 0)
             // L'ouverture et la fermeture gardent toujours leur propre animation, même quand le minuteur
@@ -147,6 +155,8 @@ struct NotchRootView: View {
             .animation(open ? Anim.shape : Anim.close, value: open)
             .animation(.spring(response: 0.45, dampingFraction: 0.9), value: timerCompact)
             .animation(.spring(response: 0.45, dampingFraction: 0.9), value: pomodoro.waiting)
+            .animation(.spring(response: 0.45, dampingFraction: 0.9), value: timerWings)
+            .onChange(of: timerWanted, initial: true) { _, on in menuBar.setActive(on) }
             .animation(announcement == nil ? Anim.close : .spring(response: 0.42, dampingFraction: 0.74),
                        value: announcement?.id)
             .animation(.spring(response: 0.42, dampingFraction: 0.72), value: flash?.id)

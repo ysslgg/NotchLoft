@@ -102,7 +102,10 @@ struct SystemPage: View {
 
     private func detail(_ m: SystemMetric) -> String {
         switch m {
-        case .battery: return monitor.battery.isCharging ? tr("Charging") : (monitor.battery.isPluggedIn ? tr("Plugged in") : tr("On battery"))
+        case .battery:
+            let b = monitor.battery
+            if b.isCharging { return tr("Charging") + (b.chargeWatts.map { " · \($0) W" } ?? "") }
+            return b.isPluggedIn ? tr("Plugged in") : tr("On battery")
         case .cpu: return String(format: "%.0f %%", monitor.cpu * 100)
         case .memory: return tr("%.1f / %.0f GB", monitor.memoryUsedGB, monitor.memoryTotalGB)
         case .pressure: return pressureName
@@ -252,6 +255,9 @@ struct SystemPage: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
+            if b.isPluggedIn, b.chargeWatts != nil || b.adapterWatts != nil {
+                chargePower(b)
+            }
             VStack(alignment: .trailing, spacing: 3) {
                 if let h = b.health {
                     Label(tr("Health %d%%", h), systemImage: "heart.fill")
@@ -266,6 +272,30 @@ struct SystemPage: View {
                 }
             }
         }
+    }
+
+    /// En charge : la puissance qui entre dans la batterie, sa vitesse, et ce que le chargeur peut fournir.
+    private func chargePower(_ b: BatteryInfo) -> some View {
+        let green = Color(red: 0.35, green: 0.85, blue: 0.5)
+        return VStack(alignment: .trailing, spacing: 2) {
+            if let w = b.chargeWatts {
+                HStack(spacing: 3) {
+                    Image(systemName: "bolt.fill").font(.system(size: 11, weight: .bold))
+                    Text("\(w) W")
+                        .font(.system(size: 17, weight: .semibold).monospacedDigit())
+                        .contentTransition(.numericText(value: Double(w)))
+                        .animation(.smooth(duration: 0.4), value: w)
+                }
+                .foregroundStyle(green)
+                .help(tr("Power going into the battery"))
+            }
+            Text([b.chargeRate.map { tr("+%d %%/h", $0) }, b.adapterWatts.map { tr("%d W charger", $0) }]
+                    .compactMap { $0 }.joined(separator: " · "))
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+        }
+        .padding(.trailing, 6)
     }
 
     // MARK: Jauges (cliquables)

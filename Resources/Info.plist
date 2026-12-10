@@ -2,23 +2,44 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleExecutable</key><string>NotchLoft</string>
-    <key>CFBundleIconFile</key><string>AppIcon</string>
-    <key>CFBundleIdentifier</key><string>com.notchloft.app</string>
-    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleName</key><string>NotchLoft</string>
-    <key>CFBundleDisplayName</key><string>NotchLoft</string>
-    <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>3.3.1</string>
-    <key>CFBundleVersion</key><string>22</string>
-    <key>LSMinimumSystemVersion</key><string>14.0</string>
-    <key>LSUIElement</key><true/>
-    <key>NSHighResolutionCapable</key><true/>
-    <key>NSDesktopFolderUsageDescription</key><string>NotchLoft watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.</string>
-    <key>NSDocumentsFolderUsageDescription</key><string>NotchLoft watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.</string>
-    <key>NSDownloadsFolderUsageDescription</key><string>NotchLoft watches your Downloads folder to announce finished downloads in the notch. Nothing is sent or copied.</string>
-    <key>NSHumanReadableCopyright</key><string>© NotchLoft. All rights reserved.</string>
-    <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>NotchLoft</string>
+	<key>CFBundleExecutable</key>
+	<string>NotchLoft</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.notchloft.app</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fr</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>NotchLoft</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.3.2</string>
+	<key>CFBundleVersion</key>
+	<string>23</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>NotchLoft watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>NotchLoft watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>NotchLoft watches your Downloads folder to announce finished downloads in the notch. Nothing is sent or copied.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>© NotchLoft. All rights reserved.</string>
 </dict>
 </plist>

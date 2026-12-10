@@ -142,6 +142,8 @@ struct MenuPanel: View {
             SwitchRow(tr("Battery & system"), symbol: "battery.75percent", isOn: $settings.enableSystem)
             SwitchRow(tr("Pomodoro"), symbol: "timer", isOn: $settings.enablePomodoro)
             RowDivider()
+            SwitchRow(tr("Instant screenshots (no macOS thumbnail)"), symbol: "bolt.fill", isOn: $settings.instantScreenshots)
+                .disabled(!settings.enableShelf)
             LinkRow(tr("Retry access to the screenshots folder"), symbol: "folder.badge.questionmark") {
                 ToolsHub.shared.shelf.retryAccess()
             }

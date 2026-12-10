@@ -264,7 +264,9 @@ final class ScreenshotShelf: ObservableObject {
     }
 
     private func imageThumbnail(_ url: URL) -> Thumb? {
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        // Une capture tout juste prise peut être encore en cours d'écriture : on attend le balayage suivant.
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              CGImageSourceGetStatus(src) == .statusComplete else { return nil }
         let opts: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceThumbnailMaxPixelSize: 360,

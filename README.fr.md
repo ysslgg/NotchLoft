@@ -95,6 +95,7 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 - Tes dernières captures (jusqu'à 30) s'accrochent à une corde à linge, avec leurs pinces. Fais défiler à gauche ou à droite pour voir les autres.
 - **Tout y passe** : captures d'écran, **enregistrements d'écran** (avec leur durée), et captures copiées dans le presse-papiers (⌃⇧⌘3 / ⌃⇧⌘4).
 - **Animation** : chaque nouvelle capture s'envole vers l'encoche là où disparaît la miniature de macOS, et l'encoche s'ouvre un instant pour la montrer.
+- **Captures instantanées** (menu de la barre des menus → Outils) : coupe la vignette flottante de macOS, pour que chaque capture arrive dans l'étendoir dès que tu la prends, au lieu de ~5 secondes plus tard.
 - Clic pour ouvrir, **glisse-dépose** vers n'importe quelle app, **croix** au survol qui met la capture à la corbeille (elle disparaît donc aussi du Bureau, et tu peux la récupérer dans la corbeille), clic droit pour copier, afficher dans le Finder, ou la retirer de l'étendoir seulement (le fichier reste intact).
 
 ### 📥 Dépôt de fichiers
@@ -116,7 +117,7 @@ Historique visuel du presse-papiers, collage rapide au clavier, étendoir à cap
 - <sub>*Des formats en plus (MP3, OGG, OPUS, WebM, MKV, sortie WebP…) apparaissent automatiquement si [ffmpeg](https://ffmpeg.org) est installé (`brew install ffmpeg`).</sub>
 
 ### 🔋 Batterie et système
-- Niveau, état de charge, temps restant, santé et cycles de la batterie, plus processeur, mémoire, **pression mémoire** (normale / élevée / critique, comme le Moniteur d'activité) et disque.
+- Niveau, état de charge, temps restant, santé et cycles de la batterie, et pendant la charge la **puissance qui entre dans la batterie** (W), la **vitesse de charge** (% par heure) et la puissance du chargeur, plus processeur, mémoire, **pression mémoire** (normale / élevée / critique, comme le Moniteur d'activité) et disque.
 - **Tu choisis ce qui s'affiche en grand**, directement dans l'encoche : un petit sélecteur à côté des boutons d'outils, ou un clic sur une tuile. Chaque tuile montre une courbe en direct des 80 dernières secondes (processeur, mémoire, pression mémoire) ou une barre (batterie, disque).
 
 ### 🍅 Pomodoro

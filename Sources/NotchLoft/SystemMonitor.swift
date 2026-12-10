@@ -11,6 +11,10 @@ struct BatteryInfo: Equatable {
     var minutes: Int?        // temps restant (sur batterie) ou avant charge complète
     var health: Int?         // % de la capacité d'origine
     var cycles: Int?
+    /// Branché : puissance qui entre dans la batterie (W), puissance du chargeur (W) et vitesse de charge (% par heure).
+    var chargeWatts: Int?
+    var adapterWatts: Int?
+    var chargeRate: Int?
 }
 
 /// Batterie, processeur, mémoire et disque. Ne mesure que lorsque la page est affichée.
@@ -85,6 +89,7 @@ final class SystemMonitor: ObservableObject {
             }
             n.battery.cycles = smart?.cycles
             n.battery.health = smart?.health
+            if n.battery.isPluggedIn { Self.readPower(into: &n.battery) }
         }
         if let c = readCPU() {
             n.cpu = (c * 100).rounded() / 100
@@ -125,6 +130,26 @@ final class SystemMonitor: ObservableObject {
             if let m = d[key] as? Int, m > 0 { info.minutes = m }
         }
         return info
+    }
+
+    /// Puissance de charge, lue dans le registre de la batterie (tension × courant), et puissance du chargeur.
+    private static func readPower(into info: inout BatteryInfo) {
+        let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard svc != 0 else { return }
+        defer { IOObjectRelease(svc) }
+        func value(_ key: String) -> Any? {
+            IORegistryEntryCreateCFProperty(svc, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+        }
+        if let adapter = value("AdapterDetails") as? [String: Any], let w = adapter["Watts"] as? Int, w > 0 {
+            info.adapterWatts = w
+        }
+        // Le courant est négatif sur batterie ; il ne compte qu'en charge.
+        guard info.isCharging, let mA = value("InstantAmperage") as? Int ?? value("Amperage") as? Int, mA > 0,
+              let mV = value("Voltage") as? Int, mV > 0 else { return }
+        info.chargeWatts = Int((Double(mA) * Double(mV) / 1_000_000).rounded())
+        let full = (value("BatteryData") as? [String: Any])?["FullChargeCapacity"] as? Int
+            ?? value("AppleRawMaxCapacity") as? Int
+        if let full, full > 0 { info.chargeRate = Int((Double(mA) / Double(full) * 100).rounded()) }
     }
 
     private static func readSmartBattery() -> (cycles: Int?, health: Int?) {

@@ -56,6 +56,7 @@ final class MenuPanelController: NSObject {
     func show() {
         guard !isOpen, let button = item?.button, let buttonWindow = button.window else { return }
         let panel = self.panel ?? makePanel()
+        Settings.shared.refreshSystemSettings()   // modifiable aussi depuis ⌘⇧5
         isOpen = true
         generation += 1
 
@@ -71,6 +72,7 @@ final class MenuPanelController: NSObject {
         panel.setFrame(NSRect(x: x - m, y: top - h, width: Self.width + 2 * m, height: h), display: false)
 
         model.shown = false
+        model.mounted = true
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         panel.makeKey()
@@ -111,6 +113,7 @@ final class MenuPanelController: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [self] in
             guard gen == generation else { return }
             panel?.orderOut(nil)
+            model.mounted = false
         }
     }
 
@@ -236,6 +239,8 @@ private final class MenuPanelWindow: NSPanel {
 
 private final class MenuPanelModel: ObservableObject {
     @Published var shown = false
+    /// Contenu présent seulement panneau affiché : caché, il suivait encore le Pomodoro à chaque seconde.
+    @Published var mounted = false
 }
 
 /// Le panneau dans son verre dépoli, avec son ombre et son apparition : il se déplie depuis l'icône.
@@ -246,6 +251,13 @@ private struct MenuPanelRoot: View {
     private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
     var body: some View {
+        ZStack(alignment: .top) {
+            if model.mounted { panel }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var panel: some View {
         MenuPanel()
             .background(.regularMaterial, in: shape)
             .clipShape(shape)
@@ -263,7 +275,6 @@ private struct MenuPanelRoot: View {
                     .onAppear { onHeight(g.size.height) }
                     .onChange(of: g.size.height) { _, h in onHeight(h) }
             })
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 

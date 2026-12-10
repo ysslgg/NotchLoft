@@ -57,6 +57,18 @@ final class NotchWindowController {
 
     func start() {
         reposition()
+        MenuBarRoom.shared.notchFrame = { [weak self] in
+            guard let self, let screen = self.screen else { return nil }
+            let g = self.ui.geometry
+            return NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight,
+                          width: g.notchWidth, height: g.notchHeight)
+        }
+        // Première mesure (la plus longue) en arrière-plan, pour que le minuteur la connaisse dès son affichage.
+        MenuBarRoom.shared.refresh()
+        // Aide aux tests : NOTCHLOFT_OPEN_PAGE=<page> ouvre l'encoche sur cette page quelques secondes.
+        if let name = ProcessInfo.processInfo.environment["NOTCHLOFT_OPEN_PAGE"], let page = NotchPage(rawValue: name) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.open(page: page, for: 8) }
+        }
         dragBaseline = NSPasteboard(name: .drag).changeCount
         tools.shelf.arrivalHandler = { [weak self] shot in
             MainActor.assumeIsolated { self?.celebrate(shot) }
@@ -245,10 +257,12 @@ final class NotchWindowController {
         // tant que la souris est dessus (hors de l'encoche elle-même, qui s'ouvre au survol comme d'habitude).
         // Pastille « Prête » d'une session Pomodoro : la survoler fait revenir la carte et ses boutons.
         if !ui.expanded, Announcer.shared.current == nil, PomodoroTimer.shared.waiting, Settings.shared.enablePomodoro,
-           let screen {
+           let screen, let wings = PomodoroCompact.wings(waiting: true) {
             let g = ui.geometry
-            let w = g.notchWidth + 2 * PomodoroCompact.wing(waiting: true), h = g.notchHeight + 4
-            let area = NSRect(x: screen.frame.midX - w / 2, y: screen.frame.maxY - h, width: w, height: h)
+            let sz = PomodoroCompact.size(wings, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
+            let w = sz.width, h = sz.height + 4
+            let area = NSRect(x: screen.frame.midX + PomodoroCompact.shift(wings) - w / 2, y: screen.frame.maxY - h,
+                              width: w, height: h)
             let notchArea = NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight,
                                    width: g.notchWidth, height: g.notchHeight)
             let m = NSEvent.mouseLocation
