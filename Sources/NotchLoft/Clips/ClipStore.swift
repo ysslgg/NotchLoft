@@ -225,13 +225,16 @@ final class ClipboardStore: ObservableObject {
         prune()
         save()
         captured = item
-        if item.sensitive {
-            // Contenu sensible : oublié au bout de 2 minutes.
-            let id = item.id
-            DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
-                guard let self, let it = self.items.first(where: { $0.id == id }), it.sensitive, !it.pinned else { return }
-                self.remove(it)
-            }
+        if item.sensitive { forgetLater(item.id) }
+    }
+
+    /// Contenu sensible : oublié au bout de 2 minutes, sauf s'il est en favori. Les multi-clips sensibles qui le
+    /// contiennent partent avec lui.
+    private func forgetLater(_ id: UUID) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
+            guard let self, let it = self.item(id), it.sensitive, !it.pinned else { return }
+            self.remove(it)
+            self.items.filter { $0.sensitive && !$0.pinned && $0.parts?.contains(id) == true }.forEach(self.remove)
         }
     }
 
@@ -533,8 +536,12 @@ final class ClipboardStore: ObservableObject {
         combo.parts = parts.map(\.id)
         combo.text = parts.map { $0.kind == .image ? "[\(tr("Image"))]" : $0.text }.joined(separator: "\n\n")
         combo.title = tr("%d items together", parts.count)
-        combo.pinned = true
+        // Un seul élément sensible rend tout le multi-clip sensible : son texte y est recopié, il ne doit donc pas
+        // être écrit sur le disque ni gardé en favori d'office.
+        combo.sensitive = parts.contains(where: \.sensitive)
+        combo.pinned = !combo.sensitive
         items.insert(combo, at: 0)
+        if combo.sensitive { forgetLater(combo.id) }
         if ids == nil { comboDraft = [] }
         save()
         return combo

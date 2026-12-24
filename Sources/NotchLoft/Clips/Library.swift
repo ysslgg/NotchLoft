@@ -500,7 +500,8 @@ private struct ClipDetail: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(item.parts ?? [], id: \.self) { id in
                     if let p = store.item(id) {
-                        Label(p.headline, systemImage: p.kind.symbol).lineLimit(1)
+                        Label(p.sensitive ? tr("Sensitive content") : p.headline,
+                              systemImage: p.sensitive ? "lock.fill" : p.kind.symbol).lineLimit(1)
                     }
                 }
             }
