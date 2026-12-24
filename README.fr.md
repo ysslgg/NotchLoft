@@ -1,158 +1,357 @@
 <div align="center">
 
-**[English](README.md) · Français**
+[English](README.md) · **Français**
 
-<img src="Resources/AppIcon-1024.png" width="128" alt="Icône de NotchLoft">
+<img src="Resources/AppIcon-1024.png" width="112" alt="Icône de l’app NotchLoft">
 
 # NotchLoft
 
-**Ton presse-papiers et tes outils, cachés dans l'encoche de ton MacBook.**
+**Ton presse-papiers, tes fichiers et tes outils,<br>réunis dans l’encoche de ton Mac.**
 
-Historique visuel du presse-papiers, collage rapide au clavier, étendoir à captures, dépôt de fichiers, convertisseur, batterie et système, minuteur Pomodoro et annonces : survole l'encoche, tout est là.
+Survole l’encoche pour retrouver tes copies récentes, tes dernières captures et les fichiers mis de côté.<br>
+Éloigne le pointeur, et elle redevient une simple encoche.
 
-[![Télécharger NotchLoft](https://img.shields.io/badge/%E2%AC%87%EF%B8%8E%20T%C3%A9l%C3%A9charger-NotchLoft.dmg-2F6BF2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
+[![Télécharger NotchLoft pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-2F6BF2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
 
-![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?color=2F6BF2&label=version)
-![Téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?color=7C5CFF&label=t%C3%A9l%C3%A9chargements)
-![macOS 14+](https://img.shields.io/badge/macOS-14%2B-444?logo=apple&logoColor=white)
-![Apple Silicon et Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-444)
+[![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?label=version&color=2F6BF2)](https://github.com/ysslgg/NotchLoft/releases/latest)
+[![Nombre de téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=t%C3%A9l%C3%A9chargements&color=555)](https://github.com/ysslgg/NotchLoft/releases)
+![Nécessite macOS 14 ou plus récent](https://img.shields.io/badge/macOS-14%2B-555)
+![Compatible avec les puces Apple et Intel](https://img.shields.io/badge/puces%20Apple%20%7C%20Intel-555)
 
-<br>
-
-<img src="docs/fr/clipboard.png" width="560" alt="Le presse-papiers dans l'encoche : cartes couleur, lien, image, texte">
-
-<sub>Presse-papiers</sub>
-
-<img src="docs/fr/quickpaste.png" width="560" alt="Le collage rapide : recherche au clavier avec ⌃⌘V">
-
-<sub>Collage rapide (⌃⌘V)</sub>
-
-<img src="docs/fr/preview.png" width="560" alt="L'aperçu d'une couleur sous l'encoche, avec HEX, RGB, CMYK et HSL">
-
-<sub>Aperçu</sub>
-
-<img src="docs/fr/library.png" width="720" alt="La bibliothèque : collections, types, apps et détail d'un clip">
-
-<sub>Bibliothèque</sub>
-
-<img src="docs/fr/shelf.png" width="480" alt="L'étendoir : les dernières captures d'écran accrochées à une corde à linge">
-
-<sub>Étendoir à captures d'écran</sub>
-
-<img src="docs/fr/files.png" width="440" alt="Le dépôt de fichiers : fichiers accrochés à la corde à linge">
-
-<sub>Dépôt de fichiers</sub>
-
-<img src="docs/fr/converter.png" width="480" alt="Le convertisseur de fichiers : choix du format, avec description au survol">
-
-<sub>Convertisseur de fichiers</sub>
-
-<img src="docs/fr/system.png" width="440" alt="Batterie et système : batterie, processeur, mémoire, pression mémoire et disque">
-
-<sub>Batterie et système</sub>
-
-<img src="docs/fr/pomodoro.png" width="440" alt="Le minuteur Pomodoro : anneau, phase, sessions et minutes de concentration de la semaine">
-
-<sub>Pomodoro</sub>
-
-<img src="docs/fr/announcements.png" width="400" alt="Une annonce dans l'encoche : le Mac est en charge, avec un remplissage animé">
-
-<sub>Annonces dans l'encoche</sub>
-
-<img src="docs/fr/welcome.png" width="460" alt="L'écran d'accueil et son tutoriel en une minute">
-
-<sub>Accueil et tutoriel</sub>
-
-<img src="docs/fr/permissions.png" width="460" alt="La vérification des autorisations : ce que chaque accès permet, et son état">
-
-<sub>Vérification des autorisations</sub>
+<img src="docs/fr/clipboard.png" width="700" alt="NotchLoft ouvert sous l’encoche : un champ de recherche, des filtres, et des cartes pour une couleur, un lien, une image et un texte copiés">
 
 </div>
 
-## Fonctionnalités
-
-### 📋 Presse-papiers
-- **Tout est gardé** : texte, liens, code, couleurs, images, fichiers. Chaque copie devient une carte qui montre son contenu (la couleur, l'image, l'aperçu du document…), avec l'app d'où elle vient et l'heure.
-- **Clic pour coller** directement dans l'app en cours (ou seulement copier, au choix), **glisser-déposer** vers n'importe quelle app.
-- **Collage rapide** : **⌃⌘V** ouvre l'encoche avec la recherche, tu choisis au clavier (← → choisir, Espace aperçu, ↩ coller, ⇧↩ en texte brut, Échap fermer). Le raccourci se change dans le menu.
-- **⌃⌘1 à ⌃⌘0** collent les 10 dernières copies sans rien ouvrir.
-- **Recherche** dans le texte, le nom de l'app… et le **texte des images** (OCR, sur ton Mac).
-- **Filtres** par type, par app d'origine et par **collections** que tu crées (des idées comme Prompts, Extraits ou Inspiration sont proposées à la création), plus les **favoris**.
-- **Aperçu** en grand sous l'encoche (bouton œil ou Espace). Pour une couleur : HEX, RGB, CMYK et HSL, prêts à copier.
-- **Copier en** texte brut, MAJUSCULES, minuscules ou Majuscule En Début De Mot.
-- **Raccourcis de texte** : donne un mot comme `;salut` à un clip, tape-le n'importe où, il est remplacé par le clip.
-- **Multi-copie** : ⌘-clic sur plusieurs cartes (texte, images, fichiers) puis « Combiner » pour les coller d'un coup.
-- **Supprime** un clip à l'unité (corbeille sur la carte, dans l'aperçu, ou ⌘⌫ dans le collage rapide), ou **vide tout** en deux clics (les favoris restent ; clic droit pour tout effacer).
-- **Une petite animation** dans l'encoche à chaque copie : elle s'élargit un instant avec un aperçu du clip et une coche (désactivable).
-- **Chaque bouton affiche son nom** au survol.
-- **Rappels** sur un clip : dans 15 minutes, dans 1 heure, ce soir, demain, à la date de ton choix, ou quand tu reviens dans l'app d'où il vient.
-- **Pipette** pour prendre une couleur à l'écran, **capture de texte** pour copier le texte d'une zone de l'écran, **notes** rapides.
-- **Bibliothèque** dans une fenêtre : tout l'historique classé par jour, collections, types, apps, et le détail de chaque clip (modifier le texte, nom, raccourci, collections, rappel).
-- **Confidentialité** : tout reste sur ton Mac. Les mots de passe des gestionnaires (1Password et autres) ne sont jamais enregistrés ; les contenus sensibles détectés (carte bancaire, IBAN, clés d'API, mots de passe) sont masqués, jamais écrits sur le disque et oubliés au bout de 2 minutes.
-- **Règles** : taille maximale des images et fichiers, ignorer les images ou les fichiers, mise en pause de la capture.
-
-### 🧷 Étendoir à captures d'écran
-- Tes dernières captures (jusqu'à 30) s'accrochent à une corde à linge, avec leurs pinces. Fais défiler à gauche ou à droite pour voir les autres.
-- **Tout y passe** : captures d'écran, **enregistrements d'écran** (avec leur durée), et captures copiées dans le presse-papiers (⌃⇧⌘3 / ⌃⇧⌘4).
-- **Animation** : chaque nouvelle capture s'envole vers l'encoche là où disparaît la miniature de macOS, et l'encoche s'ouvre un instant pour la montrer.
-- **Captures instantanées** (menu de la barre des menus → Outils) : coupe la vignette flottante de macOS, pour que chaque capture arrive dans l'étendoir dès que tu la prends, au lieu de ~5 secondes plus tard.
-- Clic pour ouvrir, **glisse-dépose** vers n'importe quelle app, **croix** au survol qui met la capture à la corbeille (elle disparaît donc aussi du Bureau, et tu peux la récupérer dans la corbeille), clic droit pour copier, afficher dans le Finder, ou la retirer de l'étendoir seulement (le fichier reste intact).
-
-### 📥 Dépôt de fichiers
-- Glisse un fichier ou un dossier sur l'encoche : elle s'ouvre toute seule et il s'accroche à la corde à linge.
-- Reprends-le plus tard par glisser-déposer vers n'importe quelle app. Rien n'est copié ni déplacé, ce sont des raccourcis vers tes fichiers.
-- Clic pour ouvrir, croix pour retirer, clic droit pour l'afficher dans le Finder ou copier son chemin.
-
-### 🔄 Convertisseur de fichiers
-- Dépose un fichier (ou plusieurs) sur l'encoche, choisis le format voulu, c'est fait : le résultat arrive à côté de l'original, sans jamais rien écraser.
-- **Survole un format pour savoir ce que c'est** (qualité, poids, compatibilité) avant de choisir.
-- **Images** (PNG, JPEG, HEIC, TIFF, GIF, BMP, JPEG 2000, AVIF, WebP*, ICO, ICNS…) → autres images, PDF, ou texte (OCR). Les RAW d'appareil photo et les PSD se lisent aussi.
-- **PDF** → une image par page, texte, ou OCR pour les scans ; plusieurs PDF peuvent être fusionnés.
-- **Audio** (WAV, AIFF, MP3, M4A, FLAC, OGG…) → M4A, M4A sans perte, WAV, AIFF, CAF, FLAC, AAC (+ MP3, OPUS, OGG, WMA, AC3 avec ffmpeg).
-- **Vidéo** (MP4, MOV, MKV, AVI, WebM…) → MP4 1080p / 720p / 480p, HEVC, MOV, M4V, GIF animé, une image en PNG/JPEG, ou juste le son (+ MKV, AVI, WebM, WMV, FLV, MPEG-2 avec ffmpeg). Un GIF animé peut devenir un MP4.
-- **Documents** (DOCX, DOC, ODT, RTF, HTML, TXT, Markdown…) → entre eux, plus PDF ; le Markdown est mis en forme en HTML.
-- **Données** (JSON, plist, CSV, TSV) → entre elles, plus YAML, tableaux Markdown ou HTML.
-- **Archives et dossiers** → ZIP, TAR, TAR.GZ, TAR.BZ2, ou extraction ; encodage/décodage Base64 pour tout fichier.
-- Quand tu glisses un fichier vers l'encoche, deux zones apparaissent : **l'accrocher au dépôt** ou **le convertir**. Tout se fait sur ton Mac, rien n'est envoyé en ligne.
-- <sub>*Des formats en plus (MP3, OGG, OPUS, WebM, MKV, sortie WebP…) apparaissent automatiquement si [ffmpeg](https://ffmpeg.org) est installé (`brew install ffmpeg`).</sub>
-
-### 🔋 Batterie et système
-- Niveau, état de charge, temps restant, santé et cycles de la batterie, et pendant la charge la **puissance qui entre dans la batterie** (W), la **vitesse de charge** (% par heure) et la puissance du chargeur, plus processeur, mémoire, **pression mémoire** (normale / élevée / critique, comme le Moniteur d'activité) et disque.
-- **Tu choisis ce qui s'affiche en grand**, directement dans l'encoche : un petit sélecteur à côté des boutons d'outils, ou un clic sur une tuile. Chaque tuile montre une courbe en direct des 80 dernières secondes (processeur, mémoire, pression mémoire) ou une barre (batterie, disque).
-
-### 🍅 Pomodoro
-- Sessions de concentration et pauses (25 / 5 / 15 min par défaut, toutes réglables), avec une pause longue toutes les 4 sessions.
-- Un anneau et un compte à rebours dans l'onglet ; **pendant une session, l'encoche fermée garde le temps visible**.
-- À la fin d'une session, une carte dans l'encoche montre la suite et ta progression dans le cycle : **lancer la pause** (ou reprendre la concentration), **encore 5 min**, ou passer la pause. En démarrage automatique, un compte à rebours de 5 s te laisse dire **Pas maintenant**. Si tu l'ignores, elle se range en petite pastille **Prête ▶** à côté de l'encoche ; survole-la pour faire revenir la carte. Son au choix.
-- Les minutes de concentration du jour, ta **série de jours** et un graphique des 7 derniers jours. Les commandes sont aussi dans le menu de la barre des menus.
-
-### 🔔 Annonces dans l'encoche
-- L'encoche s'élargit un instant pour te dire ce qui vient de se passer, chacune avec sa propre animation : **téléchargement terminé** (Afficher), **disque branché** (Éjecter) et **éjection sans risque**, **en charge** avec une vague qui se remplit, **chargé**, **batterie faible**, **AirPods / casque** connectés avec leur batterie, **Verr. Maj**, **Wi-Fi** connecté ou perdu, fin d'une session **Pomodoro**.
-- Survole-la pour la garder affichée ; masquée dans les apps en plein écran. Chaque type se désactive dans le menu.
-
-### Et aussi
-- **Des animations fluides** partout : le contenu de l'encoche apparaît en cascade, les onglets glissent, les cartes rebondissent, les chiffres défilent.
-- **Écran d'accueil** au premier lancement avec un tutoriel en une minute, et une **vérification des autorisations** (menu → Vérifier les autorisations…) qui montre ce que permet chaque accès macOS et ouvre le bon endroit des Réglages Système.
-- **Rappels clairs** : la notification dit quel clip, d'où et quand il a été copié, montre son contenu (ou l'image), avec les boutons **Copier** et **Afficher dans la bibliothèque**.
-- **Boutons d'outils** dans l'encoche pour passer d'un outil à l'autre, celui ouvert en blanc.
-- **Anglais ou français** : l'interface est en anglais par défaut ; passe en français dans le menu de la barre des menus → Opening & appearance → Language.
-- **Personnalisable** depuis l'icône de la barre des menus : clic qui colle ou copie, taille des cartes, filtres, raccourcis, OCR, règles, page à l'ouverture, outils actifs, couleur de sélection, retour haptique, animation des copies, lancement au démarrage, mises à jour.
-- **Discret** : aucune icône dans le Dock ; l'encoche reste invisible tant que tu ne la survoles pas.
-- **Pour tous les Mac** : sur un Mac sans encoche, une encoche simulée prend le relais.
-
 ## Installation
 
-1. Télécharge **NotchLoft.dmg** avec le bouton ci-dessus.
-2. Ouvre le DMG et glisse **NotchLoft** dans **Applications**.
-3. Au premier lancement, macOS affiche un avertissement car l'app n'est pas notarisée. Ouvre **Réglages Système → Confidentialité et sécurité**, descends jusqu'à NotchLoft et clique sur **Ouvrir quand même**.
-4. Pour coller automatiquement et utiliser les raccourcis de texte, autorise NotchLoft dans **Réglages Système → Confidentialité et sécurité → Accessibilité**.
-5. Pour l'étendoir, autorise l'accès au dossier des captures (Bureau par défaut) quand macOS te le demande, et au dossier Téléchargements pour les annonces de téléchargement.
-6. L'écran d'accueil liste chaque autorisation avec son état. Si NotchLoft n'est pas dans une liste des Réglages Système, clique sur **+** sous la liste et choisis NotchLoft dans Applications.
+**Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, NotchLoft en dessine une en haut de l’écran.
+
+1. Télécharge [NotchLoft.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg).
+2. Ouvre-le et glisse **NotchLoft** dans **Applications**.
+3. Ouvre NotchLoft. Si macOS le bloque, consulte [Premier lancement](#premier-lancement).
+4. Suis le tutoriel d’une minute, puis survole l’encoche.
+
+NotchLoft n’a pas d’icône dans le Dock. Accède aux réglages depuis l’icône de NotchLoft dans la barre des menus. L’interface est en anglais par défaut : pour la passer en français, ouvre **Opening & appearance → Language**.
+
+### Premier lancement
+
+NotchLoft n’est pas notarisé : Apple n’a pas soumis l’app à ses contrôles automatiques contre les logiciels malveillants. Les versions publiées ont une signature ad hoc, qui permet à l’app de s’exécuter, mais n’identifie pas son développeur.
+
+macOS peut donc bloquer NotchLoft à la première ouverture. Télécharge-le uniquement depuis ce dépôt, et ne l’ouvre que si tu lui fais confiance. Pour l’autoriser sans rien changer pour les autres apps :
+
+1. Essaie d’ouvrir NotchLoft une fois, puis ferme l’avertissement.
+2. Va dans **Réglages Système → Confidentialité et sécurité** et descends jusqu’à **Sécurité**.
+3. À côté du message sur NotchLoft, clique sur **Ouvrir quand même**, puis confirme.
+
+Tu n’as pas besoin de désactiver Gatekeeper ni une autre protection de macOS.
+
+### Autorisations
+
+Accorde uniquement les autorisations nécessaires aux fonctionnalités que tu utilises : les autres continuent de fonctionner. Pour vérifier les cinq premières à tout moment, clique sur l’icône de la barre des menus, puis sur **Autorisations**. Leur nom peut varier légèrement selon la version de macOS.
+
+| Autorisation | À quoi elle sert |
+| --- | --- |
+| **Accessibilité** | Coller directement dans l’app en cours, utiliser les raccourcis de texte et mesurer la place libre dans la barre des menus pour le minuteur Pomodoro. Sans elle, un clic sur un clip le copie seulement, et tu fais ⌘V toi-même. |
+| **Surveillance de la saisie** | Repérer le moment où tu tapes un raccourci de texte comme `;salut`. |
+| **Enregistrement de l’écran** | Copier le texte d’une zone de l’écran que tu sélectionnes. |
+| **Notifications** | Afficher les rappels sur les clips. |
+| **Dossier des captures** (Bureau par défaut) | Afficher tes captures et enregistrements d’écran dans l’étendoir. |
+| **Dossier Téléchargements** | Annoncer la fin des téléchargements. |
+
+Si NotchLoft n’apparaît pas dans la liste Accessibilité, Surveillance de la saisie ou Enregistrement de l’écran, clique sur la loupe dans sa fenêtre **Autorisations** pour afficher l’app dans le Finder, puis glisse-la dans la liste. Certaines listes ont aussi un bouton **+**.
+
+Une signature ad hoc change à chaque version : macOS peut donc considérer une mise à jour comme une autre app et redemander ces autorisations.
+
+## Fonctionnalités
+
+### Historique du presse-papiers
+
+NotchLoft transforme en cartes le texte, les liens, le code, les couleurs, les images et les fichiers que tu copies, avec l’heure et l’app d’origine. [Certains contenus sont exclus](#contenus-sensibles), et tu peux fixer tes propres limites.
+
+- **Colle en un clic** dans l’app en cours, ou glisse la carte où tu veux. Si tu préfères, le clic peut seulement copier.
+- **Recherche dans ton historique**, y compris dans le nom des apps et le texte trouvé dans les images.
+- **Affiche un aperçu agrandi** de n’importe quel clip sous l’encoche. Les couleurs indiquent leurs valeurs HEX, RGB, CMYK et HSL.
+- **Range tes clips** avec les favoris, les collections et les filtres par type ou par app.
+- **Combine plusieurs clips** : ⌘-clic sur les cartes, puis colle-les d’un coup.
+- **Change le format** en copiant : texte brut, MAJUSCULES, minuscules ou Majuscule À Chaque Mot.
+- **Crée de nouveaux clips** : prends une couleur à l’écran, copie le texte d’une zone de l’écran ou écris une note rapide.
+- **Programme un rappel** sur un clip, à une heure précise ou à ton retour dans son app d’origine.
+- **Fais le ménage** clip par clip, ou efface tout sauf tes favoris.
+
+L’historique garde tes 500 clips les plus récents. Les favoris et les clips qui ont une collection, un raccourci de texte ou un rappel ne comptent pas dans cette limite. Tu peux aussi fixer une taille maximale pour les images et les fichiers, ou les ignorer complètement.
+
+### Collage rapide et raccourcis
+
+Appuie sur **⌃⌘V** dans n’importe quelle app pour ouvrir l’encoche, prête pour une recherche, sans quitter le clavier.
+
+| Raccourci | Action |
+| --- | --- |
+| ← → | Choisir un clip |
+| Espace | Afficher l’aperçu, tant que la recherche est vide |
+| ↩ | Coller |
+| ⇧↩ | Coller en texte brut |
+| ⌘⌫ | Supprimer |
+| Échap | Fermer |
+| ⌃⌘1 à ⌃⌘9, puis ⌃⌘0 | Coller l’un de tes 10 clips les plus récents, sans ouvrir l’encoche |
+
+Tu peux choisir un autre raccourci de collage rapide dans le menu. Avec les **raccourcis de texte**, tu associes à un clip un mot comme `;salut` : il te suffit de le taper pour insérer le clip.
+
+### Bibliothèque
+
+Parcours tout ton historique dans une fenêtre, classé par jour, avec les collections, les types et les apps dans la barre latérale. Sélectionne un clip pour modifier son texte, lui donner un nom ou régler son raccourci de texte, ses collections et son rappel.
+
+### Étendoir à captures
+
+Garde tes 30 captures et enregistrements d’écran les plus récents prêts à être glissés dans n’importe quelle app. L’étendoir récupère aussi les captures copiées dans le presse-papiers (⌃⇧⌘3 et ⌃⇧⌘4).
+
+- Les nouvelles captures s’envolent vers l’encoche, qui s’ouvre un instant pour les montrer.
+- Clique sur une capture pour l’ouvrir. Fais un clic droit pour copier l’image, afficher le fichier dans le Finder ou le retirer de l’étendoir seulement.
+- Le bouton corbeille met le fichier lui-même à la corbeille : il disparaît donc aussi de son dossier d’origine.
+
+#### Captures instantanées
+
+Normalement, macOS affiche une vignette flottante pendant quelques secondes avant d’enregistrer une capture, et l’étendoir doit attendre. Active **Captures instantanées** (icône de la barre des menus → **Outils**) pour te passer de la vignette et envoyer chaque capture directement dans l’étendoir.
+
+> [!IMPORTANT]
+> Cette option modifie un réglage global de macOS. La vignette est masquée pour toutes tes captures, et peut le rester après la fermeture ou la suppression de NotchLoft.
+
+L’étendoir doit être activé pour activer les **captures instantanées**. Tu peux toutefois les désactiver à tout moment, même lorsque l’étendoir est désactivé.
+
+Pour rétablir la vignette flottante, désactive cette option ou utilise ⇧⌘5 → **Options → Afficher la vignette flottante**.
+
+### Dépôt de fichiers
+
+Glisse des fichiers ou des dossiers sur l’encoche pour les garder sous la main, puis récupère-les quand tu en as besoin. Le dépôt accepte jusqu’à 30 éléments. Il retient seulement leur emplacement : les fichiers eux-mêmes ne sont ni copiés ni déplacés.
+
+### Convertisseur de fichiers
+
+Dépose des fichiers sur l’encoche, choisis **Convertir**, puis sélectionne un format. Survole un format pour savoir à quoi il convient le mieux. Le résultat est enregistré à côté de l’original, ou dans Téléchargements si ce dossier est en lecture seule. Si le nom est déjà pris, NotchLoft en choisit un autre.
+
+<details>
+<summary><strong>Formats pris en charge</strong></summary>
+
+<br>
+
+| Convertir depuis | Convertir vers |
+| --- | --- |
+| **Images** : PNG, JPEG, HEIC, TIFF, GIF, BMP, JPEG 2000, AVIF, WebP, ICO, ICNS, PSD, RAW d’appareil photo… | Un autre format d’image, un PDF (un par image ou un seul pour toutes) ou du texte par OCR |
+| **PDF** | Une image de chaque page, du texte brut, le texte des pages numérisées par OCR ou un seul PDF qui en réunit plusieurs |
+| **Audio** : WAV, AIFF, MP3, M4A, FLAC… | M4A (AAC ou Apple Lossless), WAV, AIFF, CAF, FLAC ou AAC |
+| **Vidéo** : MP4, MOV, M4V… | MP4 (1080p, 720p, 480p ou HEVC), MOV, M4V, un GIF animé des 15 premières secondes, une image fixe ou la piste audio |
+| **GIF animé** | MP4 |
+| **Documents** : DOCX, DOC, ODT, RTF, HTML, TXT, Markdown… | DOCX, DOC, ODT, RTF, HTML, TXT ou un PDF contenant uniquement le texte |
+| **Données** : JSON, plist, CSV, TSV | JSON, plist, CSV, TSV, YAML ou un tableau Markdown ou HTML, selon le fichier |
+| **Fichiers, dossiers et archives** | Une archive ZIP, TAR, TAR.GZ ou TAR.BZ2, le contenu extrait d’une archive ou du texte en Base64 (fichiers seulement) |
+
+Les formats proposés dépendent du fichier et de ta version de macOS.
+
+Avec [ffmpeg](https://ffmpeg.org) installé (`brew install ffmpeg`), NotchLoft peut aussi créer des fichiers MP3, OGG, OPUS, WMA, AC3, MKV, AVI, WebM, WMV, FLV, MPEG-2 et WebP. Il a également besoin de ffmpeg pour lire les fichiers OGG, MKV, AVI et WebM.
+
+</details>
+
+### Batterie et système
+
+Consulte le niveau de la batterie, le temps restant, sa santé et son nombre de cycles, ainsi que l’utilisation du processeur, de la mémoire et du disque, et la pression mémoire. Choisis ce qui s’affiche en grand. Le processeur et la mémoire ont une courbe en direct sur environ 80 secondes.
+
+Quand ton Mac est branché, NotchLoft affiche la puissance du chargeur. Pendant la charge, tu vois aussi la puissance qui entre dans la batterie, en watts, et la vitesse de charge, en pour cent par heure.
+
+### Minuteur Pomodoro
+
+Concentre-toi 25 minutes, puis fais une pause de 5 minutes, avec une pause de 15 minutes toutes les quatre sessions. Tu peux changer toutes ces durées et couper le son.
+
+- **À la fin d’une session**, une carte propose la suite : lancer la pause, prolonger de 5 minutes ou passer la pause. Si tu l’ignores, elle se réduit à une petite pastille **Prête** à côté de l’encoche, si la barre des menus a de la place.
+- **Les sessions peuvent s’enchaîner automatiquement**, après un compte à rebours de 5 secondes que tu peux arrêter avec **Pas maintenant**.
+- **Suis tes progrès** avec les minutes du jour, ta série de jours et un graphique des sept derniers jours.
+
+Pendant une session, l’encoche fermée s’adapte à la place disponible dans la barre des menus pour laisser ses icônes visibles :
+
+- **De la place des deux côtés :** la phase en cours est à gauche, le temps à droite.
+- **De la place d’un seul côté :** les deux passent de ce côté.
+- **Pas assez de place :** le minuteur reste masqué, mais continue. Ouvre l’encoche ou le menu pour le voir.
+
+NotchLoft mesure cette place grâce à l’autorisation Accessibilité. Sans elle, le minuteur peut cacher des icônes.
+
+### Annonces dans l’encoche
+
+L’encoche s’agrandit un instant quand :
+
+- un téléchargement se termine, avec un bouton pour afficher le fichier ;
+- un disque est branché, avec un bouton pour l’éjecter ;
+- ton Mac se met en charge, passe sur batterie, atteint le niveau de charge choisi ou n’a presque plus de batterie ;
+- des écouteurs se connectent, avec leur niveau de batterie quand macOS le fournit ;
+- Verr. Maj est activé ou désactivé ;
+- ta connexion est perdue ou rétablie ;
+- une session Pomodoro se termine.
+
+Survole une annonce pour la garder à l’écran. Dans les apps en plein écran, seules les annonces de batterie faible et du Pomodoro apparaissent. Tu peux désactiver chaque type séparément.
+
+### À ta façon
+
+Depuis l’icône de la barre des menus, choisis les outils à utiliser, la page affichée à l’ouverture de l’encoche, la taille des cartes, la couleur de sélection, les animations, le retour haptique et le lancement de NotchLoft au démarrage. L’interface est disponible en anglais et en français.
+
+## Galerie
+
+Certaines captures montrent l’interface en anglais.
+
+<details>
+<summary><strong>Presse-papiers</strong> : collage rapide, aperçu, bibliothèque</summary>
+
+<div align="center">
+<br>
+
+<img src="docs/fr/quickpaste.png" width="640" alt="Le collage rapide : la recherche « appl » trouve deux liens, dont un sélectionné au clavier">
+
+<sub>Collage rapide</sub>
+
+<img src="docs/fr/preview.png" width="640" alt="L’aperçu d’une couleur violette sous l’encoche, avec ses valeurs HEX, RGB, CMYK et HSL">
+
+<sub>Aperçu</sub>
+
+<img src="docs/fr/library.png" width="640" alt="La fenêtre de la bibliothèque : collections, types et apps à gauche, clips au centre, détail du clip sélectionné à droite">
+
+<sub>Bibliothèque</sub>
+
+</div>
+</details>
+
+<details>
+<summary><strong>Captures et fichiers</strong> : étendoir, dépôt, convertisseur</summary>
+
+<div align="center">
+<br>
+
+<img src="docs/fr/shelf.png" width="640" alt="L’étendoir à captures, avec les captures du jour sous forme de cartes">
+
+<sub>Étendoir à captures</sub>
+
+<img src="docs/fr/files.png" width="640" alt="Le dépôt de fichiers contenant un PDF, deux images et un fichier texte">
+
+<sub>Dépôt de fichiers</sub>
+
+<img src="docs/fr/converter.png" width="640" alt="Le convertisseur de fichiers avec une image PNG et les formats de sortie proposés">
+
+<sub>Convertisseur de fichiers</sub>
+
+</div>
+</details>
+
+<details>
+<summary><strong>Mac et concentration</strong> : système, Pomodoro, annonces</summary>
+
+<div align="center">
+<br>
+
+<img src="docs/fr/system.png" width="640" alt="La batterie en grand, au-dessus des tuiles processeur, mémoire, pression mémoire et disque">
+
+<sub>Batterie et système</sub>
+
+<img src="docs/fr/pomodoro.png" width="640" alt="Le minuteur Pomodoro, prêt à démarrer une session de concentration de 25 minutes">
+
+<sub>Minuteur Pomodoro</sub>
+
+<img src="docs/fr/announcements.png" width="640" alt="Une annonce sous l’encoche : le Mac est en charge, à 54 pour cent">
+
+<sub>Annonce dans l’encoche</sub>
+
+</div>
+</details>
+
+<details>
+<summary><strong>Prise en main</strong> : tutoriel, autorisations</summary>
+
+<div align="center">
+<br>
+
+<img src="docs/fr/welcome.png" width="640" alt="Une page du tutoriel qui explique comment survoler l’encoche et utiliser les cartes">
+
+<sub>Tutoriel</sub>
+
+<img src="docs/fr/permissions.png" width="640" alt="La fenêtre des autorisations : à quoi sert chaque accès macOS, et s’il est accordé">
+
+<sub>Autorisations</sub>
+
+</div>
+</details>
+
+## Confidentialité
+
+NotchLoft ne demande pas de compte, et son code source n’intègre aucun service de mesure d’audience. La reconnaissance de texte et les conversions de fichiers s’effectuent sur ton Mac.
+
+### Ce qu’il enregistre
+
+NotchLoft garde ses données dans `~/Library/Application Support/NotchLoft` :
+
+- ton historique du presse-papiers, avec la date et l’app d’origine de chaque clip, le texte trouvé dans les images, et les noms et rappels que tu ajoutes. Pour les fichiers copiés, seul leur emplacement est enregistré ;
+- jusqu’à 30 images copiées dans le presse-papiers que l’étendoir a reconnues comme des captures. Elles peuvent aussi être dans l’historique : supprimer un exemplaire ne supprime pas l’autre ;
+- l’emplacement des fichiers du dépôt.
+
+Les réglages et les statistiques Pomodoro sont dans les préférences macOS de l’app. NotchLoft ne chiffre pas lui-même ces données.
+
+### Contenus sensibles
+
+NotchLoft essaie de ne pas enregistrer les contenus sensibles dans ton historique. C’est une précaution, pas une garantie.
+
+- **Les contenus marqués comme confidentiels** par l’app d’où tu copies, comme le font de nombreux gestionnaires de mots de passe, ne sont pas enregistrés.
+- **Un texte copié qui semble sensible**, comme un numéro de carte, un IBAN, une clé d’API ou un mot de passe, est masqué sur sa carte et exclu de l’historique enregistré sur le disque. NotchLoft l’oublie au bout de deux minutes.
+- **Un clip combiné qui contient un élément détecté comme sensible** est lui aussi considéré comme sensible. Il est masqué, n’est pas ajouté automatiquement aux favoris, est exclu de l’historique enregistré sur le disque et est oublié au bout de deux minutes au maximum.
+- **Si tu mets un contenu sensible en favori**, il n’est pas oublié au bout de deux minutes, mais il n’est toujours pas enregistré : il disparaît quand tu quittes NotchLoft.
+
+Cette détection repose sur des motifs courants et peut laisser passer un texte sensible. Elle ne vérifie pas les images ni le texte qu’elles contiennent, le texte capturé à l’écran, les notes et les textes que tu modifies.
+
+> [!WARNING]
+> **La mise à jour ne nettoie pas les clips combinés créés avec la version 3.3.2 ou une version antérieure.** Si l’un d’eux contient un texte sensible, ce texte reste lisible dans tes favoris et enregistré sur le disque jusqu’à ce que tu supprimes le clip. Vider l’historique en gardant les favoris ne suffit pas.
+>
+> Pour le supprimer, ouvre la bibliothèque depuis l’icône de la barre des menus, sélectionne **Multi-clips**, puis supprime chaque clip combiné susceptible de contenir un texte sensible. Un indice : sa liste affiche moins d’éléments que ne l’indique son titre d’origine. Tes sauvegardes peuvent encore contenir l’ancien historique.
+
+Deux autres points à connaître :
+
+- Retirer un clip de NotchLoft ne vide pas le presse-papiers de macOS. Le contenu peut encore être collé tant que tu n’as rien copié d’autre.
+- Un rappel peut afficher le début d’un clip, ou son image, dans une notification que macOS peut garder dans le Centre de notifications.
+
+### Réseau
+
+La requête réseau présente dans le code source de NotchLoft est la recherche de mise à jour :
+
+- **Quand :** au lancement, puis toutes les 24 heures tant que l’app reste ouverte, si **Comportement → Rechercher les mises à jour automatiquement** est activé, comme c’est le cas par défaut. Tu peux aussi lancer la recherche toi-même.
+- **Où :** l’API publique de GitHub, pour lire la dernière version de ce dépôt.
+- **Ce qui est envoyé :** la version de NotchLoft que tu utilises et les informations habituelles d’une requête web. GitHub voit aussi ton adresse IP. NotchLoft n’ajoute ni tes clips ni tes fichiers à cette requête.
+
+NotchLoft n’installe pas lui-même les mises à jour : le téléchargement s’ouvre dans ton navigateur. Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’outils comme ffmpeg.
+
+### Ce que tu peux désactiver
+
+| Pour arrêter | Fais ceci |
+| --- | --- |
+| L’enregistrement de l’historique du presse-papiers | Clique sur **Pause** dans le menu, ou désactive **Outils → Presse-papier**. Cela n’arrête pas l’étendoir |
+| La surveillance du dossier des captures et l’enregistrement des captures copiées dans le presse-papiers | Désactive **Outils → Étendoir à captures** |
+| La détection des raccourcis de texte | Désactive **Presse-papier → Raccourcis de texte** |
+| La reconnaissance du texte des images copiées | Désactive **Presse-papier → Reconnaître le texte des images (OCR)** |
+| L’accès au dossier Téléchargements | Retire l’accès dans **Réglages Système → Confidentialité et sécurité → Fichiers et dossiers**. Désactiver les annonces ne fait que les masquer |
+| La recherche automatique de mises à jour | Désactive **Comportement → Rechercher les mises à jour automatiquement** |
+| Le masquage de la vignette de capture de macOS | Désactive les [captures instantanées](#captures-instantanées) |
+
+### Désinstallation
+
+1. Si tu les utilises, désactive **Captures instantanées** et **Comportement → Lancer au démarrage**.
+2. Quitte NotchLoft et mets-le à la corbeille. Ses données restent sur ton Mac.
+3. Pour les effacer aussi, supprime ces éléments de ton dossier Bibliothèque :
+
+   - `~/Library/Application Support/NotchLoft` : historique du presse-papiers, captures copiées dans le presse-papiers et dépôt de fichiers ;
+   - `~/Library/Preferences/com.notchloft.app.plist` : réglages et statistiques Pomodoro ;
+   - `~/Library/Caches/com.notchloft.app` et `~/Library/HTTPStorages/com.notchloft.app` : fichiers que macOS peut créer pour la recherche de mise à jour.
+
+macOS peut garder les préférences en mémoire. Pour les effacer de façon fiable, exécute `defaults delete com.notchloft.app` dans le Terminal après avoir quitté NotchLoft.
+
+Ces étapes ne suppriment pas les autorisations listées dans les Réglages Système, les notifications déjà reçues, tes sauvegardes, ni les captures et fichiers convertis enregistrés dans tes propres dossiers.
 
 ## Limites
 
-- Pas de synchronisation iCloud ni d'app iPhone : l'app n'est pas signée avec un compte développeur Apple.
-- Coller automatiquement et les raccourcis de texte demandent l'accès Accessibilité ; macOS le redemande après une mise à jour, car l'app n'est pas signée.
-- L'étendoir ne voit pas les captures envoyées directement vers une app (Mail, Messages…) : elles n'existent ni en fichier ni dans le presse-papiers.
-- L'app n'est pas notarisée par Apple, d'où l'avertissement au premier lancement.
-- Usage personnel uniquement, voir la [licence](LICENSE).
+- **Pas de notarisation par Apple :** macOS peut bloquer le [premier lancement](#premier-lancement), et redemander les autorisations après une mise à jour.
+- **macOS uniquement :** NotchLoft est actuellement disponible sur macOS et ne prend pas en charge la synchronisation iCloud.
+- **Accessibilité nécessaire** pour le collage automatique et les raccourcis de texte.
+- **Certaines captures ne peuvent pas arriver dans l’étendoir :** celles envoyées directement à une app comme Mail ou Messages ne sont ni enregistrées dans un fichier, ni copiées dans le presse-papiers.
+- **L’étendoir reconnaît les captures à leur nom de fichier :** les noms par défaut de macOS en français, anglais, allemand, espagnol et italien, et ceux de CleanShot.
+
+## Licence
+
+NotchLoft est un logiciel propriétaire, gratuit pour un usage personnel et non commercial. Son code source est public, mais pas open source : redistribuer, modifier ou vendre NotchLoft demande l’autorisation écrite de l’auteur. Voir la [licence](LICENSE).
