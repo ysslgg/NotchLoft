@@ -133,6 +133,14 @@ struct MenuPanel: View {
         }
     }
 
+    /// Ce que fait l'option, comment revenir en arrière, ou pourquoi elle est grisée.
+    private var instantScreenshotsNote: String {
+        if settings.instantScreenshots { return tr("Turn this option off to restore the macOS floating thumbnail.") }
+        return settings.canChangeInstantScreenshots
+            ? tr("Hides the floating screenshot thumbnail across macOS.")
+            : tr("Enable the screenshot shelf to use instant screenshots.")
+    }
+
     private var toolsSection: some View {
         VStack(spacing: 0) {
             SwitchRow(tr("Clipboard"), symbol: "doc.on.clipboard", isOn: $settings.enableClipboard)
@@ -142,8 +150,10 @@ struct MenuPanel: View {
             SwitchRow(tr("Battery & system"), symbol: "battery.75percent", isOn: $settings.enableSystem)
             SwitchRow(tr("Pomodoro"), symbol: "timer", isOn: $settings.enablePomodoro)
             RowDivider()
-            SwitchRow(tr("Instant screenshots (no macOS thumbnail)"), symbol: "bolt.fill", isOn: $settings.instantScreenshots)
-                .disabled(!settings.enableShelf)
+            SwitchRow(tr("Instant screenshots (no macOS thumbnail)"), symbol: "bolt.fill",
+                      note: instantScreenshotsNote,
+                      isOn: Binding(get: { settings.instantScreenshots }, set: { settings.setInstantScreenshots($0) }))
+                .disabled(!settings.canChangeInstantScreenshots)
             LinkRow(tr("Retry access to the screenshots folder"), symbol: "folder.badge.questionmark") {
                 ToolsHub.shared.shelf.retryAccess()
             }
@@ -452,11 +462,14 @@ private struct RoundIcon: View {
 private struct SwitchRow: View {
     let title: String
     var symbol: String?
+    /// Précision discrète sous le titre.
+    var note: String?
     @Binding var isOn: Bool
 
-    init(_ title: String, symbol: String? = nil, isOn: Binding<Bool>) {
+    init(_ title: String, symbol: String? = nil, note: String? = nil, isOn: Binding<Bool>) {
         self.title = title
         self.symbol = symbol
+        self.note = note
         _isOn = isOn
     }
 
@@ -465,7 +478,14 @@ private struct SwitchRow: View {
             if let symbol {
                 Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 16)
             }
-            Text(title).font(.system(size: 12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                if let note {
+                    Text(note).font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.vertical, note == nil ? 0 : 4)
+            .layoutPriority(note == nil ? 0 : 1)   // une précision prend toute la largeur, sur moins de lignes
             Spacer(minLength: 8)
             Toggle("", isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
         }

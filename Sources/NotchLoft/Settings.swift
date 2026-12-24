@@ -103,12 +103,23 @@ final class Settings: ObservableObject {
     @Published var animateArrivals: Bool { didSet { d.set(animateArrivals, forKey: "animateArrivals") } }
     /// Réglage de macOS, pas de l'app : sans la vignette flottante, macOS enregistre la capture tout de suite et elle
     /// arrive aussitôt dans l'étendoir. Avec, il la garde de côté ~5 s, dans un dossier qui nous est fermé.
-    @Published var instantScreenshots: Bool {
-        didSet {
-            guard instantScreenshots != !ScreenCapturePrefs.showsThumbnail else { return }
-            ScreenCapturePrefs.showsThumbnail = !instantScreenshots
+    /// Simple reflet de ce réglage : seul `setInstantScreenshots` l'écrit, sur action de l'utilisateur.
+    @Published private(set) var instantScreenshots: Bool
+
+    /// L'activer n'a de sens qu'avec l'étendoir ; le couper reste toujours possible, pour rendre la vignette à macOS.
+    var canChangeInstantScreenshots: Bool { enableShelf || instantScreenshots }
+
+    func setInstantScreenshots(_ on: Bool) {
+        // Relu plutôt que supposé, même après un refus ou un échec : l'interrupteur montre ce que macOS a retenu.
+        defer { instantScreenshots = !ScreenCapturePrefs.showsThumbnail }
+        guard !on || enableShelf else { return }
+        let shouldShowThumbnail = !on
+        if ScreenCapturePrefs.showsThumbnail != shouldShowThumbnail {
+            ScreenCapturePrefs.showsThumbnail = shouldShowThumbnail
         }
     }
+
+    /// Relit le réglage de macOS, sans jamais l'écrire.
     func refreshSystemSettings() {
         let v = !ScreenCapturePrefs.showsThumbnail
         if instantScreenshots != v { instantScreenshots = v }
@@ -208,10 +219,18 @@ enum ScreenCapturePrefs {
     static var showsThumbnail: Bool {
         get {
             CFPreferencesAppSynchronize(domain)
-            return CFPreferencesCopyAppValue(thumbnailKey, domain) as? Bool ?? true
+            // Comprend aussi les valeurs posées au Terminal sans « -bool » (0, NO…), que macOS garde comme du texte.
+            var valid: DarwinBoolean = false
+            let value = CFPreferencesGetAppBooleanValue(thumbnailKey, domain, &valid)
+            return valid.boolValue ? value : true
         }
         set {
+            let previous = CFPreferencesCopyValue(thumbnailKey, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
             CFPreferencesSetAppValue(thumbnailKey, newValue as CFBoolean, domain)
+            guard !CFPreferencesAppSynchronize(domain) else { return }
+            // Refusée, la valeur resterait pourtant lisible dans ce processus : on y remet l'ancienne.
+            NSLog("NotchLoft: could not save the screenshot thumbnail setting")
+            CFPreferencesSetAppValue(thumbnailKey, previous, domain)
             CFPreferencesAppSynchronize(domain)
         }
     }
