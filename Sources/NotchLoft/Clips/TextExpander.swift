@@ -98,6 +98,7 @@ final class TextExpander {
     }
 
     private func expand(trigger: String, item: ClipItem, store: ClipboardStore) {
+        guard !item.isLocked else { return }
         busy = true
         let saved = PasteboardSnapshot()
         Paster.backspace(trigger.count)

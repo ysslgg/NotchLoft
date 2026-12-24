@@ -106,7 +106,7 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
     /// Notification claire : quoi (nom du clip), d'où et quand il a été copié, puis son contenu.
     private func notify(_ item: ClipItem) {
         let c = UNMutableNotificationContent()
-        let name = (item.title?.isEmpty == false) ? item.title! : item.kind.singular
+        let name = (item.title?.isEmpty == false && !item.isMasked) ? item.title! : item.kind.singular
         c.title = tr("⏰ Reminder: %@", name)
         c.subtitle = [item.appName.map { tr("Copied from %@", $0) }, ClipFormat.relative(item.date)]
             .compactMap { $0 }.joined(separator: " · ")
@@ -128,7 +128,7 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private static func preview(_ item: ClipItem) -> String {
-        if item.sensitive { return tr("Sensitive content") }
+        if item.isMasked { return tr("Sensitive content") }
         switch item.kind {
         case .image:
             let size = item.pixelWidth.map { "\($0) × \(item.pixelHeight ?? 0)" } ?? ""

@@ -9,10 +9,11 @@ final class ClipLibrary: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     let state = LibraryState()
 
-    func show(select id: UUID? = nil, newCollection: Bool = false) {
+    func show(select id: UUID? = nil, newCollection: Bool = false, review: Bool = false) {
         guard let store else { return }
         QuickPaste.shared.close()
         if let id { state.selection = [id]; state.section = .all }
+        if review, let first = store.toReview.first { state.selection = [first.id]; state.section = .review; state.query = "" }
         state.wantsNewCollection = newCollection
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 680),
@@ -42,7 +43,7 @@ final class ClipLibrary: NSObject, NSWindowDelegate {
 }
 
 enum LibrarySection: Hashable {
-    case all, favorites, shortcuts, reminders, kind(ClipKind), app(String), collection(UUID)
+    case all, favorites, shortcuts, reminders, review, kind(ClipKind), app(String), collection(UUID)
 }
 
 @MainActor
@@ -67,6 +68,7 @@ struct LibraryView: View {
         case .favorites: store.filtered(favorites: true, query: state.query)
         case .shortcuts: store.filtered(shortcuts: true, query: state.query)
         case .reminders: store.filtered(reminders: true, query: state.query)
+        case .review: store.filtered(review: true, query: state.query)
         case .kind(let k): store.filtered(kind: k, query: state.query)
         case .app(let a): store.filtered(app: a, query: state.query)
         case .collection(let c): store.filtered(collection: c, query: state.query)
@@ -110,6 +112,8 @@ struct LibraryView: View {
                 row(tr("Favorites"), "star", .favorites, store.items.filter(\.pinned).count)
                 row(tr("Text shortcuts"), "keyboard", .shortcuts, store.items.filter { $0.trigger != nil }.count)
                 row(tr("Reminders"), "bell", .reminders, store.items.filter { $0.reminder != nil || $0.remindOnReturn }.count)
+                let review = store.toReview.count
+                if review > 0 || state.section == .review { row(tr("To review"), "exclamationmark.shield", .review, review) }
 
                 header(tr("Collections"))
                 ForEach(store.collections) { c in
@@ -351,6 +355,9 @@ private struct ClipDetail: View {
     @State private var trigger = ""
     @State private var triggerTaken = false
     @State private var date = Date().addingTimeInterval(3600)
+    /// Choix en attente de confirmation pour un multi-clip à vérifier.
+    private enum Decision { case delete, safe }
+    @State private var decision: Decision?
 
     var body: some View {
         ScrollView {
@@ -365,9 +372,11 @@ private struct ClipDetail: View {
                     .buttonStyle(.borderless)
                     .help(item.pinned ? tr("Remove from favorites") : tr("Add to favorites"))
                 }
-                TextField(tr("Name (optional)"), text: $title)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit { store.update(item.id) { $0.title = title.isEmpty ? nil : title } }
+                if !item.isLocked {
+                    TextField(tr("Name (optional)"), text: $title)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit { store.update(item.id) { $0.title = title.isEmpty ? nil : title } }
+                }
 
                 preview
 
@@ -443,11 +452,24 @@ private struct ClipDetail: View {
                         .fixedSize()
                     }
                     Spacer()
-                    Button(role: .destructive) { store.remove(item) } label: { Image(systemName: "trash") }
+                    Button(role: .destructive) {
+                        if item.isLocked { decision = .delete } else { store.remove(item) }
+                    } label: { Image(systemName: "trash") }
                 }
             }
             .padding(16)
             .padding(.top, 26)
+        }
+        .alert(decision == .safe ? tr("Show this multi-clip again?") : tr("Delete this multi-clip?"),
+               isPresented: Binding(get: { decision != nil }, set: { if !$0 { decision = nil } }), presenting: decision) { d in
+            switch d {
+            case .delete: Button(tr("Delete"), role: .destructive) { store.remove(item) }
+            case .safe: Button(tr("Show it")) { store.markSafe(item) }
+            }
+            Button(tr("Cancel"), role: .cancel) {}
+        } message: { d in
+            Text(d == .delete ? tr("Its text will be erased from NotchLoft's history. This can't be undone. Your backups may still contain it.")
+                              : tr("Its content will be visible again and stay saved on this Mac."))
         }
         .onAppear {
             text = item.text
@@ -496,6 +518,20 @@ private struct ClipDetail: View {
                     }
                 }
             }
+        case .combo where item.isLocked:
+            VStack(alignment: .leading, spacing: 8) {
+                Label(tr("This multi-clip may contain sensitive text"), systemImage: "exclamationmark.shield.fill")
+                    .font(.callout.bold()).foregroundStyle(.orange)
+                Text(tr("It was created by an earlier version. Its content is hidden, but it stays saved on this Mac until you delete it."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button(tr("Delete…")) { decision = .delete }
+                    Button(tr("Not sensitive…")) { decision = .safe }
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.12)))
         case .combo:
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(item.parts ?? [], id: \.self) { id in

@@ -140,6 +140,8 @@ enum ClipDrag {
         case .link:
             if let u = URL(string: item.text) { return NSItemProvider(object: u as NSURL) }
             return NSItemProvider(object: item.text as NSString)
+        case .combo where item.isLocked:
+            return NSItemProvider()
         default:
             return NSItemProvider(object: item.text as NSString)
         }

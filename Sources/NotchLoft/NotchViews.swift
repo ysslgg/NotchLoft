@@ -232,7 +232,7 @@ struct CopyFlash: View {
             if let icon = ClipFormat.appIcon(item.appBundle), item.kind != .link {
                 Image(nsImage: icon).resizable()
             } else {
-                symbol(item.sensitive ? "lock.fill" : item.kind.symbol)
+                symbol(item.isMasked ? "lock.fill" : item.kind.symbol)
             }
         }
     }

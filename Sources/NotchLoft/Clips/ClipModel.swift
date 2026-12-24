@@ -80,6 +80,14 @@ struct ClipItem: Identifiable, Codable, Equatable {
     var sensitive = false
     /// Éléments regroupés (multi-copie).
     var parts: [UUID]?
+    /// Multi-clip d'une version ≤ 3.3.2, qui n'y signalait pas les textes sensibles. nil : pas encore examiné ;
+    /// true : à vérifier par l'utilisateur, masqué d'ici là ; false : rien trouvé, ou déclaré sans risque.
+    /// Facultatif : absent des historiques déjà enregistrés.
+    var toReview: Bool?
+    /// En attente d'une décision : ni son texte, ni ses éléments, ni son titre ne sortent de l'historique.
+    var isLocked: Bool { toReview == true }
+    /// Contenu à ne pas montrer.
+    var isMasked: Bool { sensitive || isLocked }
     /// Nom donné par l'utilisateur.
     var title: String?
     /// Empreinte du contenu (images), pour éviter les doublons.
@@ -97,6 +105,7 @@ struct ClipItem: Identifiable, Codable, Equatable {
 
     /// Une ligne de résumé (titre, première ligne du texte, nom du fichier…).
     var headline: String {
+        if isLocked { return tr("To review") }
         if let title, !title.isEmpty { return title }
         switch kind {
         case .image: return pixelWidth.map { "\($0) × \(pixelHeight ?? 0)" } ?? tr("Image")
@@ -111,7 +120,7 @@ struct ClipItem: Identifiable, Codable, Equatable {
 
     /// Texte utilisé pour la recherche.
     var searchable: String {
-        [title ?? "", text, ocr ?? "", appName ?? "", kind.title, trigger ?? ""].joined(separator: "\n")
+        [isLocked ? "" : title ?? "", isLocked ? "" : text, ocr ?? "", appName ?? "", kind.title, trigger ?? ""].joined(separator: "\n")
     }
 }
 
@@ -187,6 +196,11 @@ enum ClipDetect {
         guard let c = c.usingColorSpace(.sRGB) else { return "#000000" }
         return String(format: "#%02X%02X%02X", Int(round(c.redComponent * 255)),
                       Int(round(c.greenComponent * 255)), Int(round(c.blueComponent * 255)))
+    }
+
+    /// Texte d'un multi-clip : ses éléments y sont séparés par une ligne vide.
+    static func comboLooksSensitive(_ s: String) -> Bool {
+        s.components(separatedBy: "\n\n").contains(where: isSensitive)
     }
 
     /// Mots de passe, cartes bancaires, IBAN, clés d'API, clés privées, jetons…

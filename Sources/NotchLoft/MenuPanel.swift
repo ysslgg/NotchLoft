@@ -14,6 +14,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             header
             if settings.enableClipboard { quickActions }
+            ReviewRow(store: ToolsHub.shared.clipboard) { run { ClipLibrary.shared.show(review: true) } }
             if settings.enablePomodoro { MenuPomodoroCard() }
             VStack(spacing: 4) {
                 ForEach(MenuSection.allCases.filter { $0 != .pomodoro || settings.enablePomodoro }) { s in
@@ -512,6 +513,30 @@ private struct PickerRow<Value: Hashable, Options: View>: View {
                 .labelsHidden().pickerStyle(.menu).controlSize(.small).fixedSize()
         }
         .frame(minHeight: 28)
+    }
+}
+
+/// Anciens multi-clips peut-être sensibles : visible seulement s'il en reste à vérifier.
+private struct ReviewRow: View {
+    @ObservedObject var store: ClipboardStore
+    let action: () -> Void
+
+    var body: some View {
+        let n = store.toReview.count
+        if n > 0 {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.shield.fill").foregroundStyle(.orange)
+                    Text(tr("Sensitive multi-clips to review: %d", n)).font(.system(size: 12, weight: .medium))
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 10).frame(minHeight: 32)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.orange.opacity(0.14)))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 

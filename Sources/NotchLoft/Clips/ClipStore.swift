@@ -76,6 +76,7 @@ final class ClipboardStore: ObservableObject {
     private func load(legacy: URL) {
         if let data = try? Data(contentsOf: indexURL), let saved = try? JSONDecoder().decode([ClipItem].self, from: data) {
             items = saved
+            flagOldCombos()
         } else if let data = try? Data(contentsOf: legacy) {
             // Ancien format (texte épinglé seulement).
             struct Old: Codable { var id: UUID; var text: String; var date: Date; var pinned: Bool }
@@ -96,6 +97,23 @@ final class ClipboardStore: ObservableObject {
             if collections.count != saved.count { save() }
         }
     }
+
+    /// Jusqu'à la 3.3.2, combiner un clip sensible enregistrait son texte sans le signaler. Ces multi-clips sont
+    /// masqués et proposés à la vérification ; rien n'est supprimé sans l'accord de l'utilisateur.
+    private func flagOldCombos() {
+        var changed = false
+        for i in items.indices where items[i].kind == .combo && items[i].toReview == nil {
+            items[i].toReview = ClipDetect.comboLooksSensitive(items[i].text)
+            changed = true
+        }
+        if changed { save() }
+    }
+
+    /// Multi-clips masqués en attente d'une décision.
+    var toReview: [ClipItem] { items.filter(\.isLocked) }
+
+    /// Faux positif : le multi-clip redevient visible et n'est plus examiné.
+    func markSafe(_ item: ClipItem) { update(item.id) { $0.toReview = false } }
 
     private func save() {
         saveWork?.cancel()
@@ -240,6 +258,7 @@ final class ClipboardStore: ObservableObject {
 
     private func isKept(_ i: ClipItem) -> Bool {
         i.pinned || !i.collections.isEmpty || i.trigger != nil || i.reminder != nil || i.remindOnReturn
+            || i.isLocked
     }
 
     private func prune() {
@@ -304,7 +323,7 @@ final class ClipboardStore: ObservableObject {
     func item(_ id: UUID) -> ClipItem? { items.first { $0.id == id } }
 
     func filtered(kind: ClipKind? = nil, app: String? = nil, collection: UUID? = nil,
-                  favorites: Bool = false, shortcuts: Bool = false, reminders: Bool = false,
+                  favorites: Bool = false, shortcuts: Bool = false, reminders: Bool = false, review: Bool = false,
                   query: String = "") -> [ClipItem] {
         let words = query.lowercased().split(separator: " ").map(String.init)
         return items.filter { it in
@@ -313,6 +332,7 @@ final class ClipboardStore: ObservableObject {
             if let collection, !it.collections.contains(collection) { return false }
             if favorites && !it.pinned { return false }
             if shortcuts && it.trigger == nil { return false }
+            if review && !it.isLocked { return false }
             if reminders && it.reminder == nil && !it.remindOnReturn { return false }
             if !words.isEmpty {
                 let hay = it.searchable.lowercased()
@@ -336,6 +356,7 @@ final class ClipboardStore: ObservableObject {
 
     /// Écrit l'élément dans le presse-papiers.
     func write(_ item: ClipItem, style: CopyStyle = .original) {
+        guard !item.isLocked else { return }
         let pb = NSPasteboard.general
         pb.clearContents()
         switch item.kind {
@@ -381,6 +402,7 @@ final class ClipboardStore: ObservableObject {
     }
 
     func copy(_ item: ClipItem, style: CopyStyle = .original) {
+        guard !item.isLocked else { return flash(tr("Review this multi-clip in the library first.")) }
         write(item, style: style)
         bump(item)
         copiedID = item.id
@@ -392,6 +414,7 @@ final class ClipboardStore: ObservableObject {
     /// Copie puis colle dans l'app au premier plan (⌘V). Sans l'accès Accessibilité, l'élément est seulement copié.
     func paste(_ item: ClipItem, style: CopyStyle = .original, delay: TimeInterval = 0.08) {
         copy(item, style: style)
+        guard !item.isLocked else { return }
         if !Paster.pasteShortcut(after: delay) {
             flash(tr("Copied. Allow Accessibility to paste automatically."))
         }
@@ -540,6 +563,7 @@ final class ClipboardStore: ObservableObject {
         // être écrit sur le disque ni gardé en favori d'office.
         combo.sensitive = parts.contains(where: \.sensitive)
         combo.pinned = !combo.sensitive
+        combo.toReview = false
         items.insert(combo, at: 0)
         if combo.sensitive { forgetLater(combo.id) }
         if ids == nil { comboDraft = [] }

@@ -516,7 +516,7 @@ struct ClipFill: View {
     let size: CGSize
 
     var body: some View {
-        if item.sensitive {
+        if item.isMasked {
             ZStack {
                 Color(white: 0.16)
                 VStack(spacing: 6) {
@@ -708,7 +708,8 @@ struct ClipPreviewBox: View {
             }
         default:
             ScrollView {
-                Text(item.sensitive ? tr("Sensitive content: hidden and never saved to disk.") : item.text)
+                Text(item.isLocked ? tr("Hidden: this multi-clip may contain sensitive text. Open it in the library to delete it or mark it as not sensitive.")
+                     : item.sensitive ? tr("Sensitive content: hidden and never saved to disk.") : item.text)
                     .font(item.kind == .code ? .system(size: 11, design: .monospaced) : .system(size: 12.5))
                     .foregroundStyle(.white.opacity(0.92))
                     .textSelection(.enabled)
