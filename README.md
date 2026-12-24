@@ -297,9 +297,11 @@ NotchLoft tries to keep sensitive content out of your saved history. This is a s
 This detection relies on common patterns and can miss sensitive text. It does not check images or the text found in them, text captured from the screen, notes, or text you edit.
 
 > [!WARNING]
-> **Updating doesn’t clean up combined clips created with version 3.3.2 or earlier.** If one contains sensitive text, that text stays readable in your favorites and saved on disk until you delete the clip. Clearing the history while keeping favorites isn’t enough.
+> **Combined clips created with version 3.3.2 or earlier may contain sensitive text saved on disk.** NotchLoft now looks for them, using the same detection. It hides the ones it finds, name included, and you can’t copy or paste them until you’ve reviewed them. It never deletes them automatically: their text stays on disk until you delete the clip.
 >
-> To remove it, open the library from the menu bar icon, select **Multi-clips**, then delete every combined clip that may contain sensitive text. One clue: its list shows fewer items than its original title says. Your backups may still contain the old history.
+> To review them, click the menu bar icon, then **Sensitive multi-clips to review**. This line appears only if there are any. For each one, choose **Delete…** or, if it’s a false alarm, **Not sensitive…** to show it again.
+>
+> Detection can miss sensitive text or flag an ordinary clip, so also check your other combined clips in the library, under **Multi-clips**. Even after you delete a clip, your backups may still contain the old history. If you go back to version 3.3.2 or earlier, hidden clips become readable again.
 
 Two more things to know:
 

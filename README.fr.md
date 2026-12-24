@@ -299,9 +299,11 @@ NotchLoft essaie de ne pas enregistrer les contenus sensibles dans ton historiqu
 Cette détection repose sur des motifs courants et peut laisser passer un texte sensible. Elle ne vérifie pas les images ni le texte qu’elles contiennent, le texte capturé à l’écran, les notes et les textes que tu modifies.
 
 > [!WARNING]
-> **La mise à jour ne nettoie pas les clips combinés créés avec la version 3.3.2 ou une version antérieure.** Si l’un d’eux contient un texte sensible, ce texte reste lisible dans tes favoris et enregistré sur le disque jusqu’à ce que tu supprimes le clip. Vider l’historique en gardant les favoris ne suffit pas.
+> **Les clips combinés créés avec la version 3.3.2 ou une version antérieure peuvent contenir un texte sensible enregistré sur le disque.** NotchLoft les recherche désormais, avec la même détection. Il masque ceux qu’il trouve, nom compris, et tu ne peux ni les copier ni les coller tant que tu ne les as pas vérifiés. Il ne les supprime jamais automatiquement : leur texte reste sur le disque jusqu’à ce que tu supprimes le clip.
 >
-> Pour le supprimer, ouvre la bibliothèque depuis l’icône de la barre des menus, sélectionne **Multi-clips**, puis supprime chaque clip combiné susceptible de contenir un texte sensible. Un indice : sa liste affiche moins d’éléments que ne l’indique son titre d’origine. Tes sauvegardes peuvent encore contenir l’ancien historique.
+> Pour les vérifier, clique sur l’icône de la barre des menus, puis sur **Multi-clips sensibles à vérifier**. Cette ligne n’apparaît que s’il y en a. Pour chacun, choisis **Supprimer…** ou, si c’est une fausse alerte, **Pas sensible…** pour l’afficher de nouveau.
+>
+> La détection peut manquer un texte sensible ou signaler un clip ordinaire : vérifie aussi tes autres clips combinés dans la bibliothèque, sous **Multi-clips**. Même après une suppression, tes sauvegardes peuvent encore contenir l’ancien historique. Si tu reviens à la version 3.3.2 ou à une version antérieure, les clips masqués redeviennent lisibles.
 
 Deux autres points à connaître :
 
