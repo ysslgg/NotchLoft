@@ -23,6 +23,7 @@ struct SystemPage: View {
     @ObservedObject var ui: NotchUIState
     @ObservedObject private var settings = Settings.shared
     let accent: Color
+    @Environment(\.theme) private var theme
 
     /// L'info en grand ; la batterie est écartée sur un Mac sans batterie.
     private var hero: SystemMetric {
@@ -38,57 +39,70 @@ struct SystemPage: View {
         VStack(alignment: .leading, spacing: 0) {
             ToolChrome(ui: ui, page: .system, subtitle: monitor.thermal == "" ? nil : tr("Thermal pressure: %@", monitor.thermal),
                        actions: {
-                RoundButton(symbol: "waveform.path.ecg", help: tr("Open Activity Monitor")) {
-                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
-                }
-                if monitor.battery.hasBattery {
-                    RoundButton(symbol: "battery.100percent", help: tr("Battery settings")) {
-                        if let u = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") {
-                            NSWorkspace.shared.open(u)
+                IconMenu {
+                    Button(tr("Open Activity Monitor")) {
+                        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
+                    }
+                    if monitor.battery.hasBattery {
+                        Button(tr("Battery settings")) {
+                            if let u = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") {
+                                NSWorkspace.shared.open(u)
+                            }
                         }
                     }
                 }
             }, extra: {
-                // Choix de l'info affichée en grand : un bouton rond par mesure (celle en grand en blanc).
-                Capsule().fill(.white.opacity(0.18)).frame(width: 1.5, height: 18).padding(.horizontal, 2)
+                // Choix de l'info affichée en grand : un symbole par mesure, celle en grand prend la couleur d'accent.
                 MetricPicker(metrics: SystemMetric.allCases.filter { $0 != .battery || monitor.battery.hasBattery },
-                             selected: hero, symbol: symbol) { m in
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { settings.systemHero = m.rawValue }
-                }
+                             selected: hero, symbol: symbol) { show($0) }
             })
-            VStack(spacing: 8) {
-                heroView
-                    .id(hero)
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                    .frame(height: 50)
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
-                    .notchAppear(2)
-                HStack(spacing: 8) {
-                    ForEach(others) { m in
-                        gauge(m)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(ToolStyle.panel))
-                            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .onTapGesture { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { settings.systemHero = m.rawValue } }
-                            .help(tr("Show “%@” in large", m.title))
-                            .notchAppear(3 + (others.firstIndex { $0.id == m.id } ?? 0))
+            heroView
+                .id(hero)
+                .transition(.notchPage(theme.motion))
+                .frame(height: 56)
+                .padding(.horizontal, ToolStyle.inset)
+                .padding(.top, 14)
+                .notchAppear(2)
+            HStack(spacing: 8) {
+                ForEach(others) { m in
+                    MetricTile(title: m.title, symbol: symbol(m), value: m == .pressure ? pressureName : percent(fraction(m)),
+                               detail: detail(m)) { show(m) } graph: {
+                        if let h = history(m) {
+                            Sparkline(values: h, color: color(m), lineWidth: 1.3)
+                        } else {
+                            GeometryReader { g in capacity(fraction(m), color(m), width: g.size.width, height: 4) }
+                                .frame(height: 4).frame(maxHeight: .infinity)
+                        }
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
+            // Toute la rangée fond d'un coup : les tuiles qui restent ne se croisent pas en changeant de place.
+            .id(hero)
+            .transition(.notchPage(theme.motion))
+            .padding(.horizontal, ToolStyle.inset)
+            .padding(.top, 14)
+            .notchAppear(3)
             Spacer(minLength: 0)
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: hero)
+        .animation(theme.motion.pageIn, value: hero)
         .onChange(of: hero) { _, h in monitor.trackHistory = (h == .cpu) }
-        .onAppear { monitor.trackHistory = (hero == .cpu); if ui.expanded { monitor.start() } }
+        .onAppear {
+            // La première mesure se pose sans s'animer : sinon les anciennes valeurs se mêlent aux nouvelles pendant le fondu.
+            var still = Transaction(); still.disablesAnimations = true
+            withTransaction(still) {
+                monitor.trackHistory = (hero == .cpu)
+                if ui.expanded { monitor.start() }
+            }
+        }
         .onChange(of: ui.expanded) { _, open in open ? monitor.start() : monitor.stop() }
         .onDisappear { monitor.stop() }
     }
 
+    private func show(_ m: SystemMetric) { settings.systemHero = m.rawValue }
+
     // MARK: Valeurs
+
+    private func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
 
     private func fraction(_ m: SystemMetric) -> Double {
         switch m {
@@ -106,14 +120,14 @@ struct SystemPage: View {
             let b = monitor.battery
             if b.isCharging { return tr("Charging") + (b.chargeWatts.map { " · \($0) W" } ?? "") }
             return b.isPluggedIn ? tr("Plugged in") : tr("On battery")
-        case .cpu: return String(format: "%.0f %%", monitor.cpu * 100)
+        case .cpu: return tr("Current load")
         case .memory: return tr("%.1f / %.0f GB", monitor.memoryUsedGB, monitor.memoryTotalGB)
-        case .pressure: return pressureName
+        case .pressure: return tr("%.0f%% in use", monitor.pressure * 100)
         case .disk: return tr("%.0f GB free", monitor.diskFreeGB)
         }
     }
 
-    /// Niveau donné par macOS : 1 normal (vert), 2 avertissement (orange), 4 critique (rouge).
+    /// Niveau donné par macOS : 1 normal, 2 avertissement, 4 critique.
     private var pressureName: String {
         switch monitor.pressureLevel {
         case 2: return tr("Elevated")
@@ -124,9 +138,9 @@ struct SystemPage: View {
 
     private var pressureColor: Color {
         switch monitor.pressureLevel {
-        case 2: return Color(red: 1, green: 0.7, blue: 0.3)
-        case 4: return Color(red: 1, green: 0.4, blue: 0.4)
-        default: return Color(red: 0.35, green: 0.85, blue: 0.5)
+        case 2: return Palette.amber
+        case 4: return Palette.coral
+        default: return Palette.mint
         }
     }
 
@@ -134,13 +148,13 @@ struct SystemPage: View {
         if m == .battery { return batteryColor }
         if m == .pressure { return pressureColor }
         let v = fraction(m)
-        return v > 0.9 ? Color(red: 1, green: 0.4, blue: 0.4) : (v > 0.75 ? Color(red: 1, green: 0.7, blue: 0.3) : .white)
+        return v > 0.9 ? Palette.coral : (v > 0.75 ? Palette.amber : theme.text)
     }
 
     private var batteryColor: Color {
         let b = monitor.battery
-        if b.isCharging || b.isPluggedIn { return Color(red: 0.35, green: 0.85, blue: 0.5) }
-        return b.percent <= 20 ? Color(red: 1, green: 0.4, blue: 0.4) : .white
+        if b.isCharging || b.isPluggedIn { return Palette.mint }
+        return b.percent <= 20 ? Palette.coral : theme.text
     }
 
     private func duration(_ minutes: Int) -> String {
@@ -170,31 +184,25 @@ struct SystemPage: View {
         switch hero {
         case .battery: batteryHero
         case .cpu:
-            bigNumber(String(format: "%.0f %%", monitor.cpu * 100), tr("CPU · load"),
-                      color: color(.cpu)) { chart(.cpu) }
+            bigNumber(percent(monitor.cpu), tr("CPU · load")) { chart(.cpu) }
         case .memory:
-            bigNumber(String(format: "%.0f %%", monitor.memoryUsed * 100),
-                      tr("%.1f of %.0f GB used", monitor.memoryUsedGB, monitor.memoryTotalGB),
-                      color: color(.memory)) { chart(.memory) }
+            bigNumber(percent(monitor.memoryUsed),
+                      tr("%.1f of %.0f GB used", monitor.memoryUsedGB, monitor.memoryTotalGB)) { chart(.memory) }
         case .pressure:
-            bigNumber(pressureName, tr("%.0f%% of memory unavailable", monitor.pressure * 100),
-                      color: pressureColor) { chart(.pressure) }
+            bigNumber(pressureName, tr("%.0f%% of memory unavailable", monitor.pressure * 100)) { chart(.pressure) }
         case .disk:
             bigNumber(tr("%.0f GB", monitor.diskFreeGB),
-                      tr("free of %.0f GB · %.0f%% used", monitor.diskTotalGB, monitor.diskUsed * 100),
-                      color: color(.disk)) { capacity(monitor.diskUsed, color(.disk), width: 260, height: 14) }
+                      tr("free of %.0f GB · %.0f%% used", monitor.diskTotalGB, monitor.diskUsed * 100)) { capacity(monitor.diskUsed, color(.disk), width: 260, height: 8) }
         }
     }
 
-    /// Grande courbe des 80 dernières secondes, avec repères à 50 et 100 %.
+    /// Grande courbe des 80 dernières secondes, entre deux repères à 0 et 100 %.
     private func chart(_ m: SystemMetric) -> some View {
         ZStack {
             VStack(spacing: 0) {
-                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+                Rectangle().fill(theme.line).frame(height: 1)
                 Spacer()
-                Rectangle().fill(.white.opacity(0.05)).frame(height: 1)
-                Spacer()
-                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+                Rectangle().fill(theme.line).frame(height: 1)
             }
             Sparkline(values: history(m) ?? [], color: color(m))
         }
@@ -208,32 +216,12 @@ struct SystemPage: View {
             Capsule().fill(c).frame(width: max(height, width * max(0.02, min(1, value))))
         }
         .frame(width: width, height: height)
-        .animation(.easeOut(duration: 0.5), value: value)
+        .animation(theme.motion.gauge, value: value)
     }
 
-    private func bar(_ value: Double, _ c: Color) -> some View {
-        ZStack(alignment: .leading) {
-            Capsule().fill(.white.opacity(0.15))
-            Capsule().fill(c).frame(width: 150 * max(0.02, min(1, value)))
-        }
-        .frame(width: 150, height: 8)
-        .animation(.easeOut(duration: 0.5), value: value)
-    }
-
-    private func bigNumber<T: View>(_ value: String, _ caption: String, color: Color,
-                                    @ViewBuilder trailing: () -> T) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(value)
-                    .font(.system(size: 26, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText())
-                    .animation(.smooth(duration: 0.4), value: value)
-                Text(caption)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-            }
+    private func bigNumber<T: View>(_ value: String, _ caption: String, @ViewBuilder trailing: () -> T) -> some View {
+        HStack(spacing: Space.m) {
+            HeroText(value: value, caption: caption)
             Spacer(minLength: 0)
             trailing()
         }
@@ -241,61 +229,37 @@ struct SystemPage: View {
 
     @ViewBuilder private var batteryHero: some View {
         let b = monitor.battery
-        HStack(spacing: 12) {
+        HStack(spacing: Space.l) {
             BatteryGlyph(percent: b.percent, charging: b.isCharging || b.isPluggedIn, color: batteryColor)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("\(b.percent) %")
-                    .font(.system(size: 26, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText(value: Double(b.percent)))
-                    .animation(.smooth(duration: 0.4), value: b.percent)
-                Text(batteryStatus)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-            }
+            HeroText(value: "\(b.percent) %", caption: batteryStatus)
             Spacer(minLength: 0)
-            if b.isPluggedIn, b.chargeWatts != nil || b.adapterWatts != nil {
-                chargePower(b)
+            if b.isPluggedIn, b.chargeWatts != nil || b.adapterWatts != nil { chargePower(b) }
+            VStack(alignment: .trailing, spacing: 4) {
+                if let h = b.health { Text(tr("Health %d%%", h)) }
+                if let c = b.cycles { Text(tr("%d cycles", c)) }
             }
-            VStack(alignment: .trailing, spacing: 3) {
-                if let h = b.health {
-                    Label(tr("Health %d%%", h), systemImage: "heart.fill")
-                        .labelStyle(.titleAndIcon)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-                if let c = b.cycles {
-                    Text(tr("%d cycles", c))
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.45))
-                }
-            }
+            .font(.nlMeta).foregroundStyle(theme.textSecondary)
         }
     }
 
     /// En charge : la puissance qui entre dans la batterie, sa vitesse, et ce que le chargeur peut fournir.
     private func chargePower(_ b: BatteryInfo) -> some View {
-        let green = Color(red: 0.35, green: 0.85, blue: 0.5)
-        return VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: .trailing, spacing: 4) {
             if let w = b.chargeWatts {
                 HStack(spacing: 3) {
-                    Image(systemName: "bolt.fill").font(.system(size: 11, weight: .bold))
+                    Image(systemName: "bolt.fill").font(.system(size: 10))
                     Text("\(w) W")
-                        .font(.system(size: 17, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 15).monospacedDigit())
                         .contentTransition(.numericText(value: Double(w)))
-                        .animation(.smooth(duration: 0.4), value: w)
+                        .animation(theme.motion.gauge, value: w)
                 }
-                .foregroundStyle(green)
+                .foregroundStyle(Palette.mint)
                 .help(tr("Power going into the battery"))
             }
             Text([b.chargeRate.map { tr("+%d %%/h", $0) }, b.adapterWatts.map { tr("%d W charger", $0) }]
                     .compactMap { $0 }.joined(separator: " · "))
-                .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(.white.opacity(0.6))
-                .lineLimit(1)
+                .font(.nlMeta).foregroundStyle(theme.textSecondary).lineLimit(1)
         }
-        .padding(.trailing, 6)
     }
 
     // MARK: Jauges (cliquables)
@@ -309,66 +273,101 @@ struct SystemPage: View {
         case .disk: return "internaldrive"
         }
     }
+}
 
-    /// Tuile : nom, valeur en grand, puis une petite courbe (ou une barre pour la batterie et le disque).
-    private func gauge(_ m: SystemMetric) -> some View {
-        let value = fraction(m)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: symbol(m)).font(.system(size: 9.5, weight: .semibold))
-                Text(m.title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
-            }
-            .foregroundStyle(.white.opacity(0.55))
-            Text(m == .pressure ? pressureName : "\(Int((value * 100).rounded())) %")
-                .font(.system(size: 17, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .contentTransition(.numericText(value: value))
-                .animation(.smooth(duration: 0.4), value: value)
-            Group {
-                if let h = history(m) {
-                    Sparkline(values: h, color: color(m), lineWidth: 1.3)
-                } else {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Spacer(minLength: 0)
-                        GeometryReader { g in capacity(value, color(m), width: g.size.width, height: 6) }
-                            .frame(height: 6)
-                    }
-                }
-            }
-            .frame(height: 20)
-            Text(detail(m)).font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+/// La mesure choisie, en grand, à même la page.
+private struct HeroText: View {
+    let value: String
+    let caption: String
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.system(size: 32).monospacedDigit())
+                .foregroundStyle(theme.text)
+                .contentTransition(.numericText())
+                .animation(theme.motion.gauge, value: value)
+            Text(caption).font(.nlBody).foregroundStyle(theme.textSecondary)
         }
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Sélecteur de l'info affichée en grand : une pastille groupant une petite icône par mesure.
+/// Une autre mesure : son nom, sa valeur et une petite courbe. Un clic l'affiche en grand.
+private struct MetricTile<Graph: View>: View {
+    let title: String
+    let symbol: String
+    let value: String
+    let detail: String
+    let action: () -> Void
+    @ViewBuilder let graph: () -> Graph
+    @StateObject private var hover = HoverBox()
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: symbol).font(.system(size: 10))
+                    Text(title).minimumScaleFactor(0.9)
+                }
+                .font(.nlMeta).foregroundStyle(theme.textSecondary)
+                Text(value)
+                    .font(.system(size: 17).monospacedDigit()).foregroundStyle(theme.text)
+                    .contentTransition(.numericText())
+                    .animation(theme.motion.gauge, value: value)
+                graph().frame(height: 18)
+                Text(detail).font(.nlMeta).foregroundStyle(theme.textSecondary)
+            }
+            .lineLimit(1)
+            .padding(.horizontal, Space.m).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(CardSurface(hover: hover.on))
+            .overlay(CardEdge())
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ThemedPressStyle())
+        .hoverAlways { hover.on = $0 }
+        .animation(theme.motion.hover, value: hover.on)
+        .hoverLabel(tr("Show “%@” in large", title))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value + ", " + detail)
+        .accessibilityHint(tr("Show “%@” in large", title))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+    }
+}
+
+/// Sélecteur de l'info affichée en grand : un symbole par mesure.
 private struct MetricPicker: View {
     let metrics: [SystemMetric]
     let selected: SystemMetric
     let symbol: (SystemMetric) -> String
     let pick: (SystemMetric) -> Void
 
+    @Environment(\.theme) private var theme
+
     var body: some View {
         HStack(spacing: 2) {
             ForEach(metrics) { m in
                 Button { pick(m) } label: {
                     Image(systemName: symbol(m))
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(m == selected ? Color.black : .white.opacity(0.8))
-                        .frame(width: 30, height: 24)
-                        .background(Capsule().fill(m == selected ? Color.white : .clear))
-                        .contentShape(Capsule())
+                        .font(.system(size: 13))
+                        .foregroundStyle(m == selected ? theme.accent : theme.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(ThemedPressStyle())
                 .hoverLabel(m.title)
+                .accessibilityLabel(m.title)
+                .accessibilityAddTraits(m == selected ? .isSelected : [])
             }
         }
-        .padding(2)
-        .background(Capsule().fill(ClipStyle.chipFill))
-        .animation(.easeOut(duration: 0.15), value: selected)
+        .offset(x: 6)
+        .animation(theme.motion.selection, value: selected)
     }
 }
 
@@ -415,25 +414,26 @@ private struct BatteryGlyph: View {
     let percent: Int
     let charging: Bool
     let color: Color
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 1.5) {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
+                    .strokeBorder(theme.textSecondary, lineWidth: 1.25)
                 RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                     .fill(color)
                     .frame(width: max(5, 42 * CGFloat(min(100, max(0, percent))) / 100), height: 17)
                     .padding(.leading, 3)
                 if charging {
                     Image(systemName: "bolt.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.black.opacity(0.75))
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.ink)
                         .frame(width: 48)
                 }
             }
             .frame(width: 48, height: 24)
-            Capsule().fill(.white.opacity(0.55)).frame(width: 3, height: 9)
+            Capsule().fill(theme.textSecondary).frame(width: 2.5, height: 8)
         }
     }
 }

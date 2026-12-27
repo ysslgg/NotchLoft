@@ -16,7 +16,18 @@ final class ClipBrowse: ObservableObject {
 
     var isFiltered: Bool { kind != nil || app != nil || collection != nil || favorites }
 
+    /// Change dès que la recherche ou un filtre change : la rangée est alors remplacée d'un coup.
+    var scope: String {
+        [kind?.rawValue ?? "", app ?? "", collection?.uuidString ?? "", favorites ? "1" : "", query].joined(separator: "\u{1}")
+    }
+
     func clearFilters() { kind = nil; app = nil; collection = nil; favorites = false }
+
+    /// Clips désormais affichés : un clip exclu n'est plus ni choisi ni en aperçu.
+    func keep(_ ids: [UUID]) {
+        if let previewID, !ids.contains(previewID) { self.previewID = nil }
+        if let selected, !ids.contains(selected) { self.selected = ids.first }
+    }
 
     func list(_ store: ClipboardStore) -> [ClipItem] {
         store.filtered(kind: kind, app: app, collection: collection, favorites: favorites, query: query)
@@ -33,6 +44,15 @@ enum ClipFormat {
         return f.localizedString(for: date, relativeTo: Date())
     }
 
+    /// Heure de la copie, dans la langue de l'app : « 19:52 » ou « 7:52 PM ».
+    static func time(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.dateStyle = .none
+        f.timeStyle = .short
+        return f.string(from: date)
+    }
+
     /// Taille lisible, dans la langue de l'app (et non celle du Mac) : « 213 KB » ou « 213 Ko ».
     static func bytes(_ n: Int) -> String {
         let fr = Settings.shared.language == .fr
@@ -43,7 +63,9 @@ enum ClipFormat {
         return (fr ? num.replacingOccurrences(of: ".", with: ",") : num) + " " + units[i]
     }
 
+    /// Rien pour un contenu masqué : la longueur d'un mot de passe en dit déjà trop.
     static func detail(_ it: ClipItem) -> String {
+        if it.isMasked { return "" }
         switch it.kind {
         case .image: return [it.pixelWidth.map { "\($0)×\(it.pixelHeight ?? 0)" }, it.bytes.map(bytes)]
             .compactMap { $0 }.joined(separator: " · ")
@@ -74,27 +96,48 @@ struct ClipboardPage: View {
     let accent: Color
 
     var body: some View {
-        ClipPanelContent(store: store, geometry: ui.geometry, width: ui.contentWidth, accent: accent,
-                         tools: NotchPage.enabled,
-                         onTool: { ui.select($0) })
+        ClipPanelContent(store: store, geometry: ui.geometry, width: ui.contentWidth, accent: accent)
     }
 }
 
 // MARK: - Menu contextuel et glisser
+
+extension ClipItem {
+    /// Un texte peut être copié autrement (brut, majuscules…) ; une image ou un fichier, non.
+    var copiesAs: Bool { ![.image, .file, .combo].contains(kind) }
+}
 
 struct ClipMenu: View {
     let item: ClipItem
     @ObservedObject var store: ClipboardStore
 
     var body: some View {
-        Button(tr("Paste")) { store.paste(item, delay: 0.25) }
-        Button(tr("Copy")) { store.copy(item) }
-        if ![.image, .file, .combo].contains(item.kind) {
-            Menu(tr("Copy as")) {
-                ForEach(CopyStyle.allCases.dropFirst()) { st in Button(st.label) { store.copy(item, style: st) } }
+        // Ancien multi-clip à vérifier : rien n'en sort avant la décision, qui se prend dans la Bibliothèque.
+        if !item.isLocked {
+            Button(tr("Paste")) { store.paste(item, delay: 0.25) }
+            Button(tr("Copy")) { store.copy(item) }
+            if item.copiesAs {
+                Menu(tr("Copy as")) {
+                    ForEach(CopyStyle.allCases.dropFirst()) { st in Button(st.label) { store.copy(item, style: st) } }
+                }
             }
+            Divider()
+        }
+        if item.isLocked {
+            Button(tr("Show in library")) { ClipLibrary.shared.show(select: item.id) }
+        } else {
+            organize
+        }
+        if item.kind == .link, let u = URL(string: item.text) { Button(tr("Open link")) { NSWorkspace.shared.open(u) } }
+        if item.kind == .file, let u = item.fileURLs.first {
+            Button(tr("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting(item.fileURLs.isEmpty ? [u] : item.fileURLs) }
         }
         Divider()
+        Button(tr("Delete")) { store.remove(item) }
+    }
+
+    /// Favori, collections, rappel, multi-copie, raccourci : rien de tout cela tant qu'un clip est à vérifier.
+    @ViewBuilder private var organize: some View {
         Button(item.pinned ? tr("Remove from favorites") : tr("Add to favorites")) { store.togglePin(item) }
         Menu(tr("Collections")) {
             ForEach(store.collections) { c in
@@ -120,12 +163,6 @@ struct ClipMenu: View {
             store.toggleCombo(item)
         }
         Button(tr("Text shortcut, edit…")) { ClipLibrary.shared.show(select: item.id) }
-        if item.kind == .link, let u = URL(string: item.text) { Button(tr("Open link")) { NSWorkspace.shared.open(u) } }
-        if item.kind == .file, let u = item.fileURLs.first {
-            Button(tr("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting(item.fileURLs.isEmpty ? [u] : item.fileURLs) }
-        }
-        Divider()
-        Button(tr("Delete")) { store.remove(item) }
     }
 }
 

@@ -9,7 +9,6 @@ final class NotchUIState: ObservableObject {
     /// Copie qui vient d'arriver : l'encoche fermée s'élargit un instant pour l'annoncer.
     @Published var copyFlash: ClipItem?
     @Published var page: NotchPage = NotchPage(rawValue: UserDefaults.standard.string(forKey: "lastPage") ?? "") ?? .clipboard {
-        willSet { if newValue != page { PageSwitch.last = Date() } }
         didSet { UserDefaults.standard.set(page.rawValue, forKey: "lastPage") }
     }
 
@@ -30,16 +29,16 @@ final class NotchUIState: ObservableObject {
 
     /// Page réellement affichée (la première disponible si l'outil choisi a été désactivé).
     var effectivePage: NotchPage { page.isEnabled ? page : (NotchPage.enabled.first ?? .clipboard) }
-    /// Taille de la page affichée : jamais plus étroite que l'encoche physique + la place des onglets
-    /// de chaque côté, quelle que soit la taille de l'encoche (modèle de Mac, mode d'affichage).
+    /// Taille de la page affichée : jamais plus étroite que l'encoche physique et la place des onglets à côté d'elle,
+    /// quelle que soit la taille de l'encoche (modèle de Mac, mode d'affichage).
     /// Largeur réellement visible (fond noir) : les marges du contenu se mesurent depuis ce bord.
     var contentWidth: CGFloat { pageSize.width - 2 * NotchShape.openFlare }
 
     var pageSize: CGSize {
         let base = effectivePage.size
-        let tabsPerWing = (NotchPage.enabled.count + 1) / 2
-        let wing = CGFloat(tabsPerWing) * 22 + 34
-        return CGSize(width: max(base.width, ceil(geometry.notchWidth + 2 * wing)), height: base.height)
+        let wing = CGFloat(NotchPage.enabled.count) * 22 + ToolStyle.inset + Space.s + NotchShape.openFlare
+        return CGSize(width: max(base.width, ceil(geometry.notchWidth + 2 * wing)),
+                      height: base.height + max(0, geometry.notchHeight - 32))
     }
 }
 
@@ -47,12 +46,16 @@ private enum Anim {
     static let shape = Animation.spring(response: 0.36, dampingFraction: 0.84)
     /// Retour à l'encoche fermée : amorti sans dépassement.
     static let close = Animation.spring(response: 0.34, dampingFraction: 1)
-    // Contenu étendu : léger délai à l'ouverture, disparaît vite à la fermeture.
-    static let expandedIn = Animation.easeOut(duration: 0.2).delay(0.1)
-    static let expandedOut = Animation.easeOut(duration: 0.08)
 }
 
+/// Racine de la fenêtre de l'encoche.
 struct NotchRootView: View {
+    let ui: NotchUIState
+    let tools: ToolsHub
+    var body: some View { ThemeRoot { NotchContent(ui: ui, tools: tools) } }
+}
+
+private struct NotchContent: View {
     /// Aide aux tests : NOTCHLOFT_DROP_TEST=1 affiche le choix « Accrocher / Convertir » sans glisser de fichier.
     static let dropTest = ProcessInfo.processInfo.environment["NOTCHLOFT_DROP_TEST"] == "1"
     @ObservedObject var ui: NotchUIState
@@ -64,12 +67,16 @@ struct NotchRootView: View {
     @ObservedObject private var menuBar = MenuBarRoom.shared
     /// La taille de la page du convertisseur dépend de son état (vide ou fichier chargé).
     @ObservedObject private var converter = ToolsHub.shared.converter
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let g = ui.geometry
         let open = ui.expanded
-        let accent = settings.accentColor
+        let accent = theme.accent
+        let motion = theme.motion
+        let choosingDrop = (ui.fileDragActive || Self.dropTest) && settings.enableFiles && settings.enableConverter
         let announcement = !open ? announcer.current : nil
+        let lit = open || announcement.map { !$0.isProblem } ?? false
         let flash = !open && announcement == nil ? ui.copyFlash : nil
         // Pomodoro en cours : l'encoche fermée garde le temps restant visible.
         let timerWanted = !open && announcement == nil && flash == nil && (pomodoro.active || pomodoro.waiting)
@@ -92,51 +99,69 @@ struct NotchRootView: View {
         ZStack(alignment: .top) {
             Color.clear
             ZStack(alignment: .top) {
-                Color.black
+                // Un problème s'affiche sur le noir seul, sans reflet.
+                Palette.notch
+                NotchBackdrop(open: lit, start: announcement == nil ? 0.22 : g.notchHeight / size.height)
+                    .frame(height: announcement == nil ? nil : size.height)
 
                 ZStack(alignment: .top) {
-                    if (ui.fileDragActive || Self.dropTest) && settings.enableFiles && settings.enableConverter {
+                    if choosingDrop {
                         DropChooser(tray: tools.tray, converter: tools.converter, ui: ui, accent: accent).transition(.opacity)
                     } else {
                         switch ui.effectivePage {
                         case .clipboard:
-                            ClipboardPage(store: tools.clipboard, ui: ui, accent: accent).transition(.notchPage)
+                            ClipboardPage(store: tools.clipboard, ui: ui, accent: accent).transition(.notchPage(motion))
                         case .files:
-                            FilesPage(tray: tools.tray, ui: ui, accent: accent).transition(.notchPage)
+                            FilesPage(tray: tools.tray, ui: ui, accent: accent).transition(.notchPage(motion))
                         case .convert:
-                            ConverterPage(model: tools.converter, ui: ui, accent: accent).transition(.notchPage)
+                            ConverterPage(model: tools.converter, ui: ui, accent: accent).transition(.notchPage(motion))
                         case .system:
-                            SystemPage(monitor: tools.system, ui: ui, accent: accent).transition(.notchPage)
+                            SystemPage(monitor: tools.system, ui: ui, accent: accent).transition(.notchPage(motion))
                         case .shelf:
-                            ShelfPage(shelf: tools.shelf, ui: ui, accent: accent).transition(.notchPage)
+                            ShelfPage(shelf: tools.shelf, ui: ui, accent: accent).transition(.notchPage(motion))
                         case .pomodoro:
-                            PomodoroPage(ui: ui).transition(.notchPage)
+                            PomodoroPage(ui: ui).transition(.notchPage(motion))
                         }
+                    }
+                    if !choosingDrop {
+                        NotchTabs(pages: NotchPage.enabled, current: ui.effectivePage,
+                                  available: PageHeader<EmptyView, EmptyView, EmptyView>.wing(width: ui.contentWidth, notch: g.notchWidth)) { ui.select($0) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, ToolStyle.inset)
+                            .frame(height: ToolStyle.wingHeight(g))
+                            .padding(.top, ToolStyle.wingTop)
+                            .notchAppear(0)
                     }
                 }
                 .frame(width: ui.contentWidth, height: ui.pageSize.height, alignment: .top)
                 .frame(width: ui.pageSize.width, alignment: .top)
-                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: ui.effectivePage)
+                .animation(motion.pageIn, value: ui.effectivePage)
                 .environment(\.notchOpen, open)
                 .opacity(open ? 1 : 0)
-                .animation(open ? Anim.expandedIn : Anim.expandedOut, value: open)
+                .animation(open ? motion.contentIn : motion.contentOut, value: open)
                 .allowsHitTesting(open)
+                .accessibilityHidden(!open)
 
-                // Annonce d'une copie, sur l'encoche fermée : aperçu à gauche, coche à droite.
+                // Encoche fermée : une annonce, le minuteur ou l'aperçu d'une copie, jamais deux à la fois.
                 if let announcement {
-                    Group {
+                    AnnouncementHost {
                         if let card = announcement.pomodoro {
                             PomodoroAnnouncementView(card: card, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
                         } else {
                             AnnouncementView(item: announcement, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
                         }
                     }
-                    .transition(.opacity)
                     .id(announcement.id)
+                    .transition(motion.noticeSwap)
+                    // Sans cela, la vue qui sort passe sous le fond noir et disparaît d'un coup.
+                    .zIndex(1)
                 }
                 if timerCompact {
                     PomodoroCompact(notchWidth: g.notchWidth, height: g.notchHeight, wings: timerWings!)
-                        .transition(.opacity)
+                        // Changement de côté : l'ancien s'efface avant que l'autre n'apparaisse.
+                        .id(timerWings!.left == 0 ? 1 : timerWings!.right == 0 ? 2 : 0)
+                        .transition(motion.noticeSwap)
+                        .zIndex(1)
                 }
                 if let flash {
                     CopyFlash(item: flash, store: tools.clipboard, notchWidth: g.notchWidth, height: g.notchHeight)
@@ -146,31 +171,29 @@ struct NotchRootView: View {
             }
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(shape)
+            .overlay(NotchRim(shape: shape, open: lit))
             .offset(x: shift)
             // Sur un Mac sans encoche, la forme simulée n'apparaît qu'une fois ouverte.
             .opacity(open || flash != nil || announcement != nil || timerCompact || g.hasHardwareNotch ? 1 : 0)
             // L'ouverture et la fermeture gardent toujours leur propre animation, même quand le minuteur
             // s'affiche au même moment. En se refermant, la forme ne rebondit pas : un rebond la rendrait un
             // instant moins haute que l'encoche physique, qui dépasserait alors en dessous.
-            .animation(open ? Anim.shape : Anim.close, value: open)
-            .animation(.spring(response: 0.45, dampingFraction: 0.9), value: timerCompact)
-            .animation(.spring(response: 0.45, dampingFraction: 0.9), value: pomodoro.waiting)
-            .animation(.spring(response: 0.45, dampingFraction: 0.9), value: timerWings)
+            .animation(motion.unlessReduced(open ? Anim.shape : Anim.close), value: open)
+            .animation(motion.resize, value: timerCompact)
+            .animation(motion.resize, value: timerWings)
             .onChange(of: timerWanted, initial: true) { _, on in menuBar.setActive(on) }
-            .animation(announcement == nil ? Anim.close : .spring(response: 0.42, dampingFraction: 0.74),
-                       value: announcement?.id)
+            .animation(announcement == nil ? motion.noticeOut : motion.noticeIn, value: announcement?.id)
             .animation(.spring(response: 0.42, dampingFraction: 0.72), value: flash?.id)
-            .animation(Anim.shape, value: ui.effectivePage)
-            .animation(Anim.shape, value: settings.clipCardSize)
-            .animation(Anim.shape, value: converter.phase == .idle)
+            .animation(motion.resize, value: ui.effectivePage)
+            .animation(motion.resize, value: settings.clipCardSize)
+            .animation(motion.resize, value: converter.phase == .idle)
             .animation(.easeOut(duration: 0.25), value: g)
 
             // Aperçu d'un clip : second bloc noir sous l'encoche.
             if open, ui.effectivePage == .clipboard, let pid = browse.previewID, let it = tools.clipboard.item(pid) {
                 ClipPreviewBox(item: it, store: tools.clipboard, accent: accent) { browse.previewID = nil }
                     .frame(width: ui.contentWidth, height: ClipStyle.previewHeight)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .modifier(PreviewBlock())
                     .offset(y: ui.pageSize.height + ClipStyle.previewGap)
                     .transition(.opacity.combined(with: .offset(y: -8)))
             }
@@ -178,6 +201,8 @@ struct NotchRootView: View {
         .animation(.easeOut(duration: 0.18), value: browse.previewID)
         .overlay { HoverLabelOverlay(windowWidth: NotchGeometry.panelSize.width) }
         .frame(width: NotchGeometry.panelSize.width, height: NotchGeometry.panelSize.height, alignment: .top)
+        // Au survol, l'encoche ne prend jamais le clavier : pas d'anneau de focus trompeur sur le premier onglet.
+        .focusEffectDisabled()
         // Changer de langue reconstruit l'interface avec les nouveaux textes.
         .id(settings.language.rawValue)
     }

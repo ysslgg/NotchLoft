@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Fenêtre « Bibliothèque » : parcourir, organiser et modifier tout l'historique.
@@ -7,19 +8,36 @@ final class ClipLibrary: NSObject, NSWindowDelegate {
     static let shared = ClipLibrary()
     weak var store: ClipboardStore?
     private var window: NSWindow?
+    private var keys: Any?
     let state = LibraryState()
+    private var leaving: Set<AnyCancellable> = []
+
+    /// Un contenu sensible affiché se masque dès qu'une fenêtre perd la main ou qu'une autre fenêtre, ou une autre app, la
+    /// prend. Guetter la seule Bibliothèque ne suffit pas : affichée derrière une autre app, elle n'a pas la main à perdre.
+    override private init() {
+        super.init()
+        let center = NotificationCenter.default
+        center.publisher(for: NSWindow.didResignKeyNotification)
+            .merge(with: center.publisher(for: NSWindow.didBecomeKeyNotification)
+                .filter { [weak self] note in MainActor.assumeIsolated { (note.object as? NSWindow) !== self?.window } })
+            .merge(with: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
+                .filter { ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication) != .current })
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.mask() } }
+            .store(in: &leaving)
+    }
+
+    private func mask() { if state.unmasked != nil { state.unmasked = nil } }
 
     func show(select id: UUID? = nil, newCollection: Bool = false, review: Bool = false) {
         guard let store else { return }
         QuickPaste.shared.close()
-        if let id { state.selection = [id]; state.section = .all }
-        if review, let first = store.toReview.first { state.selection = [first.id]; state.section = .review; state.query = "" }
-        state.wantsNewCollection = newCollection
+        if let id { state.reveal(id) }
+        if review, let first = store.toReview.first { state.reveal(first.id, in: .review) }
+        state.addsCollection = newCollection
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 680),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = tr("Clipboard library")
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
@@ -31,14 +49,87 @@ final class ClipLibrary: NSObject, NSWindowDelegate {
             w.setFrameAutosaveName("NotchLoftLibrary")
             window = w
         }
-        window?.contentView = NSHostingView(rootView: LibraryView(store: store, state: state))
-        if let window { WindowActivation.bringForward(window) }
+        guard let window else { return }
+        window.title = tr("Clipboard library")
+        // Déjà ouverte : on garde la vue, donc la saisie en cours et la position dans la grille.
+        if window.contentView is NSHostingView<LibraryRoot> == false {
+            window.contentView = NSHostingView(rootView: LibraryRoot(store: store, state: state))
+            if id == nil, !newCollection, !review { state.focusSearch() }
+        }
+        if keys == nil {
+            keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+                MainActor.assumeIsolated { self?.handle(e) == true } ? nil : e
+            }
+        }
+        WindowActivation.bringForward(window)
+        // Ouverte sur un clip : aucun bouton n'a le focus d'office, et les flèches partent de ce clip.
+        if id != nil || review { DispatchQueue.main.async { window.makeFirstResponder(nil) } }
     }
 
     func windowWillClose(_ notification: Notification) {
         // Libère la vue (et ses images) ; la fenêtre sera reconstruite à la prochaine ouverture.
         window?.contentView = nil
+        mask()
+        if let keys { NSEvent.removeMonitor(keys) }
+        keys = nil
         if let window { WindowActivation.closed(window) }
+    }
+
+    // MARK: Clavier
+
+    /// Vrai si la touche a servi. Une frappe destinée à un champ n'est jamais détournée : seuls ⌘F et Échap y agissent, ainsi
+    /// que les commandes d'édition, qui n'existent pas d'office dans une app sans barre de menus.
+    private func handle(_ e: NSEvent) -> Bool {
+        guard let window, let store, e.window === window, window.attachedSheet == nil else { return false }
+        let editor = window.firstResponder as? NSTextView
+        if editor?.hasMarkedText() == true { return false }
+        let mods = e.modifierFlags.intersection([.command, .shift, .option, .control])
+        let key = e.charactersIgnoringModifiers?.lowercased()
+
+        if mods == .command, key == "f" {
+            state.focusSearch()
+            return true
+        }
+        if let editor {
+            if let action = Self.editing(key, mods) { return NSApp.sendAction(action, to: nil, from: nil) }
+            guard mods.isEmpty, state.searching, editor.isFieldEditor else { return false }
+            switch e.keyCode {
+            case 53 where !state.query.isEmpty: state.query = ""
+            case 53: window.makeFirstResponder(nil)
+            case 125:
+                window.makeFirstResponder(nil)
+                state.move(dx: 0, dy: 0)
+            default: return false
+            }
+            return true
+        }
+        if mods == .command, key == "c", state.selection.count == 1, let it = state.selection.first.flatMap(store.item) {
+            store.copy(it)
+            return true
+        }
+        // Un sélecteur de date ou un menu local garde ses flèches.
+        guard mods.isEmpty, !(window.firstResponder is NSControl) else { return false }
+        switch e.keyCode {
+        case 123: state.move(dx: -1, dy: 0)
+        case 124: state.move(dx: 1, dy: 0)
+        case 125: state.move(dx: 0, dy: 1)
+        case 126: state.move(dx: 0, dy: -1)
+        case 53 where !state.selection.isEmpty: state.clearSelection()
+        default: return false
+        }
+        return true
+    }
+
+    private static func editing(_ key: String?, _ mods: NSEvent.ModifierFlags) -> Selector? {
+        switch (key, mods) {
+        case ("c", .command): #selector(NSText.copy(_:))
+        case ("v", .command): #selector(NSText.paste(_:))
+        case ("x", .command): #selector(NSText.cut(_:))
+        case ("a", .command): #selector(NSText.selectAll(_:))
+        case ("z", .command): Selector(("undo:"))
+        case ("z", [.command, .shift]): Selector(("redo:"))
+        default: nil
+        }
     }
 }
 
@@ -50,526 +141,151 @@ enum LibrarySection: Hashable {
 final class LibraryState: ObservableObject {
     @Published var section: LibrarySection = .all
     @Published var query = ""
-    @Published var selection: Set<UUID> = []
-    @Published var newCollection = ""
-    @Published var wantsNewCollection = false
+    @Published private(set) var selection: Set<UUID> = [] { didSet { if selection != oldValue { unmasked = nil } } }
+    /// Contenu sensible affiché à la demande. Gardé ici et non dans la fiche : il se masque dès que la sélection change, même
+    /// si la fiche n'a pas fini de s'effacer.
+    @Published var unmasked: UUID?
+    /// Saisie d'une nouvelle collection dans la barre latérale.
+    @Published var addsCollection = false
+    /// Clip à faire défiler jusqu'à l'écran.
+    @Published private(set) var revealed: UUID?
+    /// Change à chaque demande de focus dans la recherche.
+    @Published private(set) var searchRequest = 0
+    /// Le champ de recherche a le focus.
+    var searching = false
+    /// Cartes affichées, jour par jour, et leur nombre par ligne : ce que parcourent les flèches.
+    private(set) var days: [[UUID]] = []
+    var columns = 1
+    /// Dernière carte choisie : ⇧-clic et flèches partent d'elle.
+    private var anchor: UUID?
+
+    func focusSearch() { searchRequest += 1 }
+
+    /// La recherche reste : on peut chercher le même mot d'une rubrique à l'autre.
+    func open(_ s: LibrarySection) {
+        section = s
+        addsCollection = false
+        clearSelection()
+    }
+
+    /// Montre un clip précis : ni recherche ni rubrique ne doivent le cacher.
+    func reveal(_ id: UUID, in s: LibrarySection = .all) {
+        section = s
+        query = ""
+        pick(id)
+        revealed = id
+    }
+
+    /// Cartes désormais affichées. Un clip que la recherche ou la rubrique exclut quitte la sélection : sa fiche se vide, et
+    /// ni ⌘C ni les flèches ne peuvent plus l'atteindre.
+    func show(_ ids: [[UUID]]) {
+        days = ids
+        let visible = Set(ids.joined())
+        if !selection.isSubset(of: visible) { selection.formIntersection(visible) }
+        if let anchor, !visible.contains(anchor) { self.anchor = nil }
+        if let revealed, !visible.contains(revealed) { self.revealed = nil }
+    }
+
+    func pick(_ id: UUID) {
+        selection = [id]
+        anchor = id
+    }
+
+    func toggle(_ id: UUID) {
+        selection.formSymmetricDifference([id])
+        anchor = id
+    }
+
+    /// Du point de départ à cette carte, dans l'ordre affiché.
+    func extend(to id: UUID) {
+        let all = days.flatMap { $0 }
+        guard let from = anchor.flatMap(all.firstIndex(of:)), let to = all.firstIndex(of: id) else { return pick(id) }
+        selection = Set(all[min(from, to)...max(from, to)])
+    }
+
+    func clearSelection() {
+        selection = []
+        anchor = nil
+    }
+
+    func move(dx: Int, dy: Int) {
+        guard let id = LibraryGrid.neighbor(of: anchor, days: days, columns: columns, dx: dx, dy: dy) else { return }
+        pick(id)
+        revealed = id
+    }
 }
 
+struct LibraryRoot: View {
+    let store: ClipboardStore
+    let state: LibraryState
+
+    var body: some View {
+        ThemeRoot { LibraryView(store: store, state: state).environment(\.inWindow, true) }
+    }
+}
+
+/// Trois colonnes fixes : rubriques, cartes, fiche. La fiche garde sa place même sans sélection, pour que les cartes ne se
+/// déplacent pas sous le pointeur au moment où l'on en choisit une.
 struct LibraryView: View {
     @ObservedObject var store: ClipboardStore
     @ObservedObject var state: LibraryState
     @ObservedObject private var settings = Settings.shared
-    @FocusState private var newFocused: Bool
-    @StateObject private var clearConfirm = HoverBox()
-
-    private var items: [ClipItem] {
-        switch state.section {
-        case .all: store.filtered(query: state.query)
-        case .favorites: store.filtered(favorites: true, query: state.query)
-        case .shortcuts: store.filtered(shortcuts: true, query: state.query)
-        case .reminders: store.filtered(reminders: true, query: state.query)
-        case .review: store.filtered(review: true, query: state.query)
-        case .kind(let k): store.filtered(kind: k, query: state.query)
-        case .app(let a): store.filtered(app: a, query: state.query)
-        case .collection(let c): store.filtered(collection: c, query: state.query)
-        }
-    }
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-                .frame(width: 220)
-                .background(Color(white: 0.06))
-            VStack(spacing: 0) {
-                topBar
-                chips
-                grid
-            }
-            .background(Color.black)
-            if state.selection.count == 1, let id = state.selection.first, let it = store.item(id) {
-                ClipDetail(item: it, store: store)
-                    .frame(width: 330)
-                    .background(Color(white: 0.06))
-                    .id(id)
-            } else if state.selection.count > 1 {
-                multiPanel.frame(width: 330).background(Color(white: 0.06))
+        GeometryReader { g in
+            let narrow = g.size.width < 1000
+            HStack(spacing: 0) {
+                LibrarySidebar(store: store, state: state)
+                    .frame(width: narrow ? 216 : 220)
+                    .background(LibraryPane(edge: .trailing))
+                LibraryResults(store: store, state: state)
+                    .frame(maxWidth: .infinity)
+                inspector
+                    .frame(width: narrow ? 292 : 330)
+                    .frame(maxHeight: .infinity)
+                    .background(LibraryPane(edge: .leading))
             }
         }
+        .background(Palette.notch)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .id(settings.language.rawValue)
-        .onAppear { if state.wantsNewCollection { newFocused = true } }
-        .onChange(of: state.wantsNewCollection) { _, on in if on { newFocused = true } }
     }
 
-    // MARK: Barre latérale
-
-    private var sidebar: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 2) {
-                Spacer().frame(height: 44)
-                row(tr("All clips"), "tray.full", .all, store.items.count)
-                row(tr("Favorites"), "star", .favorites, store.items.filter(\.pinned).count)
-                row(tr("Text shortcuts"), "keyboard", .shortcuts, store.items.filter { $0.trigger != nil }.count)
-                row(tr("Reminders"), "bell", .reminders, store.items.filter { $0.reminder != nil || $0.remindOnReturn }.count)
-                let review = store.toReview.count
-                if review > 0 || state.section == .review { row(tr("To review"), "exclamationmark.shield", .review, review) }
-
-                header(tr("Collections"))
-                ForEach(store.collections) { c in
-                    row(c.name, c.symbol, .collection(c.id), store.items.filter { $0.collections.contains(c.id) }.count)
-                        .contextMenu {
-                            Button(tr("Delete collection")) {
-                                if state.section == .collection(c.id) { state.section = .all }
-                                store.deleteCollection(c)
-                            }
-                        }
-                }
-                HStack(spacing: 8) {
-                    Image(systemName: "plus").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
-                        .frame(width: 18)
-                    TextField(tr("New collection"), text: $state.newCollection)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 12.5))
-                        .focused($newFocused)
-                        .onSubmit {
-                            if let c = store.addCollection(state.newCollection) { state.section = .collection(c.id) }
-                            state.newCollection = ""
-                            state.wantsNewCollection = false
-                        }
-                }
-                .padding(.horizontal, 10).frame(height: 30)
-                // Exemples à un clic pendant la saisie d'une nouvelle collection.
-                if newFocused || state.wantsNewCollection {
-                    let taken = Set(store.collections.map { $0.name.lowercased() })
-                    let ideas = ClipboardStore.suggestions.filter { !taken.contains($0.name.lowercased()) }
-                    if !ideas.isEmpty {
-                        Text(tr("Ideas")).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
-                            .padding(.horizontal, 10).padding(.top, 2)
-                        FlowLayout(spacing: 5) {
-                            ForEach(ideas, id: \.name) { idea in
-                                Button {
-                                    if let c = store.addCollection(idea.name, symbol: idea.symbol) {
-                                        state.section = .collection(c.id)
-                                    }
-                                    state.newCollection = ""
-                                    state.wantsNewCollection = false
-                                } label: {
-                                    Label(idea.name, systemImage: idea.symbol)
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(.white.opacity(0.9))
-                                        .padding(.horizontal, 8).frame(height: 24)
-                                        .background(Capsule().fill(ClipStyle.chipFill))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.horizontal, 10).padding(.bottom, 4)
-                    }
-                }
-
-                header(tr("Types"))
-                ForEach(ClipKind.allCases) { k in
-                    let n = store.items.filter { $0.kind == k }.count
-                    if n > 0 { row(k.title, k.symbol, .kind(k), n) }
-                }
-
-                header(tr("Apps"))
-                ForEach(store.sourceApps, id: \.bundle) { a in
-                    row(a.name, nil, .app(a.bundle), a.count, icon: ClipFormat.appIcon(a.bundle))
-                }
+    private var inspector: some View {
+        ZStack {
+            if state.selection.count > 1 {
+                MultiInspector(store: store, state: state).transition(.opacity)
+            } else if let it = state.selection.first.flatMap(store.item) {
+                ClipInspector(item: it, store: store,
+                              shown: Binding(get: { state.unmasked == it.id }, set: { state.unmasked = $0 ? it.id : nil })).id(it.id).transition(.opacity)
+            } else {
+                EmptyNote(symbol: "rectangle.on.rectangle", title: tr("Pick a clip"),
+                          detail: tr("Its content, source app and time show up here."))
+                    .transition(.opacity)
             }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 16)
         }
-    }
-
-    private func header(_ t: String) -> some View {
-        Text(t).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
-            .padding(.horizontal, 10).padding(.top, 16).padding(.bottom, 4)
-    }
-
-    private func row(_ title: String, _ symbol: String?, _ s: LibrarySection, _ n: Int, icon: NSImage? = nil) -> some View {
-        let on = state.section == s
-        return Button {
-            state.section = s
-            state.selection = []
-        } label: {
-            HStack(spacing: 8) {
-                if let icon { Image(nsImage: icon).resizable().frame(width: 16, height: 16).frame(width: 18) }
-                else if let symbol {
-                    Image(systemName: symbol).font(.system(size: 12, weight: .medium)).frame(width: 18)
-                }
-                Text(title).font(.system(size: 12.5, weight: on ? .semibold : .regular)).lineLimit(1)
-                Spacer()
-                Text("\(n)").font(.system(size: 11).monospacedDigit()).foregroundStyle(on ? .black.opacity(0.5) : .white.opacity(0.35))
-            }
-            .foregroundStyle(on ? Color.black : .white.opacity(0.88))
-            .padding(.horizontal, 10).frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? Color.white : .clear))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: Barre du haut
-
-    private var topBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 7) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.5))
-                TextField(tr("Search clips, text in images, apps…"), text: $state.query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13.5))
-            }
-            .padding(.horizontal, 12).frame(height: 34)
-            .background(Capsule().fill(ClipStyle.chipFill))
-            libButton("square.and.pencil", tr("New note")) { state.selection = [store.addNote().id]; state.section = .all }
-            libButton("text.viewfinder", tr("Capture text from the screen")) { CaptureTools.captureText(store: store) }
-            libButton("eyedropper", tr("Pick a color on screen")) { CaptureTools.pickColor(store: store) }
-            libButton(settings.pauseCapture ? "play.fill" : "pause.fill",
-                      settings.pauseCapture ? tr("Resume capture") : tr("Pause capture")) { settings.pauseCapture.toggle() }
-            ClearAllButton(store: store, confirm: clearConfirm)
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 34)
-        .padding(.bottom, 10)
-    }
-
-    private func libButton(_ symbol: String, _ help: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 34, height: 34).background(Circle().fill(ClipStyle.chipFill))
-        }
-        .buttonStyle(.plain)
-        .help(help)
-    }
-
-    private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                libPill(tr("All"), .all)
-                libPill(tr("Favorites"), .favorites)
-                ForEach(store.collections) { c in libPill(c.name, .collection(c.id)) }
-                ForEach(ClipKind.allCases.filter { k in store.items.contains { $0.kind == k } }) { k in libPill(k.title, .kind(k)) }
-            }
-            .padding(.horizontal, 18)
-        }
-        .frame(height: 40)
-    }
-
-    private func libPill(_ t: String, _ s: LibrarySection) -> some View {
-        let on = state.section == s
-        return Button { state.section = s; state.selection = [] } label: {
-            Text(t).font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(on ? Color.black : .white.opacity(0.92))
-                .padding(.horizontal, 12).frame(height: 28)
-                .background(Capsule().fill(on ? Color.white : ClipStyle.chipFill))
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: Grille
-
-    private var grid: some View {
-        let list = items
-        let days = Dictionary(grouping: list) { Calendar.current.startOfDay(for: $0.date) }
-            .sorted { $0.key > $1.key }
-        return ScrollView {
-            if list.isEmpty {
-                Text(store.items.isEmpty ? tr("Copy anything and it shows up here.") : tr("No clip matches."))
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 80)
-            }
-            LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(days, id: \.key) { day, dayItems in
-                    Text(ClipStyle.dayLabel(day)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
-                        .padding(.top, 6)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 176, maximum: 230), spacing: 12)], spacing: 12) {
-                        ForEach(dayItems) { it in card(it, list: list) }
-                    }
-                }
-            }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
-        }
-    }
-
-    private func card(_ it: ClipItem, list: [ClipItem]) -> some View {
-        ClipCard(item: it, store: store, accent: settings.accentColor, size: CGSize(width: 184, height: 136),
-                 selected: state.selection.contains(it.id),
-                 onPick: { picked in
-                     if (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.shift), let last = state.selection.first,
-                        let a = list.firstIndex(where: { $0.id == last }),
-                        let b = list.firstIndex(where: { $0.id == picked.id }) {
-                         state.selection = Set(list[min(a, b)...max(a, b)].map(\.id))
-                     } else {
-                         state.selection = [picked.id]
-                     }
-                 },
-                 nativeHover: true,
-                 onCommandPick: { picked in
-                     if state.selection.contains(picked.id) { state.selection.remove(picked.id) }
-                     else { state.selection.insert(picked.id) }
-                 })
-            .simultaneousGesture(TapGesture(count: 2).onEnded { store.copy(it) })
-    }
-
-    private var multiPanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Spacer().frame(height: 30)
-            Text(tr("%d clips selected", state.selection.count)).font(.headline)
-            Button {
-                let ordered = items.filter { state.selection.contains($0.id) }.map(\.id)
-                if let c = store.makeCombo(ordered) { state.selection = [c.id] }
-            } label: { Label(tr("Combine into one multi-clip"), systemImage: "square.stack.3d.up") }
-            Menu(tr("Add to collection")) {
-                ForEach(store.collections) { c in
-                    Button(c.name) {
-                        for id in state.selection {
-                            if let it = store.item(id), !it.collections.contains(c.id) { store.toggle(it, in: c) }
-                        }
-                    }
-                }
-            }
-            Button {
-                for id in state.selection { if let it = store.item(id), !it.pinned { store.togglePin(it) } }
-            } label: { Label(tr("Add to favorites"), systemImage: "star") }
-            Button(role: .destructive) {
-                for id in state.selection { if let it = store.item(id) { store.remove(it) } }
-                state.selection = []
-            } label: { Label(tr("Delete"), systemImage: "trash") }
-            Spacer()
-        }
-        .padding(16)
+        .animation(theme.motion.selection, value: state.selection)
     }
 }
 
-// MARK: - Détail d'un clip
-
-private struct ClipDetail: View {
-    let item: ClipItem
-    @ObservedObject var store: ClipboardStore
-    @State private var text = ""
-    @State private var title = ""
-    @State private var trigger = ""
-    @State private var triggerTaken = false
-    @State private var date = Date().addingTimeInterval(3600)
-    /// Choix en attente de confirmation pour un multi-clip à vérifier.
-    private enum Decision { case delete, safe }
-    @State private var decision: Decision?
+/// Fond d'une colonne latérale : graphite en mat, fumé et teinté par la couleur d'accent en verre.
+private struct LibraryPane: View {
+    let edge: HorizontalAlignment
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Image(systemName: item.kind.symbol)
-                    Text(item.kind.title).font(.headline)
-                    Spacer()
-                    Button { store.togglePin(item) } label: {
-                        Image(systemName: item.pinned ? "star.fill" : "star")
-                    }
-                    .buttonStyle(.borderless)
-                    .help(item.pinned ? tr("Remove from favorites") : tr("Add to favorites"))
-                }
-                if !item.isLocked {
-                    TextField(tr("Name (optional)"), text: $title)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit { store.update(item.id) { $0.title = title.isEmpty ? nil : title } }
-                }
-
-                preview
-
-                info
-
-                GroupBox(tr("Text shortcut")) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            TextField(";hello", text: $trigger)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.system(.body, design: .monospaced))
-                                .onSubmit(saveTrigger)
-                            Button(tr("Save"), action: saveTrigger)
-                        }
-                        Text(triggerTaken ? tr("This shortcut is already used by another clip.")
-                             : tr("Type it anywhere: it's replaced by this clip. Needs Accessibility access."))
-                            .font(.caption).foregroundStyle(triggerTaken ? .red : .secondary)
-                    }
-                    .padding(4)
-                }
-
-                GroupBox(tr("Collections")) {
-                    VStack(alignment: .leading) {
-                        if store.collections.isEmpty {
-                            Text(tr("No collection yet: create one in the sidebar."))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        ForEach(store.collections) { c in
-                            Toggle(isOn: Binding(get: { item.collections.contains(c.id) },
-                                                 set: { _ in store.toggle(item, in: c) })) {
-                                Label(c.name, systemImage: c.symbol)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(4)
-                }
-
-                GroupBox(tr("Reminder")) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if let r = item.reminder {
-                            HStack {
-                                Text(ClipReminders.format(r))
-                                Spacer()
-                                Button(tr("Cancel")) { ClipReminders.shared.set(item, at: nil) }
-                            }
-                        }
-                        Menu(tr("Remind me")) {
-                            ForEach(ClipReminders.Preset.allCases) { p in
-                                Button(p.label) { ClipReminders.shared.set(item, at: p.date) }
-                            }
-                        }
-                        HStack {
-                            DatePicker("", selection: $date, in: Date()...).labelsHidden()
-                            Button(tr("Set")) { ClipReminders.shared.set(item, at: date) }
-                        }
-                        if let app = item.appName, item.appBundle != Bundle.main.bundleIdentifier {
-                            Toggle(tr("When I return to %@", app),
-                                   isOn: Binding(get: { item.remindOnReturn },
-                                                 set: { ClipReminders.shared.setOnReturn(item, $0) }))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(4)
-                }
-
-                HStack {
-                    Button(tr("Copy")) { store.copy(item) }.keyboardShortcut("c")
-                    if ![.image, .file, .combo].contains(item.kind) {
-                        Menu(tr("Copy as")) {
-                            ForEach(CopyStyle.allCases.dropFirst()) { st in Button(st.label) { store.copy(item, style: st) } }
-                        }
-                        .fixedSize()
-                    }
-                    Spacer()
-                    Button(role: .destructive) {
-                        if item.isLocked { decision = .delete } else { store.remove(item) }
-                    } label: { Image(systemName: "trash") }
-                }
+        ZStack(alignment: Alignment(horizontal: edge, vertical: .center)) {
+            Palette.window
+            if theme.isGlass, !theme.accessibility.reduceTransparency {
+                LinearGradient(colors: [theme.accent.opacity(0.03), theme.accent.opacity(0.1)], startPoint: .top, endPoint: .bottom)
             }
-            .padding(16)
-            .padding(.top, 26)
-        }
-        .alert(decision == .safe ? tr("Show this multi-clip again?") : tr("Delete this multi-clip?"),
-               isPresented: Binding(get: { decision != nil }, set: { if !$0 { decision = nil } }), presenting: decision) { d in
-            switch d {
-            case .delete: Button(tr("Delete"), role: .destructive) { store.remove(item) }
-            case .safe: Button(tr("Show it")) { store.markSafe(item) }
-            }
-            Button(tr("Cancel"), role: .cancel) {}
-        } message: { d in
-            Text(d == .delete ? tr("Its text will be erased from NotchLoft's history. This can't be undone. Your backups may still contain it.")
-                              : tr("Its content will be visible again and stay saved on this Mac."))
-        }
-        .onAppear {
-            text = item.text
-            title = item.title ?? ""
-            trigger = item.trigger ?? ""
-        }
-    }
-
-    private func saveTrigger() {
-        triggerTaken = !store.setTrigger(item, trigger)
-        if !triggerTaken { TextExpander.shared.refresh() }
-    }
-
-    @ViewBuilder private var preview: some View {
-        switch item.kind {
-        case .image:
-            if let img = store.image(item) {
-                Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
-                    .frame(maxHeight: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            if let ocr = item.ocr, !ocr.isEmpty {
-                Text(tr("Text found in the image")).font(.caption.bold()).foregroundStyle(.secondary)
-                Text(ocr).font(.caption).textSelection(.enabled)
-                Button(tr("Copy this text")) { store.addCaptured(text: ocr, kind: .text) }
-            }
-        case .color:
-            RoundedRectangle(cornerRadius: 10).fill(item.color ?? .gray).frame(height: 90)
-            if let ns = ClipDetect.parseColor(item.text)?.usingColorSpace(.sRGB) {
-                let rgb = "rgb(\(Int(ns.redComponent * 255)), \(Int(ns.greenComponent * 255)), \(Int(ns.blueComponent * 255)))"
-                HStack {
-                    Button(ClipDetect.hex(ns)) { store.addCaptured(text: ClipDetect.hex(ns), kind: .color) }
-                    Button(rgb) { store.addCaptured(text: rgb, kind: .color) }
-                }
-                .font(.system(.caption, design: .monospaced))
-            }
-        case .file:
-            VStack(alignment: .leading) {
-                ForEach(item.fileURLs, id: \.self) { u in
-                    HStack {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: u.path)).resizable().frame(width: 22, height: 22)
-                        Text(u.lastPathComponent).lineLimit(1)
-                        Spacer()
-                        Button { NSWorkspace.shared.activateFileViewerSelecting([u]) } label: { Image(systemName: "magnifyingglass") }
-                            .buttonStyle(.borderless)
-                    }
-                }
-            }
-        case .combo where item.isLocked:
-            VStack(alignment: .leading, spacing: 8) {
-                Label(tr("This multi-clip may contain sensitive text"), systemImage: "exclamationmark.shield.fill")
-                    .font(.callout.bold()).foregroundStyle(.orange)
-                Text(tr("It was created by an earlier version. Its content is hidden, but it stays saved on this Mac until you delete it."))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Button(tr("Delete…")) { decision = .delete }
-                    Button(tr("Not sensitive…")) { decision = .safe }
-                }
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.12)))
-        case .combo:
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(item.parts ?? [], id: \.self) { id in
-                    if let p = store.item(id) {
-                        Label(p.sensitive ? tr("Sensitive content") : p.headline,
-                              systemImage: p.sensitive ? "lock.fill" : p.kind.symbol).lineLimit(1)
-                    }
-                }
-            }
-        default:
-            if item.sensitive {
-                Label(tr("Sensitive content: hidden and never saved to disk."), systemImage: "lock.fill")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            // Éditeur de texte macOS : Outils d'écriture (Apple Intelligence) disponibles au clic droit.
-            TextEditor(text: $text)
-                .font(item.kind == .code ? .system(.body, design: .monospaced) : .body)
-                .frame(minHeight: 160)
-                .scrollContentBackground(.hidden)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
-            if text != item.text {
-                Button(tr("Save changes")) { store.setText(item, text) }
+            if theme.isGlass {
+                Rectangle().fill(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.07)], startPoint: .top, endPoint: .bottom)).frame(width: 1)
+            } else {
+                Rectangle().fill(theme.line).frame(width: 1)
             }
         }
-    }
-
-    private var info: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let a = item.appName {
-                HStack(spacing: 5) {
-                    if let icon = ClipFormat.appIcon(item.appBundle) { Image(nsImage: icon).resizable().frame(width: 14, height: 14) }
-                    Text(a)
-                }
-            }
-            Text(ClipReminders.format(item.date))
-            Text(ClipFormat.detail(item))
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
     }
 }

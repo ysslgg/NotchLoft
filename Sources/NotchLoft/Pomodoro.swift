@@ -3,6 +3,7 @@ import SwiftUI
 
 // Pomodoro : sessions de concentration et pauses enchaînées, temps restant sur l'encoche fermée,
 // annonce à chaque fin de session, séries de jours et graphique des 7 derniers jours.
+// Ici le minuteur ; les vues sont dans PomodoroViews.swift.
 
 enum PomodoroPhase: String, Codable {
     case focus, shortBreak, longBreak
@@ -12,6 +13,15 @@ enum PomodoroPhase: String, Codable {
         case .focus: tr("Focus")
         case .shortBreak: tr("Short break")
         case .longBreak: tr("Long break")
+        }
+    }
+
+    /// « 25 min de concentration », « Pause courte de 5 min ».
+    func summary(minutes: Int) -> String {
+        switch self {
+        case .focus: tr("%d min of focus", minutes)
+        case .shortBreak: tr("Short break of %d min", minutes)
+        case .longBreak: tr("Long break of %d min", minutes)
         }
     }
 
@@ -25,11 +35,32 @@ enum PomodoroPhase: String, Codable {
 
     var color: Color {
         switch self {
-        case .focus: Color(red: 1, green: 0.42, blue: 0.36)
-        case .shortBreak: Color(red: 0.35, green: 0.85, blue: 0.6)
-        case .longBreak: Color(red: 0.4, green: 0.72, blue: 1)
+        case .focus: Palette.lavender
+        case .shortBreak: Palette.mint
+        case .longBreak: Palette.sky
         }
     }
+}
+
+/// Où en est le minuteur, pour choisir le titre et les commandes.
+enum PomodoroStage: Equatable {
+    case ready, running, paused
+    /// Phase terminée : la suivante attend un clic.
+    case ended(PomodoroPhase)
+    /// Phase terminée : la suivante démarre seule à cette heure.
+    case starting(after: PomodoroPhase, at: Date)
+}
+
+struct PomodoroCommand: Identifiable {
+    let id: String
+    let title: String
+    let action: @MainActor () -> Void
+}
+
+/// Ce qui vient de finir et ce qui suit, pour la carte de fin de session.
+struct PomodoroCardInfo: Equatable {
+    let ended: PomodoroPhase
+    let next: PomodoroPhase
 }
 
 @MainActor
@@ -56,15 +87,18 @@ final class PomodoroTimer: ObservableObject {
     private var cycleBeforeAdvance = 0
     private var autoStartWork: DispatchWorkItem?
     private var lastReannounce = Date.distantPast
-    private var lastMinutes = 0
     static let autoStartDelay: TimeInterval = 5
+    static let cardDuration: TimeInterval = 20
 
     private var endDate: Date?
     private var timer: Timer?
-    private let d = UserDefaults.standard
+    private let d: UserDefaults
+    private let announcer: Announcer
 
-    private init() {
-        history = (UserDefaults.standard.dictionary(forKey: "pomodoroHistory") as? [String: Int]) ?? [:]
+    init(defaults: UserDefaults = .standard, announcer: Announcer = .shared) {
+        d = defaults
+        self.announcer = announcer
+        history = (defaults.dictionary(forKey: "pomodoroHistory") as? [String: Int]) ?? [:]
         remaining = TimeInterval(Settings.shared.pomodoroFocus * 60)
         sessionLength = TimeInterval(Settings.shared.pomodoroFocus * 60)
     }
@@ -87,6 +121,37 @@ final class PomodoroTimer: ObservableObject {
     var clock: String {
         let s = Int(remaining.rounded(.up))
         return String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    /// Heure de fin prévue ; rien tant que le décompte est arrêté.
+    var endsAt: Date? { running ? endDate : nil }
+
+    var stage: PomodoroStage {
+        if active { return running ? .running : .paused }
+        guard waiting, let ended = lastEnded else { return .ready }
+        return autoStartAt.map { .starting(after: ended, at: $0) } ?? .ended(ended)
+    }
+
+    /// Commande dominante du moment, puis les autres choix.
+    var primaryCommand: PomodoroCommand {
+        switch stage {
+        case .ready: .init(id: "start", title: tr("Start")) { self.start() }
+        case .running: .init(id: "pause", title: tr("Pause timer")) { self.pause() }
+        case .paused: .init(id: "resume", title: tr("Resume")) { self.start() }
+        case .ended(.focus): .init(id: "break", title: tr("Start break")) { self.start() }
+        case .ended: .init(id: "focus", title: tr("Resume")) { self.start() }
+        case .starting: .init(id: "now", title: tr("Now")) { self.start() }
+        }
+    }
+
+    var otherCommands: [PomodoroCommand] {
+        switch stage {
+        case .ready, .running, .paused: [.init(id: "skip", title: tr("Skip")) { self.skip() }]
+        case .ended(.focus): [.init(id: "skipBreak", title: tr("Skip break")) { self.skipBreak() },
+                              .init(id: "extend", title: tr("+5 min")) { self.extend(minutes: 5) }]
+        case .ended: [.init(id: "extendBreak", title: tr("+2 min of break")) { self.extend(minutes: 2) }]
+        case .starting: [.init(id: "postpone", title: tr("Not now")) { self.postpone() }]
+        }
     }
 
     // MARK: Commandes
@@ -188,22 +253,22 @@ final class PomodoroTimer: ObservableObject {
     func postpone() {
         autoStartWork?.cancel(); autoStartWork = nil
         autoStartAt = nil
-        Announcer.shared.withdraw(kind: .pomodoro)
+        announcer.withdraw(kind: .pomodoro)
     }
 
     /// Survol de la pastille « Prête » : l'annonce revient avec ses boutons.
     func reannounce() {
-        guard waiting, let ended = lastEnded, Announcer.shared.current == nil,
+        guard waiting, let ended = lastEnded, announcer.current == nil,
               Date().timeIntervalSince(lastReannounce) > 1.5 else { return }
         lastReannounce = Date()
-        announce(ended: ended, minutes: lastMinutes)
+        announce(ended: ended, recalled: true)
     }
 
     private func clearWaiting() {
         autoStartWork?.cancel(); autoStartWork = nil
         autoStartAt = nil
         if waiting { waiting = false }
-        Announcer.shared.withdraw(kind: .pomodoro)
+        announcer.withdraw(kind: .pomodoro)
     }
 
     // MARK: Décompte
@@ -211,8 +276,8 @@ final class PomodoroTimer: ObservableObject {
     private func tickTimer() {
         timer?.invalidate()
         // Décompte calé sur l'heure de fin : aucune dérive, même si l'app est occupée.
-        let t = Timer(timeInterval: 0.25, repeats: true) { _ in
-            MainActor.assumeIsolated { PomodoroTimer.shared.tick() }
+        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
         t.tolerance = 0.1
         RunLoop.main.add(t, forMode: .common)
@@ -229,7 +294,8 @@ final class PomodoroTimer: ObservableObject {
         }
     }
 
-    private func finish() {
+    /// La phase en cours est arrivée à son terme.
+    func finish() {
         let ended = phase
         // Une session de démo de quelques secondes s'affiche comme une vraie.
         let minutes = demoRun ? Int(duration(of: ended) / 60) : Int((sessionLength / 60).rounded())
@@ -241,18 +307,23 @@ final class PomodoroTimer: ObservableObject {
         cycleBeforeAdvance = completedInCycle
         advance(counted: true)
         lastEnded = ended
-        lastMinutes = minutes
         active = false
         waiting = true
         if auto {
             // Quelques secondes pour dire « Pas maintenant » avant que la phase suivante ne démarre.
             autoStartAt = Date().addingTimeInterval(Self.autoStartDelay)
-            let w = DispatchWorkItem { MainActor.assumeIsolated { PomodoroTimer.shared.start() } }
+            let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.start() } }
             autoStartWork = w
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.autoStartDelay, execute: w)
         }
-        announce(ended: ended, minutes: minutes)
+        announce(ended: ended)
         if Settings.shared.pomodoroSound { NSSound(named: ended == .focus ? "Glass" : "Hero")?.play() }
+    }
+
+    /// Phase qui suivra celle en cours si elle va à son terme.
+    var nextPhase: PomodoroPhase {
+        guard phase == .focus else { return .focus }
+        return completedInCycle + 1 >= max(1, Settings.shared.pomodoroLongEvery) ? .longBreak : .shortBreak
     }
 
     private func advance(counted: Bool) {
@@ -272,16 +343,15 @@ final class PomodoroTimer: ObservableObject {
     }
 
     /// La carte de fin de session reste affichée le temps de choisir, puis se range dans la pastille « Prête ».
-    private func announce(ended: PomodoroPhase, minutes: Int) {
-        let auto = autoStartAt != nil
-        Announcer.shared.post(Announcement(
-            kind: .pomodoro, icon: .symbol(phase.symbol, phase.color),
-            title: "", subtitle: nil,
-            duration: auto ? Self.autoStartDelay + 0.4 : 20,
-            urgent: true,
-            lingerAfterHover: 3,
-            pomodoro: PomodoroCardInfo(ended: ended, next: phase,
-                                       minutes: minutes)))
+    private func announce(ended: PomodoroPhase, recalled: Bool = false) {
+        let next = phase
+        announcer.post(Announcement(
+            kind: .pomodoro, icon: .symbol(next.symbol), title: ended == .focus ? tr("Session finished") : tr("Break over"),
+            subtitle: next.summary(minutes: Int(duration(of: next) / 60)),
+            duration: autoStartAt.map { max(1, $0.timeIntervalSinceNow) + 0.4 } ?? Self.cardDuration,
+            urgent: true, answersUser: recalled,
+            isValid: { [weak self] in self.map { $0.waiting && $0.phase == next } ?? false },
+            lingerAfterHover: 3, pomodoro: PomodoroCardInfo(ended: ended, next: next)))
     }
 
     // MARK: Statistiques
@@ -319,456 +389,25 @@ final class PomodoroTimer: ObservableObject {
         return n
     }
 
+    struct Day: Identifiable, Equatable {
+        let id: String
+        /// Initiale, et nom entier pour VoiceOver.
+        let label, name: String
+        let minutes: Int
+        let today: Bool
+    }
+
     /// Les 7 derniers jours, du plus ancien à aujourd'hui.
-    var lastWeek: [(label: String, minutes: Int, today: Bool)] {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: Settings.shared.language.rawValue)
-        f.setLocalizedDateFormatFromTemplate("EEEEE")
+    var lastWeek: [Day] {
+        let short = DateFormatter(), long = DateFormatter()
+        for (f, format) in [(short, "EEEEE"), (long, "EEEE")] {
+            f.locale = Locale(identifier: Settings.shared.language.rawValue)
+            f.setLocalizedDateFormatFromTemplate(format)
+        }
         return (0..<7).reversed().map { back in
-            let day = Date().addingTimeInterval(-Double(back) * 86400)
-            return (f.string(from: day).capitalized, history[Self.dayKey(day)] ?? 0, back == 0)
+            let day = Date().addingTimeInterval(-Double(back) * 86400), key = Self.dayKey(day)
+            return Day(id: key, label: short.string(from: day).capitalized, name: long.string(from: day),
+                       minutes: history[key] ?? 0, today: back == 0)
         }
-    }
-}
-
-// MARK: - Page de l'encoche
-
-struct PomodoroPage: View {
-    @ObservedObject var ui: NotchUIState
-    @Environment(\.notchOpen) private var open
-    /// Contenu présent seulement encoche ouverte (et le temps de son fondu de fermeture). Encoche fermée, la page
-    /// restait là, invisible, et son anneau lumineux se redessinait à chaque seconde d'une session : ~20 % de CPU.
-    @State private var live = false
-
-    var body: some View {
-        ZStack {
-            if live { PomodoroPageContent(ui: ui) }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .task(id: open) {
-            if open {
-                live = true
-            } else {
-                try? await Task.sleep(for: .milliseconds(450))
-                if !Task.isCancelled { live = false }
-            }
-        }
-    }
-}
-
-private struct PomodoroPageContent: View {
-    @ObservedObject var timer = PomodoroTimer.shared
-    @ObservedObject var ui: NotchUIState
-    @ObservedObject private var settings = Settings.shared
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ToolChrome(ui: ui, page: .pomodoro,
-                       subtitle: timer.streak > 0 ? tr("%d-day streak 🔥", timer.streak) : tr("Stay focused, take breaks")) {
-                RoundButton(symbol: "forward.end.fill", help: tr("Skip to next")) { timer.skip() }
-                RoundButton(symbol: "arrow.counterclockwise", help: tr("Reset")) { timer.reset() }
-            }
-            HStack(alignment: .center, spacing: 18) {
-                ring
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        Image(systemName: timer.phase.symbol).foregroundStyle(timer.phase.color)
-                        Text(timer.phase.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                            .contentTransition(.opacity)
-                    }
-                    .animation(.easeInOut(duration: 0.3), value: timer.phase)
-                    sessionDots
-                    HStack(spacing: 8) {
-                        Button { timer.toggle() } label: {
-                            Label(timer.running ? tr("Pause") : (timer.active ? tr("Resume") : tr("Start")),
-                                  systemImage: timer.running ? "pause.fill" : "play.fill")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(.black)
-                                .padding(.horizontal, 14).frame(height: 30)
-                                .background(Capsule().fill(Color.white))
-                                .contentTransition(.symbolEffect(.replace))
-                        }
-                        .buttonStyle(PressStyle())
-                        Text(tr("%d min focus · %d min break", settings.pomodoroFocus, settings.pomodoroShortBreak))
-                            .font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
-                            .lineLimit(1).minimumScaleFactor(0.85)
-                    }
-                }
-                Spacer(minLength: 0)
-                weekChart
-            }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 12)
-            .frame(maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
-            .padding(.horizontal, ToolStyle.inset)
-            .padding(.top, 10)
-            .padding(.bottom, 16)
-            .notchAppear(2)
-        }
-    }
-
-    private var ring: some View {
-        ZStack {
-            Circle().stroke(.white.opacity(0.1), lineWidth: 7)
-            Circle()
-                .trim(from: 0, to: timer.fraction)
-                .stroke(timer.phase.color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .shadow(color: timer.phase.color.opacity(timer.running ? 0.6 : 0), radius: 6)
-                .animation(.linear(duration: 0.25), value: timer.fraction)
-            VStack(spacing: 0) {
-                Text(timer.clock)
-                    .font(.system(size: 27, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.snappy, value: timer.clock)
-                Text(timer.running ? tr("running") : (timer.active ? tr("paused") : tr("ready")))
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.45))
-            }
-        }
-        .frame(width: 112, height: 112)
-    }
-
-    private var sessionDots: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<max(1, settings.pomodoroLongEvery), id: \.self) { i in
-                Capsule()
-                    .fill(i < timer.completedInCycle ? PomodoroPhase.focus.color : Color.white.opacity(0.14))
-                    .frame(width: i == timer.completedInCycle && timer.phase == .focus && timer.active ? 22 : 10, height: 7)
-                    .animation(.spring(response: 0.4, dampingFraction: 0.7), value: timer.completedInCycle)
-            }
-        }
-    }
-
-    private var weekChart: some View {
-        let days = timer.lastWeek
-        let maxMin = max(25, days.map(\.minutes).max() ?? 0)
-        return VStack(alignment: .trailing, spacing: 6) {
-            Text(tr("%d min today", timer.todayMinutes))
-                .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                .contentTransition(.numericText())
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                    VStack(spacing: 3) {
-                        Capsule()
-                            .fill(day.today ? PomodoroPhase.focus.color : Color.white.opacity(day.minutes > 0 ? 0.45 : 0.12))
-                            .frame(width: 12, height: max(5, 62 * CGFloat(day.minutes) / CGFloat(maxMin)))
-                        Text(day.label).font(.system(size: 9, weight: .medium)).foregroundStyle(.white.opacity(0.45))
-                    }
-                }
-            }
-            .frame(height: 78, alignment: .bottom)
-        }
-    }
-}
-
-/// Encoche fermée pendant un Pomodoro : pastille de phase à gauche, temps restant à droite.
-struct PomodoroCompact: View {
-    static let wing: CGFloat = 52
-    /// Ailes un peu plus larges pour la pastille « Prête ».
-    static func wing(waiting: Bool) -> CGFloat { waiting ? 66 : wing }
-
-    /// Ailes de chaque côté de l'encoche. Quand un côté manque de place (icônes de la barre des menus), tout le
-    /// minuteur passe dans une seule aile, du côté libre ; s'il n'y a de place nulle part, l'encoche fermée reste
-    /// nue, comme au repos (le minuteur reste dans la page Pomodoro).
-    struct Wings: Equatable {
-        var left: CGFloat
-        var right: CGFloat
-        var single: Bool { left == 0 || right == 0 }
-    }
-
-    /// Aile seule : l'anneau et le temps côte à côte, ou « Prête ▶ ».
-    static func singleWing(waiting: Bool) -> CGFloat { waiting ? 96 : 92 }
-
-    /// nil : pas de place, rien ne s'affiche.
-    @MainActor static func wings(waiting: Bool) -> Wings? {
-        let mb = MenuBarRoom.shared
-        // Un peu d'air entre l'encoche et les icônes, sinon elles semblent collées.
-        let gap: CGFloat = 10
-        let l = mb.left - gap, r = mb.right - gap
-        let w = wing(waiting: waiting)
-        if l >= w && r >= w { return Wings(left: w, right: w) }
-        let one = singleWing(waiting: waiting)
-        if l >= one || r >= one { return l >= r ? Wings(left: one, right: 0) : Wings(left: 0, right: one) }
-        return nil
-    }
-
-    static func size(_ wings: Wings, notchWidth: CGFloat, notchHeight: CGFloat) -> CGSize {
-        CGSize(width: notchWidth + wings.left + wings.right, height: notchHeight)
-    }
-
-    /// Décalage horizontal de la forme quand ses ailes ne sont pas égales.
-    static func shift(_ wings: Wings?) -> CGFloat {
-        guard let wings else { return 0 }
-        return (wings.right - wings.left) / 2
-    }
-
-    @ObservedObject var timer = PomodoroTimer.shared
-    let notchWidth: CGFloat
-    let height: CGFloat
-    var wings = Wings(left: PomodoroCompact.wing, right: PomodoroCompact.wing)
-
-    var body: some View {
-        if wings.single { side(wings) } else if timer.waiting && !timer.active { ready } else { counting }
-    }
-
-    /// Tout dans une seule aile, du côté où la barre des menus laisse de la place.
-    private func side(_ wings: Wings) -> some View {
-        let w = max(wings.left, wings.right)
-        return HStack(spacing: 0) {
-            if wings.left > 0 { compactRow.frame(width: w) }
-            Spacer(minLength: notchWidth)
-            if wings.right > 0 { compactRow.frame(width: w) }
-        }
-        .frame(width: notchWidth + w, height: height)
-    }
-
-    /// Anneau et temps restant côte à côte (ou « Prête ▶ »), pour l'aile seule.
-    private var compactRow: some View {
-        let ready = timer.waiting && !timer.active
-        let color = timer.phase.color
-        return HStack(spacing: 7) {
-            if ready {
-                Image(systemName: timer.phase.symbol)
-                    .font(.system(size: 9, weight: .bold)).foregroundStyle(color)
-                    .symbolEffect(.pulse, options: .repeating)
-                HStack(spacing: 4) {
-                    Text(tr("Ready")).font(.system(size: 11.5, weight: .semibold))
-                    Image(systemName: "play.fill").font(.system(size: 8, weight: .heavy))
-                }
-                .foregroundStyle(color)
-            } else {
-                ZStack {
-                    Circle().stroke(.white.opacity(0.15), lineWidth: 2)
-                    Circle().trim(from: 0, to: timer.fraction)
-                        .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Image(systemName: timer.running ? timer.phase.symbol : "pause.fill")
-                        .font(.system(size: 6.5, weight: .bold)).foregroundStyle(color)
-                }
-                .frame(width: 15, height: 15)
-                Text(timer.clock)
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(timer.running ? .white : .white.opacity(0.5))
-            }
-        }
-    }
-
-    private var counting: some View {
-        HStack(spacing: 0) {
-            ZStack {
-                Circle().stroke(.white.opacity(0.15), lineWidth: 2.5)
-                Circle().trim(from: 0, to: timer.fraction)
-                    .stroke(timer.phase.color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Image(systemName: timer.running ? timer.phase.symbol : "pause.fill")
-                    .font(.system(size: 8, weight: .bold)).foregroundStyle(timer.phase.color)
-            }
-            .frame(width: 18, height: 18)
-            .frame(width: Self.wing)
-            Spacer(minLength: notchWidth)
-            // Sans animation des chiffres : encoche fermée, elle tournait à chaque seconde de la session, dessinée
-            // par le processeur.
-            Text(timer.clock)
-                .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                .foregroundStyle(timer.running ? .white : .white.opacity(0.5))
-                .frame(width: Self.wing)
-        }
-        .frame(width: notchWidth + 2 * Self.wing, height: height)
-    }
-
-    /// La session suivante attend : icône de la phase qui pulse à gauche, « Prête ▶ » à droite.
-    private var ready: some View {
-        let wing = Self.wing(waiting: true)
-        let color = timer.phase.color
-        return HStack(spacing: 0) {
-            Image(systemName: timer.phase.symbol)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(color)
-                .frame(width: 22, height: 22)
-                .background(Circle().fill(color.opacity(0.2)))
-                .symbolEffect(.pulse, options: .repeating)
-                .frame(width: wing)
-            Spacer(minLength: notchWidth)
-            HStack(spacing: 4) {
-                Text(tr("Ready")).font(.system(size: 11.5, weight: .semibold))
-                Image(systemName: "play.fill").font(.system(size: 8, weight: .heavy))
-            }
-            .foregroundStyle(color)
-            .frame(width: wing)
-        }
-        .frame(width: notchWidth + 2 * wing, height: height)
-    }
-}
-
-// MARK: - Carte de fin de session
-
-struct PomodoroCardInfo: Equatable {
-    let ended: PomodoroPhase
-    let next: PomodoroPhase
-    /// Durée de la session qui vient de finir.
-    let minutes: Int
-}
-
-/// Annonce de fin de session : ce qui vient de finir, la suite, et les boutons pour la lancer (ou la repousser).
-/// Avec le démarrage automatique, un compte à rebours dans l'anneau laisse le temps de dire « Pas maintenant ».
-struct PomodoroAnnouncementView: View {
-    static let wing: CGFloat = 134
-    static let extraHeight: CGFloat = 112
-    let card: PomodoroCardInfo
-    let notchWidth: CGFloat
-    let notchHeight: CGFloat
-    @ObservedObject private var timer = PomodoroTimer.shared
-    @State private var shown = false
-
-    private var next: PomodoroPhase { card.next }
-    private var nextMinutes: Int { Int(timer.duration(of: next) / 60) }
-    private var every: Int { max(1, Settings.shared.pomodoroLongEvery) }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: notchHeight)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: timer.autoStartAt == nil)) { ctx in
-                content(left: timer.autoStartAt.map { max(0, $0.timeIntervalSince(ctx.date)) })
-            }
-        }
-        .frame(width: notchWidth + 2 * Self.wing, height: notchHeight + Self.extraHeight, alignment: .top)
-        .onAppear {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.78).delay(0.15)) { shown = true }
-        }
-    }
-
-    private func content(left: TimeInterval?) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 13) {
-                ring(left: left)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title(left: left))
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .contentTransition(.numericText(countsDown: true))
-                        .animation(.snappy, value: left.map { Int($0.rounded(.up)) })
-                    Text(subtitle(auto: left != nil))
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.6))
-                    if card.ended == .focus && left == nil { cycleDots.padding(.top, 4) }
-                }
-                .lineLimit(1)
-                .offset(x: shown ? 0 : -10)
-                .opacity(shown ? 1 : 0)
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                buttons(auto: left != nil)
-            }
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 6)
-        }
-        .padding(.leading, 26)
-        .padding(.trailing, 22)
-        .padding(.top, 8)
-    }
-
-    private func ring(left: TimeInterval?) -> some View {
-        ZStack {
-            Circle().stroke(.white.opacity(0.12), lineWidth: 4)
-            Circle().trim(from: 0, to: left.map { $0 / PomodoroTimer.autoStartDelay } ?? 1)
-                .stroke(next.color, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            if let left {
-                Text("\(Int(left.rounded(.up)))")
-                    .font(.system(size: 17, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.snappy, value: Int(left.rounded(.up)))
-            } else {
-                Image(systemName: next.symbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(next.color)
-            }
-        }
-        .frame(width: 46, height: 46)
-        .scaleEffect(shown ? 1 : 0.5)
-        .opacity(shown ? 1 : 0)
-    }
-
-    private func title(left: TimeInterval?) -> String {
-        if let left {
-            let n = Int(left.rounded(.up))
-            return card.ended == .focus ? tr("Break starts in %d s", n) : tr("Focus resumes in %d s", n)
-        }
-        return card.ended == .focus ? tr("Well done, %d min of focus", card.minutes) : tr("Break over, back to it?")
-    }
-
-    private func subtitle(auto: Bool) -> String {
-        if auto { return next.title + " · " + tr("%d min", nextMinutes) }
-        if card.ended == .focus {
-            return next == .longBreak ? tr("Time for a long break of %d min", nextMinutes)
-                                      : tr("Time for a short break of %d min", nextMinutes)
-        }
-        return tr("Session %d of %d · %d min", min(timer.completedInCycle + 1, every), every, nextMinutes)
-    }
-
-    /// Sessions faites dans le cycle, avant la pause longue.
-    private var cycleDots: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<every, id: \.self) { i in
-                Circle()
-                    .fill(i < timer.completedInCycle ? PomodoroPhase.focus.color : Color.white.opacity(0.2))
-                    .frame(width: 7, height: 7)
-            }
-            Text(next == .longBreak ? tr("Cycle complete")
-                                    : tr("%d of %d before the long break", timer.completedInCycle, every))
-                .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.5))
-                .padding(.leading, 4)
-        }
-    }
-
-    @ViewBuilder private func buttons(auto: Bool) -> some View {
-        if auto {
-            CardButton(title: tr("Not now")) { timer.postpone() }
-            CardButton(title: tr("Now"), color: next.color) { timer.start() }
-        } else if card.ended == .focus {
-            CardButton(title: tr("Skip break")) { timer.skipBreak() }
-            CardButton(title: tr("5 more min")) { timer.extend(minutes: 5) }
-            CardButton(title: tr("Start break · %d min", nextMinutes), symbol: "play.fill", color: next.color) {
-                timer.start()
-            }
-        } else {
-            CardButton(title: tr("+2 min of break")) { timer.extend(minutes: 2) }
-            CardButton(title: tr("Resume · %d min", nextMinutes), symbol: "play.fill", color: next.color) {
-                timer.start()
-            }
-        }
-    }
-}
-
-/// Bouton de la carte : discret, ou plein dans la couleur de la phase pour l'action principale.
-private struct CardButton: View {
-    let title: String
-    var symbol: String?
-    var color: Color?
-    let action: () -> Void
-    @State private var hover = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 9, weight: .heavy)) }
-                Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-            }
-            .foregroundStyle(color == nil ? Color.white : Color.black.opacity(0.85))
-            .padding(.horizontal, 12).frame(height: 28)
-            .background(Capsule().fill(color.map { AnyShapeStyle($0) }
-                                       ?? AnyShapeStyle(Color.white.opacity(hover ? 0.18 : 0.11))))
-            .brightness(color != nil && hover ? 0.06 : 0)
-            .fixedSize()
-        }
-        .buttonStyle(PressStyle())
-        .onHover { hover = $0 }
     }
 }

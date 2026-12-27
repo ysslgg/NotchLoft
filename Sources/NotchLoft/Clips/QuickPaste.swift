@@ -25,7 +25,7 @@ final class QuickPaste {
     var frame: NSRect? { isShown ? panel?.frame : nil }
 
     /// Hauteur du bloc principal (sans l'aperçu).
-    static func mainHeight(_ g: NotchGeometry) -> CGFloat { NotchPage.clipboard.size.height + 18 }
+    static func mainHeight(_ g: NotchGeometry) -> CGFloat { NotchPage.clipboard.size.height + max(0, g.notchHeight - 32) }
 
     private var size: CGSize {
         let g = notch?.ui.geometry ?? NotchGeometry(notchWidth: 185, notchHeight: 32, hasHardwareNotch: false)
@@ -56,8 +56,7 @@ final class QuickPaste {
         let p = panel ?? makePanel()
         panel = p
         let sz = size
-        p.contentView = NSHostingView(rootView: QuickPasteView(store: store, geometry: geometry, size: sz,
-                                                               accent: Settings.shared.accentColor))
+        p.contentView = NSHostingView(rootView: ThemeRoot { QuickPasteView(store: store, geometry: geometry, size: sz) })
         p.setFrame(NSRect(x: screen.frame.midX - sz.width / 2, y: screen.frame.maxY - sz.height,
                           width: sz.width, height: sz.height), display: true)
         p.alphaValue = 0
@@ -170,29 +169,31 @@ private struct QuickPasteView: View {
     @ObservedObject var store: ClipboardStore
     let geometry: NotchGeometry
     let size: CGSize
-    let accent: Color
+    @Environment(\.theme) private var theme
     @ObservedObject private var browse = ClipBrowse.shared
     @ObservedObject private var settings = Settings.shared
     /// Le panneau sort de l'encoche comme elle s'ouvrirait, puis son contenu apparaît en cascade.
     @State private var appeared = false
 
+    private let shape = NotchShape(topRadius: NotchShape.openFlare, bottomRadius: 24)
+
     var body: some View {
         ZStack(alignment: .top) {
             Color.clear
             ClipPanelContent(store: store, geometry: geometry, width: size.width - 2 * NotchShape.openFlare,
-                             accent: accent, quick: true)
+                             accent: theme.accent, quick: true)
                 .environment(\.notchOpen, appeared)
                 .frame(width: size.width - 2 * NotchShape.openFlare, height: QuickPaste.mainHeight(geometry))
                 .frame(width: size.width)
-                .background(Color.black)
-                .clipShape(NotchShape(topRadius: 14, bottomRadius: 24))
+                .background(NotchBackdrop())
+                .clipShape(shape)
+                .overlay(NotchRim(shape: shape))
                 .scaleEffect(x: appeared ? 1 : 0.55, y: appeared ? 1 : 0.25, anchor: .top)
                 .opacity(appeared ? 1 : 0)
             if let pid = browse.previewID, let it = store.item(pid) {
-                ClipPreviewBox(item: it, store: store, accent: accent) { browse.previewID = nil }
+                ClipPreviewBox(item: it, store: store, accent: theme.accent) { browse.previewID = nil }
                     .frame(width: size.width - 2 * NotchShape.openFlare, height: ClipStyle.previewHeight)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .modifier(PreviewBlock())
                     .offset(y: QuickPaste.mainHeight(geometry) + ClipStyle.previewGap)
                     .transition(.opacity)
             }
@@ -208,7 +209,7 @@ private struct QuickPasteView: View {
         .onChange(of: browse.favorites) { _, _ in browse.selected = browse.list(store).first?.id }
         .onChange(of: browse.collection) { _, _ in browse.selected = browse.list(store).first?.id }
         .preferredColorScheme(.dark)
-        .onAppear { withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) { appeared = true } }
+        .onAppear { withAnimation(theme.motion.unlessReduced(.spring(response: 0.38, dampingFraction: 0.78))) { appeared = true } }
         .id(settings.language.rawValue)
     }
 }

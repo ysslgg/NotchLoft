@@ -315,7 +315,7 @@ enum ArchiveConv {
                 // Fichier unique compressé : on le décompresse sous son nom sans l'extension.
                 guard let exe = Shell.tool(tool) else { throw ConvError.toolMissing(tool) }
                 let dest = folder.appendingPathComponent(input.deletingPathExtension().lastPathComponent)
-                try await Shell.check("/bin/sh", ["-c", "\"$0\" -dc \"$1\" > \"$2\"", exe, input.path, dest.path])
+                try await Shell.check("/bin/sh", ["-c", "exec \"$0\" -dc \"$1\" > \"$2\"", exe, input.path, dest.path])
             } else {
                 try await Shell.check("/usr/bin/tar", ["-xf", input.path, "-C", folder.path])
             }

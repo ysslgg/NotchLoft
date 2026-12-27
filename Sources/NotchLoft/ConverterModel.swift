@@ -16,6 +16,15 @@ final class ConverterModel: ObservableObject {
     @Published private(set) var errorText = ""
 
     private var task: Task<Void, Never>?
+    /// Change à chaque nouvelle demande : une tâche annulée qui se termine après coup ne touche plus à l'état.
+    private var current = 0
+
+    private func begin() -> Int {
+        task?.cancel()
+        task = nil
+        current += 1
+        return current
+    }
 
     init() {
         // Aide aux tests : NOTCHLOFT_CONVERT_TEST=/chemin/a:/chemin/b charge ces fichiers au lancement.
@@ -38,13 +47,13 @@ final class ConverterModel: ObservableObject {
     func load(_ urls: [URL]) {
         let existing = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
         guard !existing.isEmpty else { return }
-        task?.cancel()
+        let mine = begin()
         files = existing
         targets = []
         phase = .loading
         Task {
             let found = await Task.detached(priority: .userInitiated) { ConvEngine.targets(for: existing) }.value
-            guard self.files == existing else { return }
+            guard self.current == mine else { return }
             self.targets = found
             self.phase = .ready
         }
@@ -53,22 +62,22 @@ final class ConverterModel: ObservableObject {
     func start(_ target: ConvTarget) {
         guard phase == .ready || phase == .failed else { return }
         let urls = files
+        let mine = begin()
         runningLabel = target.label
         progress = 0
         phase = .running
         task = Task {
             do {
                 let made = try await ConvEngine.convert(urls, with: target, progress: { [weak self] p in
-                    Task { @MainActor in self?.progress = p }
+                    Task { @MainActor in if let self, self.current == mine { self.progress = p } }
                 })
-                try Task.checkCancellation()
+                guard self.current == mine else { return }
                 self.outputs = made
                 self.phase = .done
-            } catch is CancellationError {
-                self.phase = .ready
-            } catch ConvError.cancelled {
-                self.phase = .ready
             } catch {
+                guard self.current == mine else { return }
+                if error is CancellationError { self.phase = .ready; return }
+                if case ConvError.cancelled = error { self.phase = .ready; return }
                 self.errorText = Self.describe(error)
                 self.phase = .failed
             }
@@ -76,8 +85,7 @@ final class ConverterModel: ObservableObject {
     }
 
     func cancel() {
-        task?.cancel()
-        task = nil
+        _ = begin()
         if phase == .running { phase = .ready }
     }
 
@@ -88,7 +96,7 @@ final class ConverterModel: ObservableObject {
     }
 
     func reset() {
-        task?.cancel()
+        _ = begin()
         files = []; targets = []; outputs = []
         phase = .idle
     }

@@ -10,6 +10,14 @@ final class HoverLabelHub: ObservableObject {
     @Published private(set) var anchor: CGRect = .zero
     private var owner: UUID?
     private var pending: DispatchWorkItem?
+    private var menuObserver: Any?
+
+    private init() {
+        // Un menu qui s'ouvre remplace l'étiquette de son bouton.
+        menuObserver = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { HoverLabelHub.shared.hideAll() }
+        }
+    }
 
     func show(_ text: String, at frame: CGRect, owner id: UUID) {
         pending?.cancel()
@@ -38,24 +46,18 @@ final class HoverLabelHub: ObservableObject {
 
 private struct HoverLabelTracker: View {
     let text: String
-    @ObservedObject private var mouse = MouseHub.shared
     @State private var id = UUID()
-    @State private var inside = false
+    @Environment(\.inWindow) private var inWindow
 
     var body: some View {
-        GeometryReader { g in
-            Color.clear
-                .onChange(of: mouse.location) { _, p in
-                    let frame = g.frame(in: .global)
-                    let now = frame.contains(p)
-                    guard now != inside else { return }
-                    inside = now
-                    if now { HoverLabelHub.shared.show(text, at: frame, owner: id) }
-                    else { HoverLabelHub.shared.hide(owner: id) }
-                }
-                .onDisappear { HoverLabelHub.shared.hide(owner: id) }
+        // Dans une vraie fenêtre, la bulle d'aide de macOS suffit.
+        if !inWindow { tracker }
+    }
+
+    private var tracker: some View {
+        HoverTracker { on, frame in
+            if on { HoverLabelHub.shared.show(text, at: frame, owner: id) } else { HoverLabelHub.shared.hide(owner: id) }
         }
-        .allowsHitTesting(false)
     }
 }
 
@@ -70,6 +72,7 @@ extension View {
 struct HoverLabelOverlay: View {
     @ObservedObject private var hub = HoverLabelHub.shared
     let windowWidth: CGFloat
+    @Environment(\.theme) private var theme
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -78,21 +81,20 @@ struct HoverLabelOverlay: View {
                 let w = min(260, CGFloat(text.count) * 6.4 + 22)
                 let x = min(max(hub.anchor.midX, w / 2 + 6), windowWidth - w / 2 - 6)
                 Text(text)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 11))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, 9)
                     .frame(height: 22)
-                    .background(Capsule().fill(Color(white: 0.16)))
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+                    .background(Capsule().fill(Palette.hover))
                     .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
                     .position(x: x, y: hub.anchor.maxY + 17)
                     .transition(.opacity)
                     .id(text)
             }
         }
-        .animation(.easeOut(duration: 0.12), value: hub.text)
+        .animation(theme.motion.filter, value: hub.text)
         .allowsHitTesting(false)
     }
 }

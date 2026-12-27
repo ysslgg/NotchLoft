@@ -31,12 +31,8 @@ enum NotchPage: String, CaseIterable, Identifiable {
     /// Taille de l'encoche ouverte sur cette page.
     var size: CGSize {
         switch self {
-        case .clipboard:
-            let card = Settings.shared.clipCardSize.card
-            return CGSize(width: 640, height: 36 + 6 + 34 + 22 + card.height + 8 + 14)
-        case .shelf, .files:
-            // Même rangée de cartes que le presse-papiers.
-            return CGSize(width: 640, height: ToolStyle.chromeHeight + 22 + Settings.shared.clipCardSize.card.height + 8 + 14)
+        case .clipboard, .shelf, .files:
+            return CGSize(width: 640, height: ToolStyle.cardPageHeight(Settings.shared.clipCardSize.card.height))
         case .convert:
             // Vide : aussi compact que l'étendoir et le dépôt ; un fichier chargé agrandit la page.
             let idle = MainActor.assumeIsolated { ToolsHub.shared.converter.phase == .idle }

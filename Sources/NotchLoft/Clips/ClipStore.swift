@@ -58,9 +58,9 @@ final class ClipboardStore: ObservableObject {
     private static let imageTypes: [NSPasteboard.PasteboardType] = [.png, .tiff,
         NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic")]
 
-    init() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("NotchLoft", isDirectory: true)
+    /// `base` : dossier de l'app, sauf dans les tests, qui ne doivent jamais lire le vrai historique.
+    init(base: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("NotchLoft", isDirectory: true)) {
         dir = base.appendingPathComponent("Clips", isDirectory: true)
         blobs = dir.appendingPathComponent("blobs", isDirectory: true)
         try? FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
@@ -113,7 +113,7 @@ final class ClipboardStore: ObservableObject {
     var toReview: [ClipItem] { items.filter(\.isLocked) }
 
     /// Faux positif : le multi-clip redevient visible et n'est plus examiné.
-    func markSafe(_ item: ClipItem) { update(item.id) { $0.toReview = false } }
+    func markSafe(_ item: ClipItem) { apply(item.id) { $0.toReview = false } }
 
     private func save() {
         saveWork?.cancel()
@@ -325,7 +325,7 @@ final class ClipboardStore: ObservableObject {
     func filtered(kind: ClipKind? = nil, app: String? = nil, collection: UUID? = nil,
                   favorites: Bool = false, shortcuts: Bool = false, reminders: Bool = false, review: Bool = false,
                   query: String = "") -> [ClipItem] {
-        let words = query.lowercased().split(separator: " ").map(String.init)
+        let words = ClipQuery.words(query)
         return items.filter { it in
             if let kind, it.kind != kind { return false }
             if let app, it.appBundle != app { return false }
@@ -334,22 +334,19 @@ final class ClipboardStore: ObservableObject {
             if shortcuts && it.trigger == nil { return false }
             if review && !it.isLocked { return false }
             if reminders && it.reminder == nil && !it.remindOnReturn { return false }
-            if !words.isEmpty {
-                let hay = it.searchable.lowercased()
-                return words.allSatisfy { hay.contains($0) }
-            }
-            return true
+            return it.matches(words)
         }
     }
 
-    /// Apps d'où viennent les copies, les plus fréquentes d'abord.
+    /// Apps d'où viennent les copies, les plus fréquentes d'abord, puis par nom : leur ordre ne change pas d'une fois à l'autre.
     var sourceApps: [(bundle: String, name: String, count: Int)] {
         var counts: [String: (String, Int)] = [:]
         for it in items {
             guard let b = it.appBundle else { continue }
             counts[b, default: (it.appName ?? b, 0)].1 += 1
         }
-        return counts.map { ($0.key, $0.value.0, $0.value.1) }.sorted { $0.count > $1.count }
+        return counts.map { ($0.key, $0.value.0, $0.value.1) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.name.localizedCompare($1.name) == .orderedAscending }
     }
 
     // MARK: Copier / coller
@@ -435,7 +432,15 @@ final class ClipboardStore: ObservableObject {
 
     // MARK: Modifications
 
+    /// Modification demandée par l'utilisateur. Sans effet sur un multi-clip à vérifier : il ne peut qu'être supprimé ou
+    /// déclaré non sensible.
     func update(_ id: UUID, _ change: (inout ClipItem) -> Void) {
+        guard item(id)?.isLocked == false else { return }
+        apply(id, change)
+    }
+
+    /// Modification faite par l'app elle-même : décision prise, rappel échu.
+    func apply(_ id: UUID, _ change: (inout ClipItem) -> Void) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         change(&items[i])
         save()
@@ -453,6 +458,7 @@ final class ClipboardStore: ObservableObject {
     /// Définit le raccourci de texte ; renvoie false s'il est déjà pris par un autre clip.
     @discardableResult
     func setTrigger(_ item: ClipItem, _ trigger: String?) -> Bool {
+        guard self.item(item.id)?.isLocked == false else { return false }
         let t = trigger?.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = (t?.isEmpty ?? true) ? nil : t
         if let value, items.contains(where: { $0.id != item.id && $0.trigger == value }) { return false }
@@ -482,14 +488,14 @@ final class ClipboardStore: ObservableObject {
         save()
     }
 
-    /// Vide tout le presse-papiers ; seuls les favoris restent, sauf si `keepFavorites` est faux.
-    func clearAll(keepFavorites: Bool = true) {
-        let drop = items.filter { !(keepFavorites && $0.pinned) }
-        items.removeAll { !(keepFavorites && $0.pinned) }
-        comboDraft = []
+    /// Efface exactement ce qui a été annoncé à l'utilisateur.
+    func clear(_ plan: ClearPlan) {
+        let drop = items.filter { plan.ids.contains($0.id) }
+        items.removeAll { plan.ids.contains($0.id) }
+        comboDraft.removeAll { plan.ids.contains($0) }
         drop.forEach(deleteBlobs)
         save()
-        flash(keepFavorites ? tr("Clipboard cleared (favorites kept)") : tr("Clipboard cleared"))
+        flash(plan.keepFavorites ? tr("Clipboard cleared (favorites kept)") : tr("Clipboard cleared"))
     }
 
     // MARK: Collections
@@ -547,6 +553,7 @@ final class ClipboardStore: ObservableObject {
     }
 
     func toggleCombo(_ item: ClipItem) {
+        guard !item.isLocked else { return }
         if let i = comboDraft.firstIndex(of: item.id) { comboDraft.remove(at: i) } else { comboDraft.append(item.id) }
     }
 

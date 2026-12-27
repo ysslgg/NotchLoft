@@ -2,11 +2,12 @@ import SwiftUI
 import ServiceManagement
 
 enum AccentChoice: String, CaseIterable, Identifiable {
-    case violet, pink, blue, green, orange, white
+    case violet, lavender, pink, blue, green, orange, white
     var id: String { rawValue }
     var label: String {
         switch self {
         case .violet: tr("Violet")
+        case .lavender: tr("Lavender")
         case .pink: tr("Pink")
         case .blue: tr("Blue")
         case .green: tr("Green")
@@ -17,6 +18,7 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     var color: Color {
         switch self {
         case .violet: Color(hue: 0.78, saturation: 0.55, brightness: 1)
+        case .lavender: Palette.lavender
         case .pink: Color(hue: 0.92, saturation: 0.6, brightness: 1)
         case .blue: Color(hue: 0.58, saturation: 0.65, brightness: 1)
         case .green: Color(hue: 0.38, saturation: 0.65, brightness: 0.95)
@@ -40,7 +42,7 @@ enum ClipCardSize: String, CaseIterable, Identifiable {
     var card: CGSize {
         switch self {
         case .small: CGSize(width: 116, height: 88)
-        case .medium: CGSize(width: 136, height: 104)
+        case .medium: CGSize(width: 135, height: 104)
         case .large: CGSize(width: 164, height: 124)
         }
     }
@@ -52,7 +54,7 @@ enum ClipClickAction: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .paste: tr("Paste into the current app")
+        case .paste: tr("Paste")
         case .copy: tr("Copy only")
         }
     }
@@ -168,6 +170,15 @@ final class Settings: ObservableObject {
 
     var hasTools: Bool { enableClipboard || enableShelf || enableFiles || enableConverter || enableSystem || enablePomodoro }
     var accentColor: Color { accent.color }
+
+    /// Raccourci du collage rapide, ou nil quand les raccourcis clavier sont coupés. Les couper garde la combinaison choisie.
+    var quickPasteChoice: QuickPasteShortcut? {
+        get { clipShortcuts ? quickPasteShortcut : nil }
+        set {
+            if let newValue, newValue != quickPasteShortcut { quickPasteShortcut = newValue }
+            if clipShortcuts != (newValue != nil) { clipShortcuts = newValue != nil }
+        }
+    }
 
     private init() {
         let d = UserDefaults.standard

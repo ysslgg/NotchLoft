@@ -3,9 +3,11 @@ import CoreAudio
 import IOKit.ps
 import Network
 import SwiftUI
+import UniformTypeIdentifiers
 
 // Annonces : l'encoche fermée s'élargit quelques secondes pour signaler un événement du Mac
-// (téléchargement terminé, disque branché, chargeur, sortie audio, Verr. Maj, Wi-Fi), puis s'efface.
+// (téléchargement terminé, disque branché, chargeur, sortie audio, Verr. Maj, Wi-Fi, Pomodoro), puis s'efface.
+// Ici la file et les sources ; le dessin est dans AnnouncementViews.swift.
 
 enum AnnouncementKind: String, CaseIterable, Identifiable {
     case download, disk, power, audio, capsLock, wifi, pomodoro
@@ -27,96 +29,184 @@ enum AnnouncementKind: String, CaseIterable, Identifiable {
 }
 
 struct Announcement: Identifiable, Equatable {
-    enum Icon { case symbol(String, Color), image(NSImage) }
+    enum Icon { case symbol(String), image(NSImage) }
+    /// Une seule couleur par annonce, portée par son symbole.
+    enum Tone { case neutral, good, warning, alert }
 
-    let id = UUID()
+    /// Garde sa valeur quand une annonce en remplace une autre du même sujet : la carte reste en place, son contenu change.
+    fileprivate(set) var id = UUID()
     let kind: AnnouncementKind
+    /// Ce dont parle l'annonce (volume, fichier). Une nouvelle annonce ne remplace que celle du même sujet.
+    var subject = ""
     var icon: Icon
+    var tone = Tone.neutral
     var title: String
     var subtitle: String?
-    /// Bouton à droite (« Afficher », « Éjecter »…).
+    /// Bouton à droite (« Voir », « Éjecter »…).
     var actionLabel: String?
-    var action: (() -> Void)?
+    var action: (@MainActor () -> Void)?
+    /// L'action donne elle-même la suite dans la carte (éjection en cours, puis son résultat).
+    var staysAfterAction = false
     var duration: TimeInterval = 3.5
-    /// Affichée même en plein écran (batterie faible).
+    /// Affichée même en plein écran, et avant les annonces ordinaires en attente (batterie faible, fin de session).
     var urgent = false
-    /// Remplace l'annonce en cours du même type au lieu d'attendre (Verr. Maj tapé deux fois…).
-    var replacesSameKind = true
+    /// Réponse directe à un geste (Verr. Maj, éjection) : elle n'attend pas la fin de la saisie.
+    var answersUser = false
+    /// Au-delà, une annonce qui n'a pas pu s'afficher n'apprend plus rien.
+    var maxWait: TimeInterval = .infinity
+    /// Vérifié juste avant l'affichage : fichier toujours là, disque toujours branché…
+    var isValid: @MainActor () -> Bool = { true }
     /// Fichier : on peut glisser l'icône hors de l'encoche.
     var fileURL: URL?
-    /// Mise en charge : niveau de batterie (0…1), dessiné comme un remplissage qui monte avec une vague.
-    var chargeLevel: Double?
-    /// Temps qu'elle reste une fois la souris partie.
+    /// Niveau de batterie (0…1), dessiné autour du symbole.
+    var level: Double?
+    /// Temps qu'elle reste au moins, une fois la souris partie.
     var lingerAfterHover: TimeInterval = 1.2
     /// Fin d'une session Pomodoro : grande carte avec ses boutons (PomodoroAnnouncementView).
     var pomodoro: PomodoroCardInfo?
 
-    static func == (a: Announcement, b: Announcement) -> Bool { a.id == b.id }
+    var isProblem: Bool { tone == .warning || tone == .alert }
+    /// Lu par VoiceOver à l'apparition.
+    var spoken: String { [title, subtitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ") }
+
+    static func == (a: Announcement, b: Announcement) -> Bool { a.id == b.id && a.title == b.title && a.subtitle == b.subtitle }
+
+    func isAbout(_ other: Announcement) -> Bool { kind == other.kind && subject == other.subject }
 }
 
-/// File d'attente des annonces : une à la fois, quelques secondes chacune.
+/// File des annonces : une seule visible à la fois, jamais pendant que l'utilisateur écrit, glisse ou utilise l'encoche.
 @MainActor
 final class Announcer: ObservableObject {
     static let shared = Announcer()
     @Published private(set) var current: Announcement?
-    /// La souris est sur l'annonce : elle reste affichée.
-    var hovering = false { didSet { if !hovering { scheduleEnd(after: current?.lingerAfterHover ?? 1.2) } } }
+
+    /// La souris est sur l'annonce : elle reste affichée, puis encore un instant après son départ, sans jamais perdre le
+    /// temps de lecture qui lui restait.
+    var hovering = false { didSet { if oldValue, !hovering { release() } } }
+    /// Même règle quand VoiceOver lit l'annonce.
+    var focused = false { didSet { if oldValue, !focused { release() } } }
+
     /// Faux tant que l'encoche est ouverte ou utilisée : les annonces attendent.
     var canShow: () -> Bool = { true }
+    var userIsBusy: () -> Bool = { UserActivity.isBusy }
+    var pointerIsDown: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
+    var isFullscreen: () -> Bool = { FullscreenCheck.frontAppIsFullscreen() }
+    var isEnabled: (AnnouncementKind) -> Bool = { Settings.shared.announcements && Settings.shared.announces($0) }
+    /// Temps laissé à la carte pour s'effacer avant la suivante.
+    var gap: TimeInterval = 0.35
+    var retryDelay: TimeInterval = 0.4
 
-    private var queue: [Announcement] = []
-    private var endWork: DispatchWorkItem?
+    private var queue: [(item: Announcement, since: Date)] = []
+    private var deadline = Date.distantPast
+    private var endTask: Task<Void, Never>?
+    private var nextTask: Task<Void, Never>?
 
     func post(_ a: Announcement) {
-        let s = Settings.shared
-        guard s.announcements, UserDefaults.standard.object(forKey: a.kind.settingKey) as? Bool ?? true else { return }
-        if !a.urgent && FullscreenCheck.frontAppIsFullscreen() { return }
-        if a.replacesSameKind {
-            queue.removeAll { $0.kind == a.kind }
-            if current?.kind == a.kind { current = a; scheduleEnd(after: a.duration); return }
+        guard isEnabled(a.kind), a.urgent || !isFullscreen() else { return }
+        queue.removeAll { $0.item.isAbout(a) }
+        if let c = current, c.isAbout(a) {
+            var a = a
+            a.id = c.id
+            read(a)
+            return
         }
-        queue.append(a)
-        next()
+        enqueue(a)
+        showNext()
     }
 
     func dismiss() {
-        endWork?.cancel()
+        endTask?.cancel()
         current = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.next() }
+        focused = false
+        retry(after: gap)
     }
 
-    /// Retire les annonces d'un type, affichée ou en attente (session Pomodoro lancée depuis ailleurs…).
-    func withdraw(kind: AnnouncementKind) {
-        queue.removeAll { $0.kind == kind }
-        if current?.kind == kind { dismiss() }
+    /// Complète une annonce déjà affichée ou en attente (niveau des écouteurs, connu après coup). Déjà partie, elle ne revient pas.
+    func update(_ a: Announcement) {
+        if let c = current, c.isAbout(a) { post(a) }
+        else if let i = queue.firstIndex(where: { $0.item.isAbout(a) }) { queue[i].item = a }
     }
 
-    /// L'encoche s'ouvre : l'annonce en cours s'efface, les suivantes attendent.
+    /// Retire les annonces d'un type, ou d'un seul sujet, affichées ou en attente (session lancée, disque débranché…).
+    func withdraw(kind: AnnouncementKind, subject: String? = nil) {
+        func gone(_ a: Announcement) -> Bool { a.kind == kind && (subject == nil || a.subject == subject) }
+        queue.removeAll { gone($0.item) }
+        if let current, gone(current) { dismiss() }
+    }
+
+    /// L'encoche s'ouvre : l'annonce en cours s'efface, et reviendra en premier si elle est encore vraie.
     func suspend() {
-        if let c = current { queue.insert(c, at: 0) }
-        endWork?.cancel()
+        if let current { queue.insert((current, Date()), at: 0) }
+        endTask?.cancel()
         current = nil
     }
 
-    func resume() { next() }
+    func resume() { showNext() }
 
-    private func next() {
-        guard current == nil, !queue.isEmpty, canShow() else { return }
-        let a = queue.removeFirst()
-        current = a
-        scheduleEnd(after: a.duration)
+    private func enqueue(_ a: Announcement) {
+        let i = a.urgent ? queue.firstIndex { !$0.item.urgent } : nil
+        queue.insert((a, Date()), at: i ?? queue.endIndex)
     }
 
-    private func scheduleEnd(after t: TimeInterval) {
-        endWork?.cancel()
-        let w = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, !self.hovering else { return }
-                self.dismiss()
+    private func showNext() {
+        guard current == nil else { return }
+        queue.removeAll { !$0.item.isValid() || !isEnabled($0.item.kind) || -$0.since.timeIntervalSinceNow > $0.item.maxWait }
+        guard !queue.isEmpty else { return }
+        let busy = userIsBusy()
+        guard canShow(), let i = queue.firstIndex(where: { $0.item.answersUser || !busy }) else { return retry(after: retryDelay) }
+        let a = queue.remove(at: i).item
+        guard a.urgent || !isFullscreen() else { return showNext() }
+        read(a)
+        AccessibilityNotification.Announcement(a.spoken).post()
+    }
+
+    private func retry(after t: TimeInterval) {
+        nextTask?.cancel()
+        nextTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(t))
+            if !Task.isCancelled { self?.showNext() }
+        }
+    }
+
+    private func read(_ a: Announcement) {
+        current = a
+        deadline = Date().addingTimeInterval(a.duration)
+        scheduleEnd()
+    }
+
+    private func release() {
+        guard let current else { return }
+        deadline = max(deadline, Date().addingTimeInterval(current.lingerAfterHover))
+        scheduleEnd()
+    }
+
+    private func scheduleEnd() {
+        endTask?.cancel()
+        endTask = Task { [weak self] in
+            while let self, !Task.isCancelled {
+                let left = self.deadline.timeIntervalSinceNow
+                if left > 0 {
+                    try? await Task.sleep(for: .seconds(left))
+                } else if self.hovering || self.focused {
+                    return   // `release` reprendra
+                } else if self.pointerIsDown() {
+                    try? await Task.sleep(for: .seconds(0.2))   // un fichier est peut-être en train d'être glissé hors de la carte
+                } else {
+                    return self.dismiss()
+                }
             }
         }
-        endWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: w)
+    }
+}
+
+/// L'utilisateur écrit, sélectionne ou glisse quelque chose, dans n'importe quelle app.
+enum UserActivity {
+    /// Pause dans la frappe à partir de laquelle une annonce peut apparaître.
+    static let typingPause: TimeInterval = 1
+
+    @MainActor static var isBusy: Bool {
+        NSEvent.pressedMouseButtons != 0
+            || CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown) < typingPause
     }
 }
 
@@ -154,45 +244,50 @@ final class AnnouncementSources {
         watchAudio()
         watchCapsLock()
         watchNetwork()
-        // Aide aux tests et aux captures : NOTCHLOFT_ANNOUNCE_DEMO=power (ou audio, wifi…) affiche un exemple.
+        // Aide aux tests et aux captures : NOTCHLOFT_ANNOUNCE_DEMO=power (ou audio, wifi…) affiche un exemple ;
+        // plusieurs noms séparés par des virgules arrivent en même temps, « + » entre deux noms les espace d'une seconde.
         if let demo = ProcessInfo.processInfo.environment["NOTCHLOFT_ANNOUNCE_DEMO"] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { MainActor.assumeIsolated { self.demo(demo) } }
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                for step in demo.split(separator: "+") {
+                    for name in step.split(separator: ",") { Self.example(String(name)).map(announcer.post) }
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
         }
     }
 
-    private func demo(_ name: String) {
-        let green = Color(red: 0.35, green: 0.85, blue: 0.5)
-        let a: Announcement
-        switch name {
-        case "power": a = Announcement(kind: .power, icon: .symbol("bolt.fill", green), title: tr("Charging · %d %%", 54),
-                                       subtitle: tr("%@ until full", "1 h 20"), duration: 8, chargeLevel: 0.54)
-        case "power100": a = Announcement(kind: .power, icon: .symbol("bolt.fill", green), title: tr("Charging · %d %%", 100),
-                                          subtitle: tr("You can unplug your Mac."), duration: 8, chargeLevel: 1)
-        case "full": a = Announcement(kind: .power, icon: .symbol("battery.100percent.bolt", green), title: tr("Fully charged"),
-                                      subtitle: tr("You can unplug your Mac."), duration: 8, chargeLevel: 1)
-        case "download":
-            let u = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")
-            a = Announcement(kind: .download, icon: .image(NSWorkspace.shared.icon(forFileType: "pdf")), title: tr("Download complete"),
-                             subtitle: "Rapport trimestriel.pdf · 2.4 MB", actionLabel: tr("Show"), action: { _ = u }, duration: 8)
-        case "disk":
-            a = Announcement(kind: .disk, icon: .image(NSWorkspace.shared.icon(forFile: "/Volumes")), title: "Clé USB",
-                             subtitle: tr("%@ free", "28.4 GB"), actionLabel: tr("Eject"), action: {}, duration: 8)
-        case "eject":
-            a = Announcement(kind: .disk, icon: .symbol("checkmark.circle.fill", green), title: tr("Safe to disconnect"),
-                             subtitle: "Clé USB", duration: 8)
-        case "caps":
-            a = Announcement(kind: .capsLock, icon: .symbol("capslock.fill", .white), title: tr("Caps Lock on"), duration: 8)
-        case "low": a = Announcement(kind: .power, icon: .symbol("battery.25percent", Color(red: 1, green: 0.4, blue: 0.4)),
-                                     title: tr("Low battery · %d %%", 10), subtitle: tr("Plug in your Mac soon."), duration: 8, urgent: true)
-        case "audio": a = Announcement(kind: .audio, icon: .symbol("airpodspro", .white), title: tr("%@ connected", "AirPods Pro"),
-                                       subtitle: [tr("L %@", "80 %"), tr("R %@", "75 %"), tr("Case %@", "40 %")].joined(separator: " · "),
-                                       duration: 8)
-        case "wifi": a = Announcement(kind: .wifi, icon: .symbol("wifi", .white), title: tr("Wi-Fi connected"), duration: 8)
-        case "offline": a = Announcement(kind: .wifi, icon: .symbol("wifi.slash", Color(red: 1, green: 0.7, blue: 0.3)),
-                                         title: tr("No Internet connection"), duration: 8)
-        default: return
+    /// Mêmes textes que les vraies annonces, avec des données inventées et sans effet sur le Mac.
+    static func example(_ name: String) -> Announcement? {
+        func battery(_ percent: Int, plugged: Bool, minutes: Int? = 80) -> BatteryInfo {
+            BatteryInfo(hasBattery: true, percent: percent, isPluggedIn: plugged, minutes: minutes)
         }
-        announcer.post(a)
+        let volume = URL(fileURLWithPath: "/Volumes/Exemple")
+        var a: Announcement
+        switch name {
+        case "download": a = .download(URL(fileURLWithPath: "/tmp/Rapport trimestriel.pdf"), size: 2_400_000)
+        case "download2": a = .download(URL(fileURLWithPath: "/tmp/Photos de vacances en montagne, été 2026.zip"), size: 184_000_000)
+        case "disk": a = .disk(volume, name: "SSD Photos", free: 28_400_000_000)
+        case "ejecting": a = .ejecting(volume, name: "SSD Photos")
+        case "eject": a = .ejected(volume, name: "SSD Photos")
+        case "ejectfail": a = .ejectFailed(volume, name: "SSD Photos", inUse: true)
+        case "power": a = .plug(battery(54, plugged: true))
+        case "unplug": a = .plug(battery(76, plugged: false, minutes: 395))
+        case "low": a = .lowBattery(battery(10, plugged: false), level: 10)
+        case "full": a = .charged(battery(100, plugged: true), target: 100)
+        case "audio": a = .audio("AirPods Pro", symbol: "airpodspro", bluetooth: true)
+            a.subtitle = [tr("L %@", "80 %"), tr("R %@", "75 %"), tr("Case %@", "40 %")].joined(separator: " · ")
+        case "speaker": a = .audio("Haut-parleurs", symbol: "hifispeaker.fill", bluetooth: false)
+        case "caps": a = .capsLock(true)
+        case "capsoff": a = .capsLock(false)
+        case "wifi": a = .network(online: true, wifi: true)
+        case "offline": a = .network(online: false, wifi: false)
+        default: return nil
+        }
+        a.duration = 8
+        a.isValid = { true }
+        if a.action != nil { a.action = {} }
+        return a
     }
 
     // MARK: Téléchargements
@@ -259,17 +354,11 @@ final class AnnouncementSources {
         let fresh = entries.filter { !knownDownloads.contains($0.key) }
         knownDownloads = Set(entries.map(\.key))
         for entry in fresh {
-            let url = entry.url, name = url.lastPathComponent
+            let url = entry.url
             guard !Self.partialExtensions.contains(url.pathExtension.lowercased()) else { continue }
             // Seulement un fichier qui vient d'arriver (pas un renommage d'ancien fichier).
             guard -entry.added.timeIntervalSinceNow < 30 else { continue }
-            let size = entry.size.map { ClipFormat.bytes($0) }
-            announcer.post(Announcement(kind: .download, icon: .image(NSWorkspace.shared.icon(forFile: url.path)),
-                                        title: tr("Download complete"),
-                                        subtitle: [name, size].compactMap { $0 }.joined(separator: " · "),
-                                        actionLabel: tr("Show"),
-                                        action: { NSWorkspace.shared.activateFileViewerSelecting([url]) },
-                                        duration: 5, replacesSameKind: false, fileURL: url))
+            announcer.post(.download(url, size: entry.size))
         }
     }
 
@@ -281,6 +370,14 @@ final class AnnouncementSources {
             guard let url = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
             MainActor.assumeIsolated { AnnouncementSources.shared.mounted(url) }
         }
+        // Débranché ou éjecté ailleurs : « Éjecter » n'a plus de sens. Notre propre éjection annonce son résultat.
+        nc.addObserver(forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) { note in
+            guard let url = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+            MainActor.assumeIsolated {
+                guard !AnnouncementSources.shared.ejecting.contains(url.path) else { return }
+                Announcer.shared.withdraw(kind: .disk, subject: url.path)
+            }
+        }
     }
 
     private func mounted(_ url: URL) {
@@ -289,28 +386,33 @@ final class AnnouncementSources {
         guard let v = try? url.resourceValues(forKeys: keys), v.volumeIsBrowsable == true,
               v.volumeIsInternal != true || v.volumeIsEjectable == true || v.volumeIsRemovable == true else { return }
         let name = v.volumeLocalizedName ?? url.lastPathComponent
-        let free = v.volumeAvailableCapacity.map { tr("%@ free", ClipFormat.bytes($0)) }
-        announcer.post(Announcement(kind: .disk, icon: .image(NSWorkspace.shared.icon(forFile: url.path)),
-                                    title: name, subtitle: free, actionLabel: tr("Eject"),
-                                    action: { AnnouncementSources.shared.eject(url, name: name) }, duration: 6,
-                                    replacesSameKind: false))
+        announcer.post(.disk(url, name: name, free: v.volumeAvailableCapacity))
     }
 
-    private func eject(_ url: URL, name: String) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            var ok = true
-            do { try NSWorkspace.shared.unmountAndEjectDevice(at: url) } catch { ok = false }
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    Announcer.shared.post(Announcement(
-                        kind: .disk,
-                        icon: .symbol(ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
-                                      ok ? Color(red: 0.35, green: 0.85, blue: 0.5) : Color(red: 1, green: 0.7, blue: 0.3)),
-                        title: ok ? tr("Safe to disconnect") : tr("Can't eject %@", name),
-                        subtitle: ok ? name : tr("A file on it is still in use."), duration: 3.5))
-                }
-            }
+    private var ejecting = Set<String>()
+
+    func eject(_ url: URL, name: String) {
+        guard ejecting.insert(url.path).inserted else { return }
+        announcer.post(.ejecting(url, name: name))
+        Task {
+            let failure = await Self.unmount(url)
+            ejecting.remove(url.path)
+            announcer.post(failure.map { .ejectFailed(url, name: name, inUse: $0.isBusy) } ?? .ejected(url, name: name))
         }
+    }
+
+    struct EjectFailure: Error { let isBusy: Bool }
+
+    /// Hors du fil principal : macOS attend que le disque ait fini d'écrire. nil : réussi.
+    nonisolated static func unmount(_ url: URL) async -> EjectFailure? {
+        await Task.detached(priority: .userInitiated) {
+            do {
+                try NSWorkspace.shared.unmountAndEjectDevice(at: url)
+                return nil
+            } catch {
+                return EjectFailure(isBusy: (error as NSError).code == fBsyErr)
+            }
+        }.value
     }
 
     // MARK: Chargeur et batterie
@@ -333,43 +435,27 @@ final class AnnouncementSources {
         let b = SystemMonitor.readBattery()
         guard b.hasBattery, let old = lastBattery else { lastBattery = b; return }
         lastBattery = b
-        let green = Color(red: 0.35, green: 0.85, blue: 0.5)
         if b.isPluggedIn != old.isPluggedIn {
-            let detail = b.minutes.map { m in
-                b.isPluggedIn ? tr("%@ until full", Self.duration(m)) : tr("%@ left", Self.duration(m))
-            }
-            announcer.post(Announcement(kind: .power,
-                                        icon: .symbol(b.isPluggedIn ? "bolt.fill" : "battery.75percent", b.isPluggedIn ? green : .white),
-                                        title: b.isPluggedIn ? tr("Charging · %d %%", b.percent) : tr("On battery · %d %%", b.percent),
-                                        subtitle: detail, duration: b.isPluggedIn ? 4.5 : 3.5,
-                                        chargeLevel: b.isPluggedIn ? Double(b.percent) / 100 : nil))
+            announcer.post(.plug(b))
             return
         }
         // Batterie faible : à 20 % puis 10 %, en descendant, sur batterie.
         if !b.isPluggedIn, let level = [10, 20].first(where: { b.percent <= $0 && old.percent > $0 }) {
-            announcer.post(Announcement(kind: .power, icon: .symbol("battery.25percent", Color(red: 1, green: 0.4, blue: 0.4)),
-                                        title: tr("Low battery · %d %%", b.percent),
-                                        subtitle: level == 10 ? tr("Plug in your Mac soon.") : b.minutes.map { tr("%@ left", Self.duration($0)) },
-                                        duration: 5, urgent: true))
+            announcer.post(.lowBattery(b, level: level))
             return
         }
         // Charge atteinte (niveau choisi), sur secteur.
         let target = Settings.shared.fullChargeLevel
         if b.isPluggedIn, b.percent >= target, old.percent < target {
-            announcer.post(Announcement(kind: .power, icon: .symbol("battery.100percent.bolt", green),
-                                        title: target >= 100 ? tr("Fully charged") : tr("Charged to %d %%", b.percent),
-                                        subtitle: tr("You can unplug your Mac."), duration: 4.5,
-                                        chargeLevel: Double(b.percent) / 100))
+            announcer.post(.charged(b, target: target))
         }
     }
 
-    private static func duration(_ m: Int) -> String {
-        m >= 60 ? tr("%d h %02d", m / 60, m % 60) : tr("%d min", m)
-    }
+    fileprivate var pluggedIn: Bool? { lastBattery?.isPluggedIn }
 
     // MARK: Sortie audio
 
-    private var lastOutput: AudioDeviceID = 0
+    fileprivate private(set) var lastOutput: AudioDeviceID = 0
 
     private func watchAudio() {
         lastOutput = Self.defaultOutput()
@@ -420,20 +506,18 @@ final class AnnouncementSources {
             : lower.contains("airpods") ? "airpods"
             : lower.contains("beats") || bluetooth ? "headphones"
             : lower.contains("hdmi") || lower.contains("display") ? "tv" : "hifispeaker.fill"
-        var a = Announcement(kind: .audio, icon: .symbol(symbol, .white),
-                             title: bluetooth ? tr("%@ connected", name) : tr("Sound output: %@", name),
-                             subtitle: nil, duration: 4)
+        var a = Announcement.audio(name, symbol: symbol, bluetooth: bluetooth)
+        a.isValid = { AnnouncementSources.shared.lastOutput == id }
         announcer.post(a)
         // Batterie des écouteurs Bluetooth, quand macOS la connaît (lecture un peu lente : en arrière-plan).
         guard bluetooth else { return }
-        let id0 = a.id
         DispatchQueue.global(qos: .utility).async {
             let battery = Self.bluetoothBattery(named: name)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    guard let battery, Announcer.shared.current?.id == id0 else { return }
+                    guard let battery, AnnouncementSources.shared.lastOutput == id else { return }
                     a.subtitle = battery
-                    Announcer.shared.post(a)
+                    Announcer.shared.update(a)
                 }
             }
         }
@@ -488,8 +572,7 @@ final class AnnouncementSources {
     private func capsChanged(_ on: Bool) {
         guard on != capsOn else { return }
         capsOn = on
-        announcer.post(Announcement(kind: .capsLock, icon: .symbol(on ? "capslock.fill" : "capslock", .white),
-                                    title: on ? tr("Caps Lock on") : tr("Caps Lock off"), duration: 1.6))
+        announcer.post(.capsLock(on))
     }
 
     // MARK: Wi-Fi
@@ -519,11 +602,9 @@ final class AnnouncementSources {
             MainActor.assumeIsolated {
                 let s = AnnouncementSources.shared
                 guard s.lastOnline == online else { return }
-                s.announcer.post(Announcement(
-                    kind: .wifi,
-                    icon: .symbol(online ? "wifi" : "wifi.slash", online ? .white : Color(red: 1, green: 0.7, blue: 0.3)),
-                    title: online ? (wifi ? tr("Wi-Fi connected") : tr("Back online")) : tr("No Internet connection"),
-                    duration: 3))
+                var a = Announcement.network(online: online, wifi: wifi)
+                a.isValid = { s.lastOnline == online }
+                s.announcer.post(a)
             }
         }
         netWork = w
@@ -531,487 +612,85 @@ final class AnnouncementSources {
     }
 }
 
-// MARK: - Vue
+// MARK: - Textes
 
-/// L'annonce, façon Dynamic Island : l'encoche grandit vers le bas ; dessous, l'icône animée, le titre et le
-/// détail, le bouton éventuel, et un fin trait qui montre le temps restant. Chaque type a son animation, qui
-/// occupe toute l'île (balayage lumineux, ondes, lueur, égaliseur, étincelles…).
-struct AnnouncementView: View {
-    static let wing: CGFloat = 104
-    static let extraHeight: CGFloat = 56
-
-    /// Taille de l'île pour cette annonce (la carte Pomodoro est plus grande).
-    static func size(for item: Announcement, notchWidth: CGFloat, notchHeight: CGFloat) -> CGSize {
-        if item.pomodoro != nil {
-            return CGSize(width: notchWidth + 2 * PomodoroAnnouncementView.wing,
-                          height: notchHeight + PomodoroAnnouncementView.extraHeight)
-        }
-        return CGSize(width: notchWidth + 2 * wing, height: notchHeight + extraHeight)
-    }
-    let item: Announcement
-    let notchWidth: CGFloat
-    let notchHeight: CGFloat
-    @State private var shown = false
-    @State private var progress: CGFloat = 1
-    @State private var fill: Double = 0
-
-    private var tint: Color {
-        if case .symbol(_, let c) = item.icon, c != .white { return c }
-        switch item.kind {
-        case .download: return Color(red: 0.35, green: 0.62, blue: 1)
-        case .disk: return Color(red: 1, green: 0.72, blue: 0.35)
-        case .power: return Color(red: 0.35, green: 0.85, blue: 0.5)
-        case .audio: return Color(red: 0.75, green: 0.6, blue: 1)
-        case .capsLock: return Color(red: 1, green: 0.85, blue: 0.35)
-        case .wifi: return Color(red: 0.4, green: 0.8, blue: 1)
-        case .pomodoro: return PomodoroPhase.focus.color
-        }
+/// Chaque annonce répond à « Que vient-il de se passer ? » : le sujet d'abord, la précision dessous, puis l'action.
+@MainActor
+extension Announcement {
+    static func download(_ url: URL, size: Int?) -> Announcement {
+        let exists = FileManager.default.fileExists(atPath: url.path)
+        let icon = exists ? NSWorkspace.shared.icon(forFile: url.path)
+            : NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
+        return Announcement(kind: .download, subject: url.path, icon: .image(icon), title: url.lastPathComponent,
+                            subtitle: [tr("Downloaded"), size.map { ClipFormat.bytes($0) }].compactMap { $0 }.joined(separator: " · "),
+                            actionLabel: tr("View"), action: { NSWorkspace.shared.activateFileViewerSelecting([url]) },
+                            duration: 5, isValid: { FileManager.default.fileExists(atPath: url.path) }, fileURL: url)
     }
 
-    /// Animation propre au type d'annonce.
-    private var motion: AnnouncementMotion {
-        let symbol: String? = { if case .symbol(let n, _) = item.icon { return n }; return nil }()
-        switch item.kind {
-        case .download: return .download
-        case .disk:
-            if symbol == "checkmark.circle.fill" { return .ejected }
-            if symbol != nil { return .failure }
-            return .plugIn
-        case .capsLock: return .press
-        case .wifi: return symbol == "wifi.slash" ? .failure : .wifi
-        case .audio: return .audio
-        case .pomodoro: return symbol == "checkmark.seal.fill" ? .full : .charge
-        case .power:
-            if item.chargeLevel != nil && symbol == "bolt.fill" { return .charge }
-            if symbol == "battery.25percent" { return .low }
-            if symbol == "battery.100percent.bolt" { return .full }
-            return .none
-        }
+    static func disk(_ url: URL, name: String, free: Int?) -> Announcement {
+        Announcement(kind: .disk, subject: url.path, icon: .symbol("externaldrive"), title: name,
+                     subtitle: [tr("Connected"), free.map { tr("%@ free", ClipFormat.bytes($0)) }].compactMap { $0 }.joined(separator: " · "),
+                     actionLabel: tr("Eject"), action: { AnnouncementSources.shared.eject(url, name: name) },
+                     staysAfterAction: true, duration: 6, isValid: { FileManager.default.fileExists(atPath: url.path) })
     }
 
-    private var contentHeight: CGFloat { Self.extraHeight - 10 }
-    /// Centre de l'icône dans l'île (pour les ondes et les étincelles).
-    private var iconCenter: CGPoint { CGPoint(x: 26 + 18, y: notchHeight + contentHeight / 2) }
+    static func ejecting(_ url: URL, name: String) -> Announcement {
+        Announcement(kind: .disk, subject: url.path, icon: .symbol("externaldrive"), title: name, subtitle: tr("Ejecting…"),
+                     duration: 30, answersUser: true)
+    }
 
-    var body: some View {
-        let size = CGSize(width: notchWidth + 2 * Self.wing, height: notchHeight + Self.extraHeight)
-        ZStack(alignment: .topLeading) {
-            // Fond animé de l'île.
-            IslandEffects(motion: motion, tint: tint, size: size, iconCenter: iconCenter, bottomBand: Self.extraHeight,
-                          duration: item.duration)
-            if let level = item.chargeLevel {
-                // Seulement sous l'encoche : à 100 %, la vague s'arrête juste sous la ligne de l'encoche.
-                ChargeFill(level: fill, tint: tint)
-                    .frame(width: size.width, height: Self.extraHeight + 2)
-                    .offset(y: size.height - Self.extraHeight - 2)
-                    .onAppear {
-                        withAnimation(.easeOut(duration: 1.3).delay(0.2)) { fill = max(0.08, min(1, level)) }
-                    }
-            }
+    static func ejected(_ url: URL, name: String) -> Announcement {
+        Announcement(kind: .disk, subject: url.path, icon: .symbol("checkmark.circle.fill"), tone: .good, title: tr("Disk ejected"),
+                     subtitle: tr("You can unplug %@", name), duration: 3.5, answersUser: true)
+    }
 
-            VStack(spacing: 0) {
-                Spacer().frame(height: notchHeight)
-                HStack(spacing: 11) {
-                    AnimatedAnnouncementIcon(item: item, tint: tint, motion: motion)
-                        .onDrag { item.fileURL.flatMap { NSItemProvider(contentsOf: $0) } ?? NSItemProvider() }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(item.title)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        if let sub = item.subtitle, !sub.isEmpty {
-                            Text(sub)
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                    }
-                    .offset(x: shown ? 0 : -10)
-                    .opacity(shown ? 1 : 0)
-                    Spacer(minLength: 6)
-                    if let label = item.actionLabel, let action = item.action {
-                        Button {
-                            action()
-                            Announcer.shared.dismiss()
-                        } label: {
-                            Text(label)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.black)
-                                .padding(.horizontal, 13).frame(height: 26)
-                                .background(Capsule().fill(Color.white))
-                        }
-                        .buttonStyle(PressStyle())
-                        .scaleEffect(shown ? 1 : 0.6)
-                        .opacity(shown ? 1 : 0)
-                    } else if motion == .audio {
-                        // Écouteurs : un petit égaliseur qui danse à droite.
-                        EqualizerBars(tint: tint).frame(width: 28, height: 20).opacity(shown ? 1 : 0)
-                    }
-                }
-                // Marges mesurées depuis le bord noir visible (la forme rentre de ses arrondis du haut).
-                .padding(.leading, 26)
-                .padding(.trailing, 24)
-                .frame(height: contentHeight)
-                // Temps restant avant que l'annonce ne s'efface.
-                GeometryReader { g in
-                    Capsule().fill(tint.opacity(0.6))
-                        .frame(width: max(0, g.size.width * progress), height: 2)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
-                .frame(height: 2)
-                .padding(.horizontal, 40)
-                .padding(.bottom, 6)
-            }
-            .frame(width: size.width, height: size.height, alignment: .top)
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .onAppear {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.75).delay(0.18)) { shown = true }
-            withAnimation(.linear(duration: item.duration)) { progress = 0 }
-        }
+    static func ejectFailed(_ url: URL, name: String, inUse: Bool) -> Announcement {
+        Announcement(kind: .disk, subject: url.path, icon: .symbol("exclamationmark.triangle.fill"), tone: .warning,
+                     title: tr("%@ not ejected", name), subtitle: inUse ? tr("A file is still open") : tr("macOS refused to eject it"),
+                     duration: 3.5, answersUser: true)
+    }
+
+    /// Chargeur branché ou débranché.
+    static func plug(_ b: BatteryInfo) -> Announcement {
+        let time = b.minutes.map(minutesText)
+        let plugged = b.isPluggedIn
+        return Announcement(kind: .power, icon: .symbol(plugged ? "bolt.fill" : "bolt.slash.fill"), tone: plugged ? .good : .neutral,
+                            title: plugged ? tr("Charging · %d %%", b.percent) : tr("On battery · %d %%", b.percent),
+                            subtitle: time.map { plugged ? tr("%@ until full", $0) : tr("%@ left", $0) },
+                            duration: plugged ? 4.5 : 3.5, maxWait: 60, isValid: { AnnouncementSources.shared.pluggedIn == plugged },
+                            level: Double(b.percent) / 100)
+    }
+
+    static func lowBattery(_ b: BatteryInfo, level: Int) -> Announcement {
+        Announcement(kind: .power, icon: .symbol("bolt.fill"), tone: .alert, title: tr("Low battery · %d %%", b.percent),
+                     subtitle: level == 10 ? tr("Plug in your Mac soon") : b.minutes.map { tr("%@ left", minutesText($0)) },
+                     duration: 5, urgent: true, isValid: { AnnouncementSources.shared.pluggedIn == false },
+                     level: Double(b.percent) / 100)
+    }
+
+    static func charged(_ b: BatteryInfo, target: Int) -> Announcement {
+        Announcement(kind: .power, icon: .symbol("bolt.fill"), tone: .good,
+                     title: target >= 100 ? tr("Fully charged") : tr("Charged to %d %%", b.percent),
+                     subtitle: tr("You can unplug your Mac"), duration: 4.5,
+                     isValid: { AnnouncementSources.shared.pluggedIn == true }, level: Double(b.percent) / 100)
+    }
+
+    static func audio(_ name: String, symbol: String, bluetooth: Bool) -> Announcement {
+        Announcement(kind: .audio, icon: .symbol(symbol), title: name, subtitle: bluetooth ? tr("Connected") : tr("Sound output"),
+                     duration: 4, maxWait: 60)
+    }
+
+    static func capsLock(_ on: Bool) -> Announcement {
+        Announcement(kind: .capsLock, icon: .symbol(on ? "capslock.fill" : "capslock"), title: on ? tr("Caps Lock on") : tr("Caps Lock off"),
+                     duration: 1.6, answersUser: true, maxWait: 1.5)
+    }
+
+    static func network(online: Bool, wifi: Bool) -> Announcement {
+        Announcement(kind: .wifi, icon: .symbol(online ? "wifi" : "wifi.slash"), tone: online ? .neutral : .warning,
+                     title: online ? tr("Connection restored") : tr("Connection lost"),
+                     subtitle: online ? (wifi ? tr("Wi-Fi") : tr("Internet available")) : tr("No Internet access"), duration: 3, maxWait: 60)
     }
 }
 
-enum AnnouncementMotion { case download, plugIn, ejected, failure, press, wifi, audio, charge, low, full, none }
-
-// MARK: - Icône animée
-
-private struct AnimatedAnnouncementIcon: View {
-    let item: Announcement
-    let tint: Color
-    let motion: AnnouncementMotion
-    /// Étapes de l'animation (0 avant l'apparition, puis 1, 2…).
-    @State private var step = 0
-    @State private var ring: CGFloat = 0
-    @State private var bounce = 0
-    @State private var shake: CGFloat = 0
-
-    private var symbolName: String? { if case .symbol(let n, _) = item.icon { return n }; return nil }
-
-    var body: some View {
-        ZStack {
-            switch motion {
-            case .download:
-                // 1. La flèche descend et un anneau se remplit (téléchargement), 2. le vrai fichier apparaît.
-                if step < 2 {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous).fill(tint.opacity(0.2))
-                    Image(systemName: "arrow.down")
-                        .font(.system(size: 16, weight: .bold)).foregroundStyle(tint)
-                        .offset(y: step == 1 ? 0 : -14)
-                        .symbolEffect(.bounce.down, value: bounce)
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .trim(from: 0, to: ring)
-                        .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .transition(.opacity)
-                } else {
-                    fileIcon.transition(.scale(scale: 0.4).combined(with: .opacity))
-                }
-            case .plugIn:
-                fileIcon
-                    .offset(y: step >= 1 ? 0 : 26)
-                    .rotationEffect(.degrees(step >= 1 ? 0 : 8))
-                    .scaleEffect(step >= 2 ? 1 : (step == 1 ? 1.12 : 0.6))
-            case .ejected:
-                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(tint.opacity(0.2))
-                if step < 2 {
-                    Image(systemName: "eject.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                        .offset(y: step == 1 ? -26 : 0).opacity(step == 1 ? 0 : 1)
-                }
-                CheckShape().trim(from: 0, to: ring)
-                    .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                    .frame(width: 16, height: 12)
-            default:
-                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(tint.opacity(step >= 1 ? 0.2 : 0))
-                symbol
-            }
-        }
-        .frame(width: 36, height: 36)
-        .modifier(ShakeEffect(progress: shake))
-        .scaleEffect(step == 0 ? 0.3 : 1)
-        .opacity(step == 0 ? 0 : 1)
-        .onAppear(perform: start)
-    }
-
-    @ViewBuilder private var fileIcon: some View {
-        if case .image(let img) = item.icon {
-            Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
-        } else {
-            symbol
-        }
-    }
-
-    @ViewBuilder private var symbol: some View {
-        let name = symbolName ?? "circle"
-        let base = Image(systemName: name).font(.system(size: 16, weight: .semibold)).foregroundStyle(tint)
-        switch motion {
-        case .wifi:
-            base.symbolEffect(.variableColor.iterative.reversing, isActive: step == 1)
-        case .low:
-            base.symbolEffect(.pulse, isActive: step >= 1)
-        case .press:
-            base.scaleEffect(step == 1 ? 0.62 : 1).offset(y: step == 1 ? 2 : 0)
-        case .charge, .audio, .full:
-            base.symbolEffect(.bounce.up, value: bounce)
-        default:
-            base
-        }
-    }
-
-    private func start() {
-        let pop = Animation.spring(response: 0.4, dampingFraction: 0.65)
-        switch motion {
-        case .download:
-            withAnimation(pop.delay(0.15)) { step = 1 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { bounce += 1 }
-            withAnimation(.easeInOut(duration: 0.75).delay(0.3)) { ring = 1 }
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(1.15)) { step = 2 }
-        case .plugIn:
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.6).delay(0.15)) { step = 1 }
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.5).delay(0.6)) { step = 2 }
-        case .ejected:
-            withAnimation(pop.delay(0.1)) { step = 1 }
-            withAnimation(.easeOut(duration: 0.4).delay(0.3)) { step = 1 }
-            withAnimation(.easeInOut(duration: 0.45).delay(0.6)) { ring = 1; step = 2 }
-        case .failure:
-            withAnimation(pop.delay(0.1)) { step = 1 }
-            withAnimation(.linear(duration: 0.6).delay(0.35)) { shake = 1 }
-        case .press:
-            withAnimation(.easeOut(duration: 0.12).delay(0.25)) { step = 1 }
-            withAnimation(.spring(response: 0.28, dampingFraction: 0.4).delay(0.42)) { step = 2 }
-        case .wifi:
-            withAnimation(pop.delay(0.1)) { step = 1 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { step = 2 }
-        case .charge, .audio, .full:
-            withAnimation(pop.delay(0.1)) { step = 1 }
-            for i in 0..<2 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45 + Double(i) * 0.7) { bounce += 1 } }
-        case .low, .none:
-            withAnimation(pop.delay(0.1)) { step = 1 }
-        }
-    }
-}
-
-// MARK: - Effets sur toute l'île
-
-private struct IslandEffects: View {
-    let motion: AnnouncementMotion
-    let tint: Color
-    let size: CGSize
-    let iconCenter: CGPoint
-    let bottomBand: CGFloat
-    let duration: TimeInterval
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            // Halo permanent très léger, du côté de l'icône.
-            RadialGradient(colors: [tint.opacity(0.24), .clear], center: UnitPoint(x: iconCenter.x / size.width,
-                                                                                   y: iconCenter.y / size.height),
-                           startRadius: 0, endRadius: 200)
-            switch motion {
-            case .download, .ejected, .plugIn:
-                Sweep(tint: tint, delay: motion == .download ? 1.1 : 0.55)
-            case .full:
-                Sweep(tint: tint, delay: 0.35)
-                Sparkles(tint: tint, origin: iconCenter)
-            case .charge:
-                Sweep(tint: tint, delay: 1.2)
-            case .wifi:
-                Waves(tint: tint, origin: iconCenter, count: 3, cycles: 2)
-            case .audio:
-                Waves(tint: tint, origin: iconCenter, count: 3, cycles: 3)
-            case .press:
-                BottomGlow(tint: tint, cycles: 1, peak: 0.55, delay: 0.25)
-            case .low:
-                BottomGlow(tint: tint, cycles: 4, peak: 0.6, delay: 0.2)
-            case .failure:
-                BottomGlow(tint: tint, cycles: 2, peak: 0.45, delay: 0.3)
-            case .none:
-                EmptyView()
-            }
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .allowsHitTesting(false)
-    }
-}
-
-/// Reflet lumineux qui balaie l'île de gauche à droite, une fois.
-private struct Sweep: View {
-    let tint: Color
-    let delay: Double
-    @State private var x: CGFloat = -0.5
-
-    var body: some View {
-        GeometryReader { g in
-            LinearGradient(colors: [.clear, tint.opacity(0.28), Color.white.opacity(0.22), tint.opacity(0.28), .clear],
-                           startPoint: .leading, endPoint: .trailing)
-                .frame(width: g.size.width * 0.35, height: g.size.height * 2)
-                .rotationEffect(.degrees(18))
-                .offset(x: g.size.width * x, y: -g.size.height * 0.5)
-                .blendMode(.plusLighter)
-        }
-        .onAppear { withAnimation(.easeInOut(duration: 1.0).delay(delay)) { x = 1.3 } }
-    }
-}
-
-/// Ondes qui partent de l'icône et traversent l'île (Wi-Fi, écouteurs).
-private struct Waves: View {
-    let tint: Color
-    let origin: CGPoint
-    let count: Int
-    let cycles: Int
-    @State private var go = false
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(0..<count, id: \.self) { i in
-                Circle()
-                    .stroke(tint.opacity(0.55), lineWidth: 1.5)
-                    .frame(width: 40, height: 40)
-                    .scaleEffect(go ? 7 : 0.9)
-                    .opacity(go ? 0 : 0.9)
-                    .position(origin)
-                    .animation(.easeOut(duration: 1.5).repeatCount(cycles, autoreverses: false).delay(0.2 + Double(i) * 0.38),
-                               value: go)
-            }
-        }
-        .onAppear { go = true }
-    }
-}
-
-/// Lueur qui monte du bas de l'île (Verr. Maj, batterie faible, erreur).
-private struct BottomGlow: View {
-    let tint: Color
-    let cycles: Int
-    let peak: Double
-    let delay: Double
-    @State private var on = false
-
-    var body: some View {
-        LinearGradient(colors: [.clear, tint.opacity(peak)], startPoint: .center, endPoint: .bottom)
-            .opacity(on ? 1 : 0)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.45).repeatCount(cycles * 2, autoreverses: true).delay(delay)) { on = true }
-                // Retombe à la fin (un nombre pair d'allers-retours laisse la lueur allumée).
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.45 * Double(cycles * 2) + 0.05) {
-                    withAnimation(.easeOut(duration: 0.4)) { on = false }
-                }
-            }
-    }
-}
-
-/// Étincelles qui jaillissent de l'icône dans toute l'île.
-private struct Sparkles: View {
-    let tint: Color
-    let origin: CGPoint
-    @State private var go = false
-    private static func part(_ i: Int) -> (angle: Double, dist: CGFloat, size: CGFloat, white: Bool) {
-        let angle: Double = Double(i) / 18.0 * 2.0 * Double.pi + Double(i % 3) * 0.2
-        let dist: CGFloat = CGFloat(40 + (i * 37) % 90)
-        let size: CGFloat = CGFloat(2.5 + Double(i % 3))
-        return (angle, dist, size, i % 3 == 0)
-    }
-    private let parts = (0..<18).map { Sparkles.part($0) }
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, p in
-                Image(systemName: "sparkle")
-                    .font(.system(size: p.size * 2.4, weight: .bold))
-                    .foregroundStyle(p.white ? Color.white : tint)
-                    .position(x: origin.x + CGFloat(cos(p.angle)) * (go ? p.dist * 1.6 : 4),
-                              y: origin.y + CGFloat(sin(p.angle)) * (go ? p.dist * 0.55 : 4))
-                    .opacity(go ? 0 : 1)
-                    .scaleEffect(go ? 0.4 : 1)
-            }
-        }
-        .onAppear { withAnimation(.easeOut(duration: 1.1).delay(0.3)) { go = true } }
-    }
-}
-
-/// Petit égaliseur qui danse (écouteurs connectés).
-private struct EqualizerBars: View {
-    let tint: Color
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(0..<5, id: \.self) { i in
-                    let v = 0.5 + 0.5 * sin(t * (5 + Double(i) * 1.3) + Double(i) * 1.1)
-                    Capsule().fill(tint).frame(width: 3, height: 5 + 15 * v)
-                }
-            }
-            .frame(maxHeight: .infinity)
-        }
-    }
-}
-
-/// Secousse horizontale : quatre allers-retours qui s'amortissent.
-private struct ShakeEffect: GeometryEffect {
-    var progress: CGFloat
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        let x = sin(progress * .pi * 8) * 5 * (1 - progress)
-        return ProjectionTransform(CGAffineTransform(translationX: x, y: 0))
-    }
-}
-
-/// Coche dessinée (pour qu'elle puisse se tracer).
-private struct CheckShape: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX, y: r.midY))
-        p.addLine(to: CGPoint(x: r.minX + r.width * 0.38, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-        return p
-    }
-}
-
-/// Remplissage de mise en charge : dégradé vert jusqu'au niveau, surface en vague qui ondule doucement.
-private struct ChargeFill: View {
-    let level: Double
-    let tint: Color
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 40)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            ZStack {
-                Wave(level: level, phase: t * 2.2, amplitude: 3.5)
-                    .fill(LinearGradient(colors: [tint.opacity(0.10), tint.opacity(0.30)], startPoint: .top, endPoint: .bottom))
-                Wave(level: level, phase: t * 1.6 + 1.7, amplitude: 2.5)
-                    .fill(tint.opacity(0.10))
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-private struct Wave: Shape {
-    var level: Double
-    let phase: Double
-    let amplitude: CGFloat
-
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let top = rect.maxY - rect.height * CGFloat(level)
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX, y: top))
-        let steps = 48
-        for i in 0...steps {
-            let x = rect.minX + rect.width * CGFloat(i) / CGFloat(steps)
-            let y = top + amplitude * CGFloat(sin(Double(i) / Double(steps) * .pi * 3 + phase))
-            p.addLine(to: CGPoint(x: x, y: y))
-        }
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        p.closeSubpath()
-        return p
-    }
-}
+/// « 45 min », « 1 h 15 ».
+func minutesText(_ m: Int) -> String { m >= 60 ? tr("%d h %02d", m / 60, m % 60) : tr("%d min", m) }

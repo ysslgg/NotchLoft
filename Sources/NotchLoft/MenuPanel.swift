@@ -1,31 +1,37 @@
 import AppKit
 import SwiftUI
 
-// Menu de la barre des menus, sous forme de panneau : actions rapides en tuiles, Pomodoro en direct, puis les
-// réglages rangés en sections dépliables (une seule ouverte à la fois). Aucun sous-menu en cascade : les
-// listes de choix s'ouvrent sur place.
+// Menu de la barre des menus, sous forme de panneau : une seule liste, sans blocs. Les actions, le Pomodoro en direct,
+// puis les réglages en sections dépliables (une seule ouverte à la fois), séparés par de simples filets. Aucun
+// sous-menu en cascade : les listes de choix s'ouvrent sur place.
 
 struct MenuPanel: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var updates = UpdateChecker.shared
     @State private var section: MenuSection?
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             header
+            MenuSeparator()
             if settings.enableClipboard { quickActions }
             ReviewRow(store: ToolsHub.shared.clipboard) { run { ClipLibrary.shared.show(review: true) } }
-            if settings.enablePomodoro { MenuPomodoroCard() }
-            VStack(spacing: 4) {
-                ForEach(MenuSection.allCases.filter { $0 != .pomodoro || settings.enablePomodoro }) { s in
-                    MenuSectionView(section: s, open: $section) { content(for: s) }
-                }
+            if settings.enablePomodoro {
+                MenuSeparator()
+                MenuPomodoroRow()
             }
+            MenuSeparator()
+            ForEach(MenuSection.allCases.filter { $0 != .pomodoro || settings.enablePomodoro }) { s in
+                MenuSectionView(section: s, open: $section) { content(for: s) }
+            }
+            MenuSeparator()
             footer
         }
-        .padding(14)
+        .padding(8)
         .frame(width: MenuPanelController.width)
         .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(theme.text)
         .focusEffectDisabled()
         .id(settings.language.rawValue)
     }
@@ -41,44 +47,35 @@ struct MenuPanel: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 34, height: 34)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("NotchLoft").font(.system(size: 14, weight: .semibold))
-                Text(tr("Version %@", updates.currentVersion))
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
-            }
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
+            Text("NotchLoft").font(.nlSection)
             Spacer(minLength: 0)
             if case .available(let version, let url) = updates.state {
                 Button { run { NSWorkspace.shared.open(url) } } label: {
                     Label(version, systemImage: "arrow.down.circle.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 9).frame(height: 24)
-                        .background(Capsule().fill(Color.accentColor))
-                        .foregroundStyle(.white)
+                        .font(.nlLabel).foregroundStyle(theme.accent)
+                        .frame(height: 28).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ThemedPressStyle())
                 .help(tr("⬆︎ Download version %@", version))
+            } else {
+                Text(tr("Version %@", updates.currentVersion)).font(.nlMeta).foregroundStyle(theme.textSecondary)
             }
         }
+        .padding(.horizontal, MenuRow.inset)
+        .frame(height: 42)
     }
 
     // MARK: Actions rapides
 
-    private var quickActions: some View {
-        HStack(spacing: 8) {
-            ActionTile(symbol: "keyboard", title: tr("Quick paste"), detail: settings.quickPasteShortcut.label) {
-                run { QuickPaste.shared.show() }
-            }
-            ActionTile(symbol: "books.vertical", title: tr("Library"), detail: nil) {
-                run { ClipLibrary.shared.show() }
-            }
-            ActionTile(symbol: settings.pauseCapture ? "play.fill" : "pause.fill",
-                       title: settings.pauseCapture ? tr("Resume") : tr("Pause"),
-                       detail: settings.pauseCapture ? tr("Capture paused") : tr("Capture on"),
-                       highlighted: settings.pauseCapture) {
-                settings.pauseCapture.toggle()
-            }
+    @ViewBuilder private var quickActions: some View {
+        MenuRow(symbol: "keyboard", title: tr("Quick paste"), detail: settings.quickPasteShortcut.label) {
+            run { QuickPaste.shared.show() }
+        }
+        MenuRow(symbol: "books.vertical", title: tr("Library")) { run { ClipLibrary.shared.show() } }
+        MenuRow(symbol: settings.pauseCapture ? "play" : "pause", title: settings.pauseCapture ? tr("Resume capture") : tr("Pause capture"),
+                tint: settings.pauseCapture ? Palette.amber : nil) {
+            settings.pauseCapture.toggle()
         }
     }
 
@@ -86,51 +83,12 @@ struct MenuPanel: View {
 
     @ViewBuilder private func content(for s: MenuSection) -> some View {
         switch s {
-        case .clipboard: clipboardSection
+        case .clipboard: ClipboardSettings(run: run)
         case .tools: toolsSection
         case .appearance: appearanceSection
         case .pomodoro: pomodoroSection
         case .announcements: announcementsSection
         case .behavior: behaviorSection
-        }
-    }
-
-    private var clipboardSection: some View {
-        VStack(spacing: 0) {
-            PickerRow(tr("Clicking a clip"), selection: $settings.clipClick) {
-                ForEach(ClipClickAction.allCases) { Text($0.label).tag($0) }
-            }
-            PickerRow(tr("Card size"), selection: $settings.clipCardSize) {
-                ForEach(ClipCardSize.allCases) { Text($0.label).tag($0) }
-            }
-            SwitchRow(tr("Show filters"), isOn: $settings.showClipFilters)
-            RowDivider()
-            SwitchRow(tr("Keyboard shortcuts (quick paste, ⌃⌘1…9)"), isOn: $settings.clipShortcuts)
-            PickerRow(tr("Quick paste shortcut"), selection: $settings.quickPasteShortcut) {
-                ForEach(QuickPasteShortcut.allCases) { Text($0.label).tag($0) }
-            }
-            .disabled(!settings.clipShortcuts)
-            SwitchRow(tr("Text shortcuts (;trigger)"), isOn: $settings.textShortcuts)
-            SwitchRow(tr("Recognize text in images (OCR)"), isOn: $settings.clipOCR)
-            RowDivider()
-            PickerRow(tr("Max size for images and files"), selection: $settings.clipMaxMB) {
-                ForEach(clipSizeLimits, id: \.self) { mb in Text(mb == 0 ? tr("No limit") : "\(mb) MB").tag(mb) }
-            }
-            SwitchRow(tr("Skip images"), isOn: $settings.skipImages)
-            SwitchRow(tr("Skip files"), isOn: $settings.skipFiles)
-            RowDivider()
-            if !Paster.isTrusted {
-                LinkRow(tr("Allow automatic paste (Accessibility)…"), symbol: "lock.open") {
-                    Paster.ensureTrusted()
-                    Paster.openAccessibilitySettings()
-                }
-            }
-            LinkRow(tr("Clear history (keep favorites)"), symbol: "trash") {
-                ToolsHub.shared.clipboard.clearAll()
-            }
-            LinkRow(tr("Clear everything, favorites included"), symbol: "trash.fill", destructive: true) {
-                ToolsHub.shared.clipboard.clearAll(keepFavorites: false)
-            }
         }
     }
 
@@ -163,37 +121,55 @@ struct MenuPanel: View {
 
     private var appearanceSection: some View {
         VStack(spacing: 0) {
+            Text(tr("Visual style")).font(.nlBody).frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+            StylePicker().padding(.bottom, Space.s)
+            accentPicker
+            RowDivider()
             PickerRow(tr("Page on open"), selection: $settings.openPage) {
                 Text(tr("Last used")).tag("last")
                 ForEach(NotchPage.enabled) { Text($0.title).tag($0.rawValue) }
             }
             HStack {
-                Text(tr("Selection color")).font(.system(size: 12))
-                Spacer(minLength: 8)
-                HStack(spacing: 7) {
-                    ForEach(AccentChoice.allCases) { c in
-                        Button { settings.accent = c } label: {
-                            Circle().fill(c.color).frame(width: 16, height: 16)
-                                .overlay(Circle().strokeBorder(.primary.opacity(0.15), lineWidth: 0.5))
-                                .padding(2.5)
-                                .overlay(Circle().strokeBorder(settings.accent == c ? Color.primary.opacity(0.7) : .clear,
-                                                               lineWidth: 1.5))
-                        }
-                        .buttonStyle(.plain)
-                        .help(c.label)
-                    }
-                }
-            }
-            .frame(minHeight: 30)
-            HStack {
                 Text(tr("Language")).font(.system(size: 12))
                 Spacer(minLength: 8)
-                Picker("", selection: $settings.language) {
+                Picker(tr("Language"), selection: $settings.language) {
                     ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
                 }
                 .labelsHidden().pickerStyle(.segmented).fixedSize()
             }
             .frame(minHeight: 30)
+        }
+    }
+
+    /// Le nom de la couleur choisie est écrit : la pastille cochée ne suffit pas à qui distingue mal les couleurs.
+    private var accentPicker: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(tr("Selection color")).font(.nlBody)
+                Spacer(minLength: 8)
+                Text(settings.accent.label).font(.nlBody).foregroundStyle(theme.textSecondary)
+            }
+            .frame(minHeight: 26)
+            HStack(spacing: 0) {
+                ForEach(AccentChoice.allCases) { c in
+                    let on = settings.accent == c
+                    Button { settings.accent = c } label: {
+                        Circle().fill(c.color).frame(width: 18, height: 18)
+                            .overlay {
+                                if on { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.ink) }
+                            }
+                            .padding(3)
+                            .overlay(Circle().strokeBorder(on ? theme.text.opacity(0.8) : .clear, lineWidth: 1.5))
+                            .frame(maxWidth: .infinity, minHeight: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(ThemedPressStyle())
+                    .help(c.label)
+                    .accessibilityLabel(c.label)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, -5)   // la première pastille s'aligne sur le texte
         }
     }
 
@@ -251,26 +227,74 @@ struct MenuPanel: View {
     // MARK: Pied
 
     private var footer: some View {
-        HStack(spacing: 6) {
-            FooterButton(symbol: "checkmark.shield", title: tr("Permissions")) {
-                run { Onboarding.shared.show(page: .permissions) }
-            }
-            FooterButton(symbol: "sparkles", title: tr("Tutorial")) {
-                run { Onboarding.shared.show(page: .welcome) }
-            }
+        HStack(spacing: Space.l) {
+            FooterButton(title: tr("Permissions")) { run { Onboarding.shared.show(page: .permissions) } }
+            FooterButton(title: tr("Tutorial")) { run { Onboarding.shared.show(page: .welcome) } }
             Spacer(minLength: 0)
-            Button { NSApp.terminate(nil) } label: {
-                HStack(spacing: 4) {
-                    Text(tr("Quit"))
-                    Text("⌘Q").foregroundStyle(.secondary)
-                }
-                .font(.system(size: 11.5, weight: .medium))
-                .padding(.horizontal, 10).frame(height: 26)
-                .background(Capsule().fill(.primary.opacity(0.07)))
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut("q")
+            FooterButton(title: tr("Quit"), detail: "⌘Q") { NSApp.terminate(nil) }
+                .keyboardShortcut("q")
         }
+        .padding(.horizontal, MenuRow.inset)
+    }
+}
+
+// MARK: - Presse-papiers
+
+/// D'abord ce qu'on change souvent. Le reste, réglé une fois pour toutes, se déplie sur place.
+private struct ClipboardSettings: View {
+    /// Referme le menu avant d'agir.
+    let run: (@escaping () -> Void) -> Void
+    @ObservedObject private var settings = Settings.shared
+    @State private var showsMore = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PickerRow(tr("Clicking a clip"), selection: $settings.clipClick) {
+                ForEach(ClipClickAction.allCases) { Text($0.label).tag($0) }
+            }
+            PickerRow(tr("Card size"), selection: $settings.clipCardSize) {
+                ForEach(ClipCardSize.allCases) { Text($0.label).tag($0) }
+            }
+            PickerRow(tr("Keyboard shortcuts"), selection: $settings.quickPasteChoice) {
+                ForEach(QuickPasteShortcut.allCases) { Text(tr("%@ and ⌃⌘1…9", $0.label)).tag(Optional($0)) }
+                Text(tr("Off")).tag(QuickPasteShortcut?.none)
+            }
+            SwitchRow(tr("Text shortcuts (;trigger)"), isOn: $settings.textShortcuts)
+            if !Paster.isTrusted {
+                LinkRow(tr("Allow automatic paste…"), symbol: "lock.open") {
+                    Paster.ensureTrusted()
+                    Paster.openAccessibilitySettings()
+                }
+            }
+            DisclosureRow(title: tr("More options"), isOpen: showsMore) {
+                withAnimation(theme.motion.resize) { showsMore.toggle() }
+            }
+            if showsMore {
+                saved.transition(.asymmetric(insertion: .opacity.animation(theme.motion.pageIn),
+                                             removal: .opacity.animation(theme.motion.pageOut)))
+            }
+            RowDivider()
+            LinkRow(tr("Clear history (keep favorites)") + "…", symbol: "trash") {
+                run { ClearHistory.ask(store: ToolsHub.shared.clipboard, keepFavorites: true) }
+            }
+            LinkRow(tr("Clear everything, favorites included") + "…", symbol: "trash.fill", destructive: true) {
+                run { ClearHistory.ask(store: ToolsHub.shared.clipboard, keepFavorites: false) }
+            }
+        }
+    }
+
+    private var saved: some View {
+        VStack(spacing: 0) {
+            SwitchRow(tr("Recognize text in images"), isOn: $settings.clipOCR)
+            SwitchRow(tr("Skip images"), isOn: $settings.skipImages)
+            SwitchRow(tr("Skip files"), isOn: $settings.skipFiles)
+            PickerRow(tr("Maximum size"), selection: $settings.clipMaxMB) {
+                ForEach(clipSizeLimits, id: \.self) { mb in Text(mb == 0 ? tr("No limit") : tr("%d MB", mb)).tag(mb) }
+            }
+            SwitchRow(tr("Show filters"), isOn: $settings.showClipFilters)
+        }
+        .padding(.leading, Space.m)
     }
 }
 
@@ -293,24 +317,12 @@ enum MenuSection: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .clipboard: "doc.on.clipboard.fill"
-        case .tools: "square.grid.2x2.fill"
-        case .appearance: "paintpalette.fill"
+        case .clipboard: "doc.on.clipboard"
+        case .tools: "square.grid.2x2"
+        case .appearance: "paintpalette"
         case .pomodoro: "timer"
-        case .announcements: "bell.badge.fill"
-        case .behavior: "gearshape.fill"
-        }
-    }
-
-    /// Couleur de la pastille, comme dans les Réglages Système.
-    var tint: Color {
-        switch self {
-        case .clipboard: Color(red: 0.2, green: 0.5, blue: 1)
-        case .tools: Color(red: 0.45, green: 0.45, blue: 0.5)
-        case .appearance: Color(red: 0.95, green: 0.35, blue: 0.55)
-        case .pomodoro: PomodoroPhase.focus.color
-        case .announcements: Color(red: 1, green: 0.6, blue: 0.1)
-        case .behavior: Color(red: 0.55, green: 0.55, blue: 0.6)
+        case .announcements: "bell"
+        case .behavior: "gearshape"
         }
     }
 }
@@ -319,7 +331,7 @@ private struct MenuSectionView<Content: View>: View {
     let section: MenuSection
     @Binding var open: MenuSection?
     @ViewBuilder let content: () -> Content
-    @State private var hover = false
+    @Environment(\.theme) private var theme
 
     private var isOpen: Bool { open == section }
 
@@ -327,136 +339,140 @@ private struct MenuSectionView<Content: View>: View {
         VStack(spacing: 0) {
             // Animation explicite : le fond et l'ombre du panneau, hors de cette vue, doivent suivre la hauteur.
             // Dépli sans rebond : la hauteur glisse, le contenu apparaît en fondu une fois la place faite.
-            Button { withAnimation(.smooth(duration: 0.3)) { open = isOpen ? nil : section } } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: section.symbol)
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 24, height: 24)
-                        .background(RoundedRectangle(cornerRadius: 6.5, style: .continuous).fill(section.tint.gradient))
-                    Text(section.title).font(.system(size: 13, weight: .medium))
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(isOpen ? 90 : 0))
-                }
-                .padding(.horizontal, 8).frame(height: 36)
-                .contentShape(Rectangle())
+            MenuRow(symbol: section.symbol, title: section.title, chevron: isOpen) {
+                withAnimation(theme.motion.resize) { open = isOpen ? nil : section }
             }
-            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? tr("Expanded") : tr("Collapsed"))
 
             if isOpen {
                 content()
-                    .padding(.horizontal, 10).padding(.bottom, 8)
-                    .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.08)),
-                                            removal: .opacity.animation(.easeIn(duration: 0.1))))
+                    .padding(.horizontal, MenuRow.inset).padding(.top, 2).padding(.bottom, Space.m)
+                    .transition(.asymmetric(insertion: .opacity.animation(theme.motion.pageIn),
+                                            removal: .opacity.animation(theme.motion.pageOut)))
             }
         }
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
-            .fill(.primary.opacity(isOpen ? 0.06 : (hover ? 0.045 : 0))))
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .onHover { hover = $0 }
-        .animation(.easeOut(duration: 0.12), value: hover)
+        .clipped()
     }
 }
 
 // MARK: - Pomodoro
 
-private struct MenuPomodoroCard: View {
+private struct MenuPomodoroRow: View {
     @ObservedObject private var timer = PomodoroTimer.shared
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             ZStack {
-                Circle().stroke(.primary.opacity(0.1), lineWidth: 3.5)
+                Circle().stroke(theme.line, lineWidth: 2.5)
                 Circle().trim(from: 0, to: timer.active ? timer.fraction : 0)
-                    .stroke(timer.phase.color, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    .stroke(timer.phase.color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.3), value: timer.fraction)
-                Image(systemName: timer.phase.symbol)
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(timer.phase.color)
+                    .animation(theme.motion.gauge, value: timer.fraction)
             }
-            .frame(width: 38, height: 38)
-            VStack(alignment: .leading, spacing: 0) {
+            .frame(width: 18, height: 18)
+            .accessibilityHidden(true)
+            if timer.autoStartAt != nil {
+                PomodoroTitle(stage: timer.stage, phase: timer.phase).font(.nlAction).lineLimit(1).fixedSize()
+            } else {
                 Text(timer.clock)
-                    .font(.system(size: 20, weight: .semibold).monospacedDigit())
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.smooth(duration: 0.3), value: timer.clock)
-                Text(timer.phase.title + " · " + (timer.running ? tr("running") : (timer.active ? tr("paused") : tr("ready"))))
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .font(.system(size: 15).monospacedDigit()).fixedSize()
+                Text(timer.phase.title).font(.nlBody).foregroundStyle(theme.textSecondary).lineLimit(1)
             }
             Spacer(minLength: 0)
-            HStack(spacing: 6) {
-                RoundIcon(symbol: "arrow.counterclockwise", help: tr("Reset")) { timer.reset() }
-                RoundIcon(symbol: "forward.end.fill", help: tr("Skip to next")) { timer.skip() }
-                Button { timer.toggle() } label: {
-                    Image(systemName: timer.running ? "pause.fill" : "play.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(timer.phase.color.gradient))
-                        .contentTransition(.symbolEffect(.replace))
+            HStack(spacing: 2) {
+                // Démarrage automatique : l'annuler reste possible d'ici, même si la carte n'a pas pu s'afficher.
+                if timer.autoStartAt != nil {
+                    ActionButton(title: tr("Not now")) { timer.postpone() }
+                } else {
+                    MenuIcon(symbol: "arrow.counterclockwise", help: tr("Reset")) { timer.reset() }
+                    MenuIcon(symbol: "forward.end", help: tr("Skip to next")) { timer.skip() }
                 }
-                .buttonStyle(.plain)
-                .help(timer.running ? tr("Pause") : (timer.active ? tr("Resume") : tr("Start")))
+                MenuIcon(symbol: timer.running ? "pause.fill" : "play.fill",
+                         help: timer.running ? tr("Pause") : (timer.active ? tr("Resume") : tr("Start"))) { timer.toggle() }
             }
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(timer.phase.color.opacity(0.12)))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(timer.phase.color.opacity(0.25), lineWidth: 0.5))
-        .animation(.easeInOut(duration: 0.3), value: timer.phase)
+        .padding(.leading, MenuRow.inset).padding(.trailing, 3)
+        .frame(height: 36)
+        .animation(theme.motion.cardIn, value: timer.phase)
     }
 }
 
 // MARK: - Éléments
 
-private struct ActionTile: View {
-    let symbol: String
-    let title: String
-    let detail: String?
-    var highlighted = false
-    let action: () -> Void
-    @State private var hover = false
-
+private struct MenuSeparator: View {
+    @Environment(\.theme) private var theme
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(highlighted ? Color.orange : Color.accentColor)
-                    .frame(height: 18)
-                    .contentTransition(.symbolEffect(.replace))
-                Text(title).font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
-                Text(detail ?? " ").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, 9)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.primary.opacity(hover ? 0.1 : 0.06)))
-            .scaleEffect(hover ? 1.02 : 1)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hover = $0 }
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hover)
+        Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, MenuRow.inset).padding(.vertical, 6)
     }
 }
 
-private struct RoundIcon: View {
+/// Fond d'une ligne survolée, le même dans tout le menu.
+private struct RowHighlight: View {
+    let on: Bool
+    @Environment(\.theme) private var theme
+    var body: some View {
+        RoundedRectangle(cornerRadius: theme.isGlass ? 10 : 7, style: .continuous).fill(.white.opacity(on ? 0.09 : 0))
+    }
+}
+
+private struct MenuRow: View {
+    static let inset: CGFloat = 10
+
+    let symbol: String
+    let title: String
+    var detail: String?
+    var tint: Color?
+    /// nil : ligne simple. Sinon, section dépliable, ouverte ou non.
+    var chevron: Bool?
+    let action: () -> Void
+    @State private var hover = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(tint ?? theme.textSecondary).frame(width: 18)
+                Text(title).font(.nlAction).foregroundStyle(tint ?? theme.text)
+                Spacer(minLength: 0)
+                if let detail { Text(detail).font(.nlBody).foregroundStyle(theme.textSecondary) }
+                if let chevron {
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .medium)).foregroundStyle(theme.textSecondary)
+                        .rotationEffect(.degrees(chevron ? 90 : 0))
+                }
+            }
+            .lineLimit(1)
+            .padding(.horizontal, Self.inset)
+            .frame(height: 32)
+            .background(RowHighlight(on: hover))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ThemedPressStyle())
+        .onHover { hover = $0 }
+        .animation(theme.motion.hover, value: hover)
+    }
+}
+
+private struct MenuIcon: View {
     let symbol: String
     let help: String
     let action: () -> Void
     @State private var hover = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(.primary.opacity(hover ? 0.14 : 0.08)))
+            Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(hover ? theme.text : theme.textSecondary)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 30, height: 28)
+                .background(RowHighlight(on: hover))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ThemedPressStyle())
         .help(help)
+        .accessibilityLabel(help)
         .onHover { hover = $0 }
+        .animation(theme.motion.hover, value: hover)
     }
 }
 
@@ -466,6 +482,7 @@ private struct SwitchRow: View {
     /// Précision discrète sous le titre.
     var note: String?
     @Binding var isOn: Bool
+    @Environment(\.theme) private var theme
 
     init(_ title: String, symbol: String? = nil, note: String? = nil, isOn: Binding<Bool>) {
         self.title = title
@@ -477,20 +494,47 @@ private struct SwitchRow: View {
     var body: some View {
         HStack(spacing: 8) {
             if let symbol {
-                Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 16)
+                Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(theme.textSecondary).frame(width: 16)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if let note {
-                    Text(note).font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(note).font(.system(size: 11)).foregroundStyle(theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.vertical, note == nil ? 0 : 4)
             .layoutPriority(note == nil ? 0 : 1)   // une précision prend toute la largeur, sur moins de lignes
             Spacer(minLength: 8)
-            Toggle("", isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(theme.accent)
         }
         .frame(minHeight: 28)
+    }
+}
+
+/// Réglages moins courants, repliés dans une section déjà ouverte.
+private struct DisclosureRow: View {
+    let title: String
+    let isOpen: Bool
+    let action: () -> Void
+    @State private var hover = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Space.s) {
+                Text(title).font(.nlBody)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .medium)).foregroundStyle(theme.textSecondary)
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+            }
+            .foregroundStyle(hover ? theme.accent : theme.text)
+            .frame(minHeight: 28)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ThemedPressStyle())
+        .onHover { hover = $0 }
+        .animation(theme.motion.hover, value: hover)
+        .accessibilityValue(isOpen ? tr("Expanded") : tr("Collapsed"))
     }
 }
 
@@ -509,8 +553,8 @@ private struct PickerRow<Value: Hashable, Options: View>: View {
         HStack(spacing: 8) {
             Text(title).font(.system(size: 12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            Picker("", selection: $selection, content: options)
-                .labelsHidden().pickerStyle(.menu).controlSize(.small).fixedSize()
+            Picker(title, selection: $selection, content: options)
+                .labelsHidden().pickerStyle(.menu).buttonStyle(.borderless).fixedSize()
         }
         .frame(minHeight: 28)
     }
@@ -520,22 +564,22 @@ private struct PickerRow<Value: Hashable, Options: View>: View {
 private struct ReviewRow: View {
     @ObservedObject var store: ClipboardStore
     let action: () -> Void
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let n = store.toReview.count
         if n > 0 {
             Button(action: action) {
                 HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.shield.fill").foregroundStyle(.orange)
-                    Text(tr("Sensitive multi-clips to review: %d", n)).font(.system(size: 12, weight: .medium))
+                    Image(systemName: "exclamationmark.shield").font(.system(size: 13)).foregroundStyle(Palette.amber).frame(width: 18)
+                    Text(tr("Sensitive multi-clips to review: %d", n)).font(.nlBody)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .medium)).foregroundStyle(theme.textSecondary)
                 }
-                .padding(.horizontal, 10).frame(minHeight: 32)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.orange.opacity(0.14)))
+                .padding(.horizontal, MenuRow.inset).frame(minHeight: 32)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ThemedPressStyle())
         }
     }
 }
@@ -546,6 +590,7 @@ private struct LinkRow: View {
     var destructive = false
     let action: () -> Void
     @State private var hover = false
+    @Environment(\.theme) private var theme
 
     init(_ title: String, symbol: String, destructive: Bool = false, action: @escaping () -> Void) {
         self.title = title
@@ -561,34 +606,39 @@ private struct LinkRow: View {
                 Text(title).font(.system(size: 12))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(destructive ? Color.red : (hover ? Color.accentColor : Color.primary))
+            .foregroundStyle(destructive ? Palette.coral : (hover ? theme.accent : theme.text))
             .frame(minHeight: 28)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ThemedPressStyle())
         .onHover { hover = $0 }
     }
 }
 
+/// Entre deux groupes de réglages d'une même section : un blanc suffit.
 private struct RowDivider: View {
-    var body: some View { Divider().padding(.vertical, 4) }
+    var body: some View { Color.clear.frame(height: 10) }
 }
 
 private struct FooterButton: View {
-    let symbol: String
     let title: String
+    var detail: String?
     let action: () -> Void
     @State private var hover = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 11.5, weight: .medium))
-                .padding(.horizontal, 10).frame(height: 26)
-                .background(Capsule().fill(.primary.opacity(hover ? 0.12 : 0.07)))
+            HStack(spacing: 6) {
+                Text(title).foregroundStyle(hover ? theme.text : theme.textSecondary)
+                if let detail { Text(detail).foregroundStyle(theme.textSecondary) }
+            }
+            .font(.nlBody)
+            .frame(height: 28)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ThemedPressStyle())
         .onHover { hover = $0 }
+        .animation(theme.motion.hover, value: hover)
     }
 }
-

@@ -176,8 +176,11 @@ final class NotchWindowController {
             return
         }
         let target = CGPoint(x: screen.frame.midX, y: screen.frame.maxY - ui.geometry.notchHeight / 2)
-        animator.fly(image: shot.image, screen: screen, target: target,
-                     from: NativeThumbWatcher.shared.recentFrame()) { [weak self] in
+        // Sans vignette macOS (captures instantanées), l'animation garde son départ habituel, dans le coin.
+        let from = NativeThumbWatcher.shared.recentFrame()
+            ?? (ScreenCapturePrefs.showsThumbnail
+                ? NativeThumbWatcher.expectedFrame(for: shot.image.size, on: screen) : nil)
+        animator.fly(image: shot.image, screen: screen, target: target, from: from) { [weak self] in
             guard let self else { return }
             self.peekShelf()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.tools.shelf.release(shot.url) }

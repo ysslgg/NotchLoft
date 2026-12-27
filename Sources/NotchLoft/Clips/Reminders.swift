@@ -66,12 +66,14 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func set(_ item: ClipItem, at date: Date?) {
+        guard store?.item(item.id)?.isLocked == false else { return }
         requestAuth()
         store?.update(item.id) { $0.reminder = date }
         if let date { store?.flash(tr("Reminder set: %@", Self.format(date))) }
     }
 
     func setOnReturn(_ item: ClipItem, _ on: Bool) {
+        guard store?.item(item.id)?.isLocked == false else { return }
         requestAuth()
         store?.update(item.id) { $0.remindOnReturn = on }
         if on { store?.flash(tr("Reminder when you return to %@", item.appName ?? "")) }
@@ -90,7 +92,7 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
         guard let store else { return }
         let now = Date()
         for it in store.items where (it.reminder ?? .distantFuture) <= now {
-            store.update(it.id) { $0.reminder = nil }
+            store.apply(it.id) { $0.reminder = nil }
             notify(it)
         }
     }
@@ -98,7 +100,7 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
     private func appActivated(_ bundle: String?) {
         guard let store, let bundle else { return }
         for it in store.items where it.remindOnReturn && it.appBundle == bundle {
-            store.update(it.id) { $0.remindOnReturn = false }
+            store.apply(it.id) { $0.remindOnReturn = false }
             notify(it)
         }
     }

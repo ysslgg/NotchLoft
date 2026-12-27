@@ -133,69 +133,45 @@ final class PermissionCenter: ObservableObject {
 
 struct PermissionsList: View {
     @ObservedObject private var center = PermissionCenter.shared
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             ForEach(Permission.allCases) { p in
-                let ok = center.granted[p] ?? false
-                HStack(spacing: 12) {
-                    Image(systemName: p.symbol)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(Color.white.opacity(0.1)))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(p.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                        Text(p.why).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
-                    }
-                    Spacer(minLength: 8)
-                    if ok {
-                        Label(tr("Allowed"), systemImage: "checkmark.circle.fill")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.35, green: 0.85, blue: 0.5))
-                    } else {
-                        if p != .notifications && p != .screenshots {
-                            // Si l'app n'est pas dans la liste des Réglages : la montrer pour l'y glisser (ou via +).
-                            Button {
-                                NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
-                            } label: {
-                                Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 28, height: 28).background(Circle().fill(Color.white.opacity(0.12)))
-                            }
-                            .buttonStyle(.plain)
-                            .help(tr("Not in the list? Show this copy of NotchLoft in the Finder, then drag it into the list (or use +)."))
-                        }
-                        Button { center.request(p) } label: {
-                            Text(tr("Allow…")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
-                                .padding(.horizontal, 14).frame(height: 28)
-                                .background(Capsule().fill(Color.white))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 14).padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
+                if p != Permission.allCases.first { Rectangle().fill(theme.line).frame(height: 1).padding(.leading, 40) }
+                row(p)
             }
-            Text(tr("NotchLoft not in the list in System Settings? Click 🔍 to show this copy of the app, then drag it into the list or add it with +."))
-                .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.center)
-                .padding(.top, 2)
-            Text(tr("Only allow what you use. After an update, macOS may ask again because the app isn't signed by Apple."))
-                .font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
-                .multilineTextAlignment(.center)
-                .padding(.top, 2)
         }
+        .padding(.horizontal, 14)
+        .background(OutlineBox())
         .onAppear { center.startWatching() }
         .onDisappear { center.stopWatching() }
+    }
+
+    private func row(_ p: Permission) -> some View {
+        HStack(spacing: Space.m) {
+            Image(systemName: p.symbol).font(.system(size: 15)).foregroundStyle(theme.textSecondary).frame(width: 28).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.title).font(.nlAction).foregroundStyle(theme.text)
+                Text(p.why).font(.nlBody).foregroundStyle(theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: Space.s)
+            if center.granted[p] ?? false {
+                Label(tr("Allowed"), systemImage: "checkmark").font(.nlLabel).foregroundStyle(Palette.mint).fixedSize()
+            } else {
+                ActionButton(title: tr("Allow…")) { center.request(p) }
+                    .accessibilityLabel(tr("Allow…") + " " + p.title)
+            }
+        }
+        .frame(minHeight: 52)
     }
 }
 
 // MARK: - Accueil et tutoriel
 
 enum OnboardingPage: Int, CaseIterable {
-    case welcome, notch, quickPaste, organize, tools, permissions
+    case welcome, paste, style, permissions
 }
 
 /// Fenêtre d'accueil (premier lancement), tutoriel et vérification des autorisations.
@@ -208,7 +184,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
     static var isDone: Bool { UserDefaults.standard.bool(forKey: "onboardingDone") }
 
     func showIfNeeded() {
-        // Aide aux captures : NOTCHLOFT_ONBOARDING_PAGE=0…5 ouvre directement cette page du tutoriel.
+        // Aide aux captures : NOTCHLOFT_ONBOARDING_PAGE=0…3 ouvre directement cette page du tutoriel.
         if let n = ProcessInfo.processInfo.environment["NOTCHLOFT_ONBOARDING_PAGE"].flatMap(Int.init),
            let p = OnboardingPage(rawValue: n) {
             show(page: p)
@@ -222,7 +198,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
         state.page = page
         state.permissionsOnly = page == .permissions && Self.isDone
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: OnboardingView.size),
                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
@@ -234,9 +210,17 @@ final class Onboarding: NSObject, NSWindowDelegate {
             w.center()
             window = w
         }
-        window?.title = tr("Welcome to NotchLoft")
-        window?.contentView = NSHostingView(rootView: OnboardingView(state: state) { [weak self] in self?.finish() })
-        if let window { WindowActivation.bringForward(window) }
+        window?.title = state.permissionsOnly ? tr("Permissions") : tr("Welcome to NotchLoft")
+        let view = NSHostingView(rootView: ThemeRoot {
+            OnboardingView(state: state) { [weak self] in self?.finish() }.environment(\.inWindow, true)
+        })
+        // La fenêtre fixe la taille : sinon la vue y ajoute la hauteur de la barre de titre.
+        view.sizingOptions = []
+        window?.contentView = view
+        guard let window else { return }
+        WindowActivation.bringForward(window)
+        // Aucun bouton n'a le focus d'office ; Tab le donne.
+        DispatchQueue.main.async { window.makeFirstResponder(nil) }
     }
 
     func finish() {
@@ -257,340 +241,121 @@ final class OnboardingState: ObservableObject {
     @Published var page: OnboardingPage = .welcome
     /// Ouvert depuis « Vérifier les autorisations » : seulement la liste, sans les autres pages.
     @Published var permissionsOnly = false
+
+    func go(_ d: Int) {
+        if let p = OnboardingPage(rawValue: page.rawValue + d) { page = p }
+    }
 }
 
+/// Quatre pages, une idée chacune : ouvrir l'encoche, coller, choisir le style, autoriser. La démonstration se manipule.
 private struct OnboardingView: View {
+    static let size = CGSize(width: 760, height: 540)
+
     @ObservedObject var state: OnboardingState
     let done: () -> Void
     @ObservedObject private var settings = Settings.shared
-
-    private var pages: [OnboardingPage] { state.permissionsOnly ? [.permissions] : OnboardingPage.allCases }
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.05, green: 0.08, blue: 0.22), .black], startPoint: .top, endPoint: .center)
-                .ignoresSafeArea()
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            ZStack {
                 Group {
                     switch state.page {
-                    case .welcome: welcome
-                    case .notch: notch
-                    case .quickPaste: quickPaste
-                    case .organize: organize
-                    case .tools: tools
-                    case .permissions: permissions
+                    case .welcome: page(tr("Welcome to NotchLoft"), tr("Everything you copy, and your tools, live in the notch. Hover it to open it.")) { NotchDemo() }
+                    case .paste: page(tr("Find it, paste it"), tr("Three ways to use a clip, from any app.")) { PasteGuide(shortcut: settings.quickPasteShortcut.label) }
+                    case .style: page(tr("Pick your style"), tr("Optional. You can change it anytime from the menu bar.")) { StylePicker(large: true).frame(width: 560) }
+                    case .permissions: page(tr("Allow access"), tr("macOS asks for your consent. Only allow what you use.")) { permissions }
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 30)),
-                                        removal: .opacity.combined(with: .offset(x: -30))))
                 .id(state.page)
-                footer
+                .transition(.notchPage(theme.motion))
             }
-            .padding(.horizontal, 44)
-            .padding(.top, 38)
-            .padding(.bottom, 26)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(theme.motion.pageIn, value: state.page)
+            footer
         }
-        .frame(width: 760, height: 540)
+        .padding(.horizontal, 44)
+        .padding(.top, 40)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(OnboardingBackdrop())
+        .ignoresSafeArea()
         .preferredColorScheme(.dark)
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: state.page)
+        .onChange(of: state.page) {
+            // Après un clic, macOS donnerait le focus au premier bouton de la nouvelle page.
+            guard NSApp.currentEvent?.type == .leftMouseUp else { return }
+            DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
+        }
         .id(settings.language.rawValue)
     }
 
-    // MARK: Pied : points, retour, suivant
-
-    private var footer: some View {
-        HStack {
-            if state.permissionsOnly {
-                Spacer()
-                primary(tr("Done")) { done() }
-            } else {
-                if state.page != .welcome {
-                    secondary(tr("Back")) { go(-1) }
-                } else {
-                    secondary(tr("Skip")) { done() }
-                }
-                Spacer()
-                HStack(spacing: 7) {
-                    ForEach(pages, id: \.rawValue) { p in
-                        Capsule().fill(Color.white.opacity(p == state.page ? 0.95 : 0.25))
-                            .frame(width: p == state.page ? 18 : 7, height: 7)
-                    }
-                }
-                Spacer()
-                if state.page == .permissions {
-                    primary(tr("Start using NotchLoft")) { done() }
-                } else {
-                    primary(state.page == .welcome ? tr("Get started") : tr("Next")) { go(1) }
-                }
+    private func page(_ title: String, _ detail: String, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 6) {
+                Text(title).font(.nlWindowTitle).foregroundStyle(theme.text).accessibilityAddTraits(.isHeader)
+                Text(detail).font(.nlAction).foregroundStyle(theme.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
-        }
-        .frame(height: 36)
-    }
-
-    private func go(_ d: Int) {
-        if let p = OnboardingPage(rawValue: state.page.rawValue + d) { state.page = p }
-    }
-
-    private func primary(_ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Text(t).font(.system(size: 13, weight: .semibold)).foregroundStyle(.black)
-                .padding(.horizontal, 18).frame(height: 34)
-                .background(Capsule().fill(Color.white))
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
-        .keyboardShortcut(.defaultAction)
-    }
-
-    private func secondary(_ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Text(t).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
-                .padding(.horizontal, 16).frame(height: 34)
-                .background(Capsule().fill(Color.white.opacity(0.1)))
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
-    }
-
-    // MARK: Pages
-
-    private func header(_ title: String, _ subtitle: String) -> some View {
-        VStack(spacing: 8) {
-            Text(title).font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
-            Text(subtitle).font(.system(size: 14)).foregroundStyle(.white.opacity(0.6))
-                .multilineTextAlignment(.center).frame(maxWidth: 520)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var welcome: some View {
-        VStack(spacing: 22) {
-            Spacer()
-            if let icon = NSApp.applicationIconImage {
-                Image(nsImage: icon).resizable().frame(width: 128, height: 128)
-                    .shadow(color: Color(red: 0.2, green: 0.4, blue: 1).opacity(0.5), radius: 30, y: 10)
-            }
-            header(tr("Welcome to NotchLoft"),
-                   tr("Your clipboard and tools, hidden in your MacBook's notch. Here's how it works in one minute."))
-            Spacer()
-        }
-    }
-
-    private var notch: some View {
-        VStack(spacing: 26) {
-            NotchDemo()
-            header(tr("Hover the notch"),
-                   tr("Move your pointer to the top of the screen, onto the notch: it opens. Everything you copy shows up as a card."))
-            tips([("cursorarrow.click", tr("Click a card to paste it into the app you're using.")),
-                  ("hand.draw", tr("Drag a card into any app, or onto the Desktop.")),
-                  ("eye", tr("Hover a card: preview, favorite or delete it."))])
-        }
-    }
-
-    private var quickPaste: some View {
-        VStack(spacing: 26) {
-            HStack(spacing: 10) { ForEach(settings.quickPasteShortcut.label.map(String.init), id: \.self) { keycap($0) } }
-                .padding(.top, 20)
-            header(tr("Paste from the keyboard"),
-                   tr("Press %@ in any app: the notch opens with search. Type a word, even one inside an image.", settings.quickPasteShortcut.label))
-            tips([("arrow.left.arrow.right", tr("← → to choose, Space to preview, ↩ to paste.")),
-                  ("number", tr("⌃⌘1 … ⌃⌘9 paste your latest copies without opening anything.")),
-                  ("textformat", tr("⇧↩ pastes as plain text, without formatting."))])
-        }
-    }
-
-    private var organize: some View {
-        VStack(spacing: 26) {
-            HStack(spacing: 14) {
-                bigIcon("star.fill"); bigIcon("folder"); bigIcon("keyboard"); bigIcon("bell")
-            }
-            .padding(.top, 20)
-            header(tr("Keep what matters"),
-                   tr("Your history stays on your Mac. Organize it from the notch or the library (↗ button)."))
-            tips([("star", tr("Favorites and collections are never erased automatically.")),
-                  ("keyboard", tr("Give a clip a text shortcut like ;hello and type it anywhere.")),
-                  ("bell", tr("Set a reminder on a clip, or get reminded when you return to its app."))])
-        }
-    }
-
-    private var tools: some View {
-        VStack(spacing: 22) {
-            header(tr("More tools in the notch"), tr("Switch with the round buttons under the notch."))
-                .padding(.top, 12)
-            VStack(spacing: 10) {
-                toolRow(.shelf, tr("Your latest screenshots fly into the notch; drag them anywhere."))
-                toolRow(.files, tr("Drop files on the notch to keep them at hand."))
-                toolRow(.convert, tr("Drop a file and pick a format: images, video, audio, documents…"))
-                toolRow(.system, tr("Battery, CPU, memory and disk at a glance."))
-            }
-            .frame(maxWidth: 560)
-            Text(tr("Tip: drag a file onto the notch to hang it or convert it."))
-                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+            .multilineTextAlignment(.center)
+            content().frame(maxHeight: .infinity)
         }
     }
 
     private var permissions: some View {
-        VStack(spacing: 12) {
-            header(tr("Allow access"),
-                   tr("macOS asks before an app can paste, read the keyboard or the screen. Allow what you need."))
-            PermissionsList().frame(maxWidth: 600)
+        VStack(spacing: Space.m) {
+            PermissionsList().frame(width: 600)
+            HStack(spacing: Space.m) {
+                Text(tr("NotchLoft missing from the list? Drag the app into it. macOS may ask again after an update."))
+                    .font(.nlBody).foregroundStyle(theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                ActionButton(title: tr("Show the app in the Finder")) { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
+            }
+            .frame(width: 600)
         }
     }
 
-    // MARK: Éléments
+    // MARK: Pied : retour, progression, suite
 
-    private func tips(_ rows: [(String, String)]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(rows, id: \.1) { symbol, text in
-                HStack(spacing: 12) {
-                    Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 30, height: 30).background(Circle().fill(Color.white.opacity(0.1)))
-                    Text(text).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8))
-                    Spacer(minLength: 0)
+    private var footer: some View {
+        ZStack {
+            if !state.permissionsOnly { progress }
+            HStack {
+                if !state.permissionsOnly {
+                    if state.page == .welcome { ActionButton(title: tr("Skip"), action: done) } else { ActionButton(title: tr("Back")) { state.go(-1) } }
                 }
+                Spacer()
+                let last = state.page == .permissions
+                ActionButton(title: !last ? tr("Next") : state.permissionsOnly ? tr("Done") : tr("Start using NotchLoft"), primary: true, strong: true) {
+                    if last { done() } else { state.go(1) }
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
-        .frame(maxWidth: 520)
+        .frame(height: 32)
     }
 
-    private func keycap(_ k: String) -> some View {
-        Text(k).font(.system(size: 30, weight: .semibold)).foregroundStyle(.white)
-            .frame(width: 64, height: 64)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.1)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.2), lineWidth: 1))
-    }
-
-    private func bigIcon(_ s: String) -> some View {
-        Image(systemName: s).font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
-            .frame(width: 64, height: 64)
-            .background(Circle().fill(Color.white.opacity(0.1)))
-    }
-
-    private func toolRow(_ p: NotchPage, _ text: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: p.symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 34, height: 34).background(Circle().fill(Color.white.opacity(0.1)))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(p.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                Text(text).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
+    private var progress: some View {
+        let all = OnboardingPage.allCases
+        return HStack(spacing: 6) {
+            ForEach(all, id: \.rawValue) { p in
+                Capsule().fill(p == state.page ? theme.accent : theme.textSecondary.opacity(0.4)).frame(width: p == state.page ? 16 : 6, height: 6)
             }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
+        .animation(theme.motion.slide, value: state.page)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Step %d of %d", state.page.rawValue + 1, all.count))
     }
 }
 
-/// Illustration de la page « Survole l'encoche » : un écran de Mac avec sa barre des menus, et l'encoche
-/// ouverte comme dans l'app (recherche, boutons, cartes). Elle s'ouvre une fois, en douceur, à l'arrivée.
-private struct NotchDemo: View {
-    @State private var open = false
-    private let screen = CGSize(width: 520, height: 200)
-    private let notchClosed = CGSize(width: 96, height: 16)
-    private let notchOpen = CGSize(width: 380, height: 132)
+/// Fond uni sous les explications ; en verre, un peu de la couleur d'accent remonte du bas.
+private struct OnboardingBackdrop: View {
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        ZStack(alignment: .top) {
-            // Fond d'écran et barre des menus
-            LinearGradient(colors: [Color(red: 0.16, green: 0.36, blue: 0.95), Color(red: 0.55, green: 0.8, blue: 1)],
-                           startPoint: .top, endPoint: .bottom)
-            HStack(spacing: 10) {
-                Image(systemName: "apple.logo").font(.system(size: 9, weight: .bold))
-                ForEach(0..<4, id: \.self) { i in Capsule().frame(width: [26, 30, 22, 34][i], height: 4) }
-                Spacer()
-                ForEach(0..<3, id: \.self) { _ in Circle().frame(width: 6, height: 6) }
-                Capsule().frame(width: 30, height: 4)
-            }
-            .foregroundStyle(.white.opacity(0.85))
-            .padding(.horizontal, 12)
-            .frame(height: 16)
-            .background(Color.black.opacity(0.18))
-
-            // Encoche
-            ZStack(alignment: .top) {
-                Color.black
-                content.opacity(open ? 1 : 0)
-            }
-            .frame(width: open ? notchOpen.width : notchClosed.width,
-                   height: open ? notchOpen.height : notchClosed.height, alignment: .top)
-            .clipShape(NotchShape(topRadius: open ? 9 : 4, bottomRadius: open ? 16 : 6))
-            .shadow(color: .black.opacity(open ? 0.35 : 0), radius: 12, y: 6)
-
-            // Pointeur posé sur l'encoche
-            Image(systemName: "cursorarrow")
-                .font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                .offset(x: 70, y: open ? 6 : 120)
-                .opacity(open ? 1 : 0.9)
-        }
-        .frame(width: screen.width, height: screen.height)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
-        .onAppear {
-            open = false
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.82).delay(0.35)) { open = true }
-        }
-    }
-
-    /// Contenu de l'encoche ouverte, en miniature : recherche, boutons ronds, cartes.
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 4) {
-                Image(systemName: "magnifyingglass").font(.system(size: 7, weight: .semibold))
-                Capsule().frame(width: 30, height: 3)
-                Spacer()
-                ForEach(0..<4, id: \.self) { _ in Circle().fill(Color.white.opacity(0.16)).frame(width: 11, height: 11) }
-            }
-            .foregroundStyle(.white.opacity(0.5))
-            .padding(.top, 5)
-            HStack(spacing: 4) {
-                Circle().fill(Color.white).frame(width: 11, height: 11)
-                ForEach(0..<3, id: \.self) { _ in Circle().fill(Color.white.opacity(0.16)).frame(width: 11, height: 11) }
-                Capsule().fill(Color.white).frame(width: 20, height: 11)
-                Capsule().fill(Color.white.opacity(0.16)).frame(width: 30, height: 11)
-                Capsule().fill(Color.white.opacity(0.16)).frame(width: 24, height: 11)
-            }
-            HStack(spacing: 6) {
-                card(caption: "#7C5CFF") { Color(red: 0.49, green: 0.36, blue: 1) }
-                card(caption: "") {
-                    ZStack(alignment: .topLeading) {
-                        Color(white: 0.17)
-                        VStack(alignment: .leading, spacing: 3) {
-                            ForEach(0..<3, id: \.self) { i in
-                                Capsule().fill(.white.opacity(0.55)).frame(width: [46, 38, 42][i], height: 3)
-                            }
-                        }
-                        .padding(6)
-                    }
-                }
-                card(caption: "1600 × 1000") {
-                    ZStack(alignment: .bottom) {
-                        LinearGradient(colors: [Color(red: 0.45, green: 0.4, blue: 0.9), Color(red: 1, green: 0.6, blue: 0.5)],
-                                       startPoint: .top, endPoint: .bottom)
-                        Ellipse().fill(Color(red: 0.25, green: 0.18, blue: 0.5)).frame(width: 80, height: 26).offset(y: 12)
-                    }
-                }
-                card(caption: "apple.com") {
-                    ZStack(alignment: .topLeading) {
-                        Color(white: 0.2)
-                        Image(systemName: "globe").font(.system(size: 10)).foregroundStyle(.white).padding(6)
-                    }
-                }
+        ZStack {
+            Palette.window
+            if theme.isGlass, !theme.accessibility.reduceTransparency {
+                LinearGradient(colors: [theme.accent.opacity(0), theme.accent.opacity(0.1)], startPoint: .center, endPoint: .bottom)
             }
         }
-        .padding(.horizontal, 14)
-    }
-
-    private func card<F: View>(caption: String, @ViewBuilder _ fill: () -> F) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            fill()
-            LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
-            if !caption.isEmpty {
-                Text(caption).font(.system(size: 6.5, weight: .bold)).foregroundStyle(.white).padding(5)
-            }
-        }
-        .frame(width: 80, height: 64)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

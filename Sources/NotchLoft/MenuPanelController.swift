@@ -79,7 +79,7 @@ final class MenuPanelController: NSObject {
         keepHighlighted()
         // Un tour de boucle pour que la hauteur soit connue, puis le panneau se déploie depuis l'icône.
         DispatchQueue.main.async { [self] in
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { model.shown = true }
+            withAnimation(ThemeStore.shared.theme.motion.menuIn) { model.shown = true }
         }
         installMonitors()
     }
@@ -109,7 +109,7 @@ final class MenuPanelController: NSObject {
         removeMonitors()
         item?.button?.highlight(false)
         item?.button?.isHighlighted = false
-        withAnimation(.easeIn(duration: 0.13)) { model.shown = false }
+        withAnimation(ThemeStore.shared.theme.motion.menuOut) { model.shown = false }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [self] in
             guard gen == generation else { return }
             panel?.orderOut(nil)
@@ -151,6 +151,7 @@ final class MenuPanelController: NSObject {
         let panel = MenuPanelWindow(contentRect: NSRect(x: 0, y: 0, width: Self.width + 2 * Self.margin, height: 600),
                                     styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
+        panel.appearance = NSAppearance(named: .darkAqua) // sombre dans les deux styles, comme l'encoche ; les alertes suivent le Mac
         panel.backgroundColor = .clear
         panel.hasShadow = false // ombre dessinée par SwiftUI, qui suit l'animation
         panel.isFloatingPanel = true
@@ -159,9 +160,9 @@ final class MenuPanelController: NSObject {
         panel.becomesKeyOnlyIfNeeded = false
         panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        let host = NSHostingView(rootView: MenuPanelRoot(model: model) { [weak self] h in
+        let host = NSHostingView(rootView: ThemeRoot { MenuPanelRoot(model: model) { [weak self] h in
             self?.contentHeightChanged(h)
-        })
+        } })
         host.sizingOptions = []
         // La vue SwiftUI garde une hauteur fixe, collée en haut ; seule la fenêtre change de taille et rogne le
         // vide en dessous. Si SwiftUI voyait sa taille changer pendant le dépli, il animerait ce changement aussi
@@ -243,10 +244,11 @@ private final class MenuPanelModel: ObservableObject {
     @Published var mounted = false
 }
 
-/// Le panneau dans son verre dépoli, avec son ombre et son apparition : il se déplie depuis l'icône.
+/// Le panneau sur son fond (mat ou vitré), avec son ombre et son apparition : il se déplie depuis l'icône.
 private struct MenuPanelRoot: View {
     @ObservedObject var model: MenuPanelModel
     let onHeight: (CGFloat) -> Void
+    @Environment(\.theme) private var theme
 
     private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
@@ -259,12 +261,11 @@ private struct MenuPanelRoot: View {
 
     private var panel: some View {
         MenuPanel()
-            .background(.regularMaterial, in: shape)
+            .background(PanelSurface(shape: shape))
             .clipShape(shape)
-            .overlay(shape.strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
-            .scaleEffect(model.shown ? 1 : 0.92, anchor: .top)
-            .offset(y: model.shown ? 0 : -6)
+            .scaleEffect(model.shown || theme.motion.reduced ? 1 : 0.97, anchor: .top)
+            .offset(y: model.shown || theme.motion.reduced ? 0 : -6)
             .opacity(model.shown ? 1 : 0)
             .padding(.horizontal, MenuPanelController.margin)
             .padding(.top, MenuPanelController.topMargin)

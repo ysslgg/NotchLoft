@@ -5,25 +5,14 @@ import UniformTypeIdentifiers
 /// Retour à la ligne automatique pour les pastilles de format.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
-    /// Lignes centrées (sinon alignées à gauche).
-    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let s = arrange(width: proposal.width ?? .infinity, subviews: subviews).size
-        return centered ? CGSize(width: proposal.width ?? s.width, height: s.height) : s
+        arrange(width: proposal.width ?? .infinity, subviews: subviews).size
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let r = arrange(width: bounds.width, subviews: subviews)
-        // Décalage de chaque ligne pour la centrer.
-        var shift: [CGFloat: CGFloat] = [:]
-        if centered {
-            for f in r.frames { shift[f.minY] = max(shift[f.minY] ?? 0, f.maxX) }
-            for (y, w) in shift { shift[y] = (bounds.width - w) / 2 }
-        }
-        for (i, f) in r.frames.enumerated() {
-            subviews[i].place(at: CGPoint(x: bounds.minX + f.minX + (shift[f.minY] ?? 0), y: bounds.minY + f.minY),
-                              proposal: .unspecified)
+        for (i, f) in arrange(width: bounds.width, subviews: subviews).frames.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + f.minX, y: bounds.minY + f.minY), proposal: .unspecified)
         }
     }
 
@@ -52,6 +41,7 @@ struct ConverterPage: View {
     let accent: Color
     @StateObject private var dropping = HoverBox()
     @StateObject private var hovered = HoverTarget()
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -64,77 +54,55 @@ struct ConverterPage: View {
             Group {
                 switch model.phase {
                 case .idle: idle
-                case .loading: centered { ProgressView().controlSize(.small).tint(.white) }
+                case .loading: ProgressView().controlSize(.small)
                 case .ready, .failed: chooser
                 case .running: running
                 case .done: done
                 }
             }
-            .transition(.notchPage)
-            .animation(.spring(response: 0.4, dampingFraction: 0.82), value: model.phase)
+            .transition(.notchPage(theme.motion))
+            .animation(theme.motion.pageIn, value: model.phase)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.top, model.phase == .idle ? 0 : 8)
-            .padding(.bottom, model.phase == .idle ? 0 : 14)
         }
         .onDrop(of: [UTType.fileURL], isTargeted: Binding(get: { dropping.on }, set: { dropping.on = $0 })) { providers in
             loadFileURLs(from: providers) { model.load($0) }
+            dropAccepted()
             return true
         }
     }
 
     // MARK: États
 
-    private func centered<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack { content() }.frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
     private var idle: some View {
-        VStack(spacing: 0) {
-            Text(tr("Images, video, audio, documents, PDF, data, archives…"))
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
-                .padding(.horizontal, 24)
-                .frame(maxWidth: .infinity, alignment: .leading).frame(height: 22)
-                .notchAppear(2)
-            HStack {
-                Spacer()
-                DashedCard(symbol: "arrow.triangle.2.circlepath",
-                           text: tr("Drop files here to convert them") + "\n" + tr("or click to choose"),
-                           size: CGSize(width: ToolStyle.emptyCardWidth, height: Settings.shared.clipCardSize.card.height),
-                           targeted: dropping.on)
-                    .onTapGesture { model.browse() }
-                    .help(FFmpegConv.available ? tr("Choose files…") : tr("More formats with ffmpeg: brew install ffmpeg"))
-                Spacer()
-            }
-            .padding(.vertical, 4)
-            .notchAppear(3)
-            Spacer(minLength: 0)
-        }
-        .animation(.easeOut(duration: 0.12), value: dropping.on)
+        DropZone(symbol: "arrow.triangle.2.circlepath", title: tr("Drop files here, or click to choose"),
+                 detail: tr("Images, video, audio, documents, PDF, data, archives…"), targeted: dropping.on) { model.browse() }
+            .help(FFmpegConv.available ? tr("Choose files…") : tr("More formats with ffmpeg: brew install ffmpeg"))
+            .padding(.horizontal, ToolStyle.inset).padding(.top, Space.m).padding(.bottom, ToolStyle.bottom)
+            .notchAppear(2)
     }
 
+    /// Fichier à convertir, posé à même la page.
     private var header: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             Group {
                 if model.files.count == 1 {
-                    FileThumb(url: model.files[0], size: CGSize(width: 44, height: 44))
+                    FileThumb(url: model.files[0], size: CGSize(width: 40, height: 40), bare: true)
                 } else {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: model.files[0].path)).resizable()
                 }
             }
-            .frame(width: 44, height: 44)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.files.count == 1 ? model.files[0].lastPathComponent
-                                            : tr("%d files", model.files.count))
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                Text(subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+            .frame(width: 40, height: 40)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.files.count == 1 ? model.files[0].lastPathComponent : tr("%d files", model.files.count))
+                    .font(.nlAction).foregroundStyle(theme.text).truncationMode(.middle)
+                Text(subtitle).font(.nlMeta).foregroundStyle(theme.textSecondary)
             }
+            .lineLimit(1)
             Spacer(minLength: 0)
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(ToolStyle.panel))
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
+        .padding(.horizontal, ToolStyle.inset)
+        .padding(.top, Space.m).padding(.bottom, Space.s)
     }
 
     private var subtitle: String {
@@ -149,150 +117,150 @@ struct ConverterPage: View {
     }
 
     private var chooser: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             header
             if model.phase == .failed {
-                Text(model.errorText)
-                    .font(.system(size: 10.5, weight: .medium)).foregroundStyle(Color(red: 1, green: 0.55, blue: 0.5))
-                    .lineLimit(2).padding(.horizontal, 24).padding(.bottom, 4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 11)).accessibilityHidden(true)
+                    Text(model.errorText).font(.nlBody).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(Palette.coral)
+                .padding(.horizontal, ToolStyle.inset).padding(.bottom, Space.xs)
             }
             if model.targets.isEmpty {
-                centered {
-                    Text(tr("No conversion available for this file."))
-                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
-                }
+                EmptyNote(symbol: "questionmark.folder", title: tr("No conversion available for this file."),
+                          actionTitle: tr("Choose files…")) { model.browse() }
+                    .padding(.bottom, ToolStyle.bottom)
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .center, spacing: 10) {
-                        ForEach(model.groups, id: \.name) { g in
-                            VStack(alignment: .center, spacing: 5) {
-                                Text(tr(g.name))
-                                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
-                                FlowLayout(spacing: 6, centered: true) {
-                                    ForEach(g.items) { t in
-                                        FormatChip(target: t, accent: accent, hovered: hovered) { model.start(t) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 6)
-                }
-                // Les lignes qui défilent s'effacent en haut et en bas au lieu d'être coupées net.
-                .clipped()
-                .mask(
-                    VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
-                        Rectangle().fill(.black)
-                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
-                    }
-                )
-                // Description du format survolé (zone fixe pour que la page ne saute pas).
-                VStack(alignment: .center, spacing: 1) {
-                    if let t = hovered.target {
-                        Text(tr(t.label) + (t.ext.isEmpty ? "" : "  ·  .\(t.ext)"))
-                            .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                        Text(tr(ConvBlurb.text(for: t)))
-                            .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
-                    } else {
-                        Text(tr("Hover a format to see what it is."))
-                            .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.4))
-                    }
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36, alignment: .top)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(ToolStyle.panel))
-                .padding(.horizontal, 20).padding(.top, 4)
+                formats
+                PageFooter { FormatNote(hovered: hovered) }.padding(.bottom, Space.s)
             }
         }
     }
 
-    private var running: some View {
-        VStack(spacing: 12) {
-            Text(tr("Converting to %@…", tr(model.runningLabel)))
-                .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-            if model.progress > 0.001 && model.progress < 0.999 {
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.15))
-                    Capsule().fill(.white).frame(width: 300 * model.progress)
+    /// Une ligne par famille : son nom à gauche, ses formats à droite.
+    private var formats: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(model.groups, id: \.name) { g in
+                    HStack(alignment: .top, spacing: Space.m) {
+                        Text(tr(g.name)).font(.nlBody).foregroundStyle(theme.textSecondary)
+                            .frame(width: 78, alignment: .leading).frame(height: FormatChip.height)
+                        FlowLayout(spacing: 6) {
+                            ForEach(g.items) { t in FormatChip(target: t, hovered: hovered) { model.start(t) } }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-                .frame(width: 300, height: 6)
-            } else {
-                ProgressView().controlSize(.small).tint(.white)
             }
-            pill(tr("Cancel"), filled: false) { model.cancel() }
+            .padding(.horizontal, ToolStyle.inset)
+            .padding(.vertical, 10)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
-        .padding(.horizontal, 20)
+        // Les lignes qui défilent s'effacent en haut et en bas au lieu d'être coupées net.
+        .mask(
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
+                Rectangle().fill(.black)
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+            }
+        )
+    }
+
+    private var running: some View {
+        VStack(spacing: Space.l) {
+            Text(tr("Converting to %@…", tr(model.runningLabel))).font(.nlSection).foregroundStyle(theme.text)
+            // Pas de barre tant que l'avancement réel est inconnu.
+            if model.progress > 0.001 && model.progress < 0.999 {
+                ProgressView(value: model.progress).progressViewStyle(.linear).tint(theme.accent).frame(width: 300)
+            } else {
+                ProgressView().controlSize(.small)
+            }
+            ActionButton(title: tr("Cancel")) { model.cancel() }
+        }
+        .padding(.bottom, ToolStyle.bottom)
         .notchAppear(2)
     }
 
     private var done: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(.black)
-                .frame(width: 36, height: 36).background(Circle().fill(.white))
-            Text(model.outputs.count > 1 ? tr("%d files created", model.outputs.count) : tr("Converted"))
-                .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-            if let first = model.outputs.first {
-                HStack(spacing: 6) {
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: first.path)).resizable().frame(width: 18, height: 18)
-                    Text(first.lastPathComponent).font(.system(size: 11)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-                }
-                .padding(.horizontal, 10).frame(height: 28)
-                .background(Capsule().fill(ClipStyle.chipFill))
-                .onDrag { NSItemProvider(contentsOf: first) ?? NSItemProvider() }
-                .help(tr("Drag it anywhere"))
+        VStack(spacing: Space.l) {
+            HStack(spacing: Space.s) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.mint).accessibilityHidden(true)
+                Text(model.outputs.count > 1 ? tr("%d files created", model.outputs.count) : tr("Converted")).foregroundStyle(theme.text)
             }
-            HStack(spacing: 8) {
-                pill(tr("Show in Finder"), filled: true) {
+            .font(.nlSection)
+            if let first = model.outputs.first { OutputCard(url: first) }
+            HStack(spacing: Space.s) {
+                ActionButton(title: tr("Show in Finder"), primary: true) {
                     NSWorkspace.shared.activateFileViewerSelecting(model.outputs)
                 }
-                if model.outputs.count == 1 { pill(tr("Open"), filled: false) { NSWorkspace.shared.open(model.outputs[0]) } }
-                pill(tr("Convert again"), filled: false) { model.again() }
+                if model.outputs.count == 1 { ActionButton(title: tr("Open")) { NSWorkspace.shared.open(model.outputs[0]) } }
+                ActionButton(title: tr("Convert again")) { model.again() }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous).fill(ToolStyle.panel))
-        .padding(.horizontal, 20)
+        .padding(.bottom, ToolStyle.bottom)
         .notchAppear(2)
     }
+}
 
-    private func pill(_ title: String, filled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(filled ? Color.black : .white.opacity(0.92))
-                .padding(.horizontal, 12).frame(height: 28)
-                .background(Capsule().fill(filled ? Color.white : ClipStyle.chipFill))
+/// Fichier obtenu, à emporter où l'on veut.
+private struct OutputCard: View {
+    let url: URL
+
+    var body: some View {
+        MediaCard(size: CGSize(width: 190, height: 124), caption: url.lastPathComponent, spoken: url.lastPathComponent,
+                  open: { NSWorkspace.shared.open(url) }, onHover: { _ in }) { area in
+            FileThumb(url: url, size: area, bare: true)
+        } marks: {
+        } actions: {
         }
-        .buttonStyle(PressStyle())
+        .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+        .hoverLabel(tr("Drag it anywhere"))
+    }
+}
+
+/// Ce qu'est le format survolé. À part de la page : elle ne se redessine pas à chaque pastille.
+private struct FormatNote: View {
+    @ObservedObject var hovered: HoverTarget
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if let t = hovered.target {
+            HStack(spacing: Space.s) {
+                Text(tr(t.label) + (t.ext.isEmpty ? "" : " · .\(t.ext)")).foregroundStyle(theme.text).fixedSize()
+                Text(tr(ConvBlurb.text(for: t))).foregroundStyle(theme.textSecondary)
+            }
+        } else {
+            Text(tr("Hover a format to see what it is.")).foregroundStyle(theme.textSecondary)
+        }
     }
 }
 
 private struct FormatChip: View {
+    static let height: CGFloat = 28
+
     let target: ConvTarget
-    let accent: Color
-    @ObservedObject var hovered: HoverTarget
+    let hovered: HoverTarget
     let action: () -> Void
     @StateObject private var hover = HoverBox()
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Button(action: action) {
             Text(tr(target.label))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(hover.on ? Color.black : .white.opacity(0.92))
-                .padding(.horizontal, 12).frame(height: 28)
-                .background(Capsule().fill(hover.on ? Color.white : ClipStyle.chipFill))
+                .font(.nlBody)
+                .foregroundStyle(theme.text)
+                .padding(.horizontal, Space.m).frame(height: Self.height)
+                .background(ControlSurface(shape: RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous),
+                                           level: hover.on ? .hover : .rest))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(ThemedPressStyle())
         .hoverAlways { on in
             hover.on = on
             if on { hovered.target = target } else if hovered.target == target { hovered.target = nil }
         }
-        .animation(.easeOut(duration: 0.1), value: hover.on)
+        .animation(theme.motion.hover, value: hover.on)
+        .accessibilityHint(tr(ConvBlurb.text(for: target)))
     }
 }
 
@@ -305,60 +273,42 @@ struct DropChooser: View {
     let accent: Color
     @StateObject private var overTray = HoverBox()
     @StateObject private var overConvert = HoverBox()
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        let size = CGSize(width: ui.contentWidth, height: ui.pageSize.height)
-        let wing = max(140, (size.width - ui.geometry.notchWidth) / 2)
+        let wing = PageHeader<EmptyView, EmptyView, EmptyView>.wing(width: ui.contentWidth, notch: ui.geometry.notchWidth)
         VStack(spacing: 0) {
-            // Même en-tête que les onglets : titre dans l'aile gauche.
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.down.doc").font(.system(size: 13, weight: .semibold))
-                Text(tr("Drop your file")).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-            }
-            .foregroundStyle(.white)
-            .frame(width: wing - ToolStyle.inset, alignment: .leading)
-            .padding(.leading, ToolStyle.inset)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: max(ui.geometry.notchHeight, 30))
-            .padding(.top, 4)
-
+            // Même en-tête que les pages : le titre occupe l'aile gauche.
+            Text(tr("Drop your file"))
+                .font(.nlSection).foregroundStyle(theme.text).lineLimit(1)
+                .frame(width: wing, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: ToolStyle.wingHeight(ui.geometry))
+                .padding(.top, ToolStyle.wingTop)
             HStack(spacing: 10) {
-                zone(symbol: "tray.and.arrow.down", title: tr("Hang in tray"), subtitle: tr("keep it for later"), targeted: overTray.on)
+                DropZone(symbol: "tray.and.arrow.down", title: tr("Hang in tray"), detail: tr("keep it for later"), targeted: overTray.on)
                     .onDrop(of: [UTType.fileURL], isTargeted: Binding(get: { overTray.on }, set: { overTray.on = $0 })) { providers in
                         loadFileURLs(from: providers) { tray.add($0) }
-                        ui.fileDragActive = false
-                        ui.select(.files)
+                        accept(.files)
                         return true
                     }
-                zone(symbol: "arrow.triangle.2.circlepath", title: tr("Convert"), subtitle: tr("pick a new format"), targeted: overConvert.on)
+                DropZone(symbol: "arrow.triangle.2.circlepath", title: tr("Convert"), detail: tr("pick a new format"), targeted: overConvert.on)
                     .onDrop(of: [UTType.fileURL], isTargeted: Binding(get: { overConvert.on }, set: { overConvert.on = $0 })) { providers in
                         loadFileURLs(from: providers) { converter.load($0) }
-                        ui.fileDragActive = false
-                        ui.select(.convert)
+                        accept(.convert)
                         return true
                     }
             }
-            // Mêmes marges que les cartes et panneaux des onglets, et assez loin des coins arrondis du bas.
-            .padding(.horizontal, ToolStyle.inset)
-            .padding(.top, 12)
-            .padding(.bottom, 18)
+            .padding(.top, Space.m).padding(.bottom, ToolStyle.bottom)
         }
-        .frame(width: size.width, height: size.height, alignment: .top)
+        .padding(.horizontal, ToolStyle.inset)
+        .frame(width: ui.contentWidth, height: ui.pageSize.height, alignment: .top)
         .background(Color.black.opacity(0.001))
     }
 
-    private func zone(symbol: String, title: String, subtitle: String, targeted: Bool) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 24, weight: .light))
-                .foregroundStyle(targeted ? Color.black : .white.opacity(0.7))
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(targeted ? Color.black : .white.opacity(0.9))
-            Text(subtitle).font(.system(size: 10.5)).foregroundStyle(targeted ? Color.black.opacity(0.6) : .white.opacity(0.45))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous)
-            .fill(targeted ? Color.white : Color.white.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: ToolStyle.panelRadius, style: .continuous)
-            .strokeBorder(.white.opacity(targeted ? 0 : 0.22), style: StrokeStyle(lineWidth: 1.2, dash: [6, 5])))
-        .animation(.easeOut(duration: 0.12), value: targeted)
+    private func accept(_ page: NotchPage) {
+        dropAccepted()
+        ui.fileDragActive = false
+        ui.select(page)
     }
 }

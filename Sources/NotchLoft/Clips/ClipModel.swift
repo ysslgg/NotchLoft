@@ -88,6 +88,8 @@ struct ClipItem: Identifiable, Codable, Equatable {
     var isLocked: Bool { toReview == true }
     /// Contenu à ne pas montrer.
     var isMasked: Bool { sensitive || isLocked }
+    /// Ce qui remplace le nom et le texte d'un contenu masqué, à l'écran comme pour VoiceOver.
+    var maskedName: String? { isLocked ? tr("To review") : sensitive ? tr("Sensitive content") : nil }
     /// Nom donné par l'utilisateur.
     var title: String?
     /// Empreinte du contenu (images), pour éviter les doublons.
@@ -105,7 +107,7 @@ struct ClipItem: Identifiable, Codable, Equatable {
 
     /// Une ligne de résumé (titre, première ligne du texte, nom du fichier…).
     var headline: String {
-        if isLocked { return tr("To review") }
+        if let maskedName { return maskedName }
         if let title, !title.isEmpty { return title }
         switch kind {
         case .image: return pixelWidth.map { "\($0) × \(pixelHeight ?? 0)" } ?? tr("Image")
@@ -118,10 +120,42 @@ struct ClipItem: Identifiable, Codable, Equatable {
         }
     }
 
-    /// Texte utilisé pour la recherche.
-    var searchable: String {
-        [isLocked ? "" : title ?? "", isLocked ? "" : text, ocr ?? "", appName ?? "", kind.title, trigger ?? ""].joined(separator: "\n")
+    /// Domaine d'un lien, sans « www. ».
+    var linkHost: String? {
+        guard kind == .link, let host = URLComponents(string: text)?.host, !host.isEmpty else { return nil }
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
+
+    /// Ce qui distingue deux liens d'un même domaine : la suite de l'adresse, sans les paramètres de suivi. nil pour une
+    /// page d'accueil. Identifiants et port n'y figurent jamais.
+    var linkPath: String? {
+        guard linkHost != nil, let c = URLComponents(string: text) else { return nil }
+        var s = c.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let query = (c.queryItems ?? []).filter { !$0.name.hasPrefix("utm_") && !["fbclid", "gclid"].contains($0.name) }
+        if !query.isEmpty { s += "?" + query.map { $0.name + ($0.value.map { "=" + $0 } ?? "") }.joined(separator: "&") }
+        if let f = c.fragment, !f.isEmpty { s += "#" + f }
+        return s.isEmpty ? nil : s
+    }
+
+    /// Texte utilisé pour la recherche. D'un contenu masqué, seulement ce que sa carte montre déjà : sinon, taper le début
+    /// d'un secret suffirait à savoir lequel le contient.
+    var searchable: String {
+        let shown = [appName, kind.title, kind.singular]
+        return (isMasked ? shown + [maskedName] : shown + [title, text, ocr, trigger]).compactMap { $0 }.joined(separator: "\n")
+    }
+
+    /// Tous les mots de `words` (déjà passés par `ClipQuery`) figurent dans le clip.
+    func matches(_ words: [String]) -> Bool {
+        guard !words.isEmpty else { return true }
+        let hay = ClipQuery.fold(searchable)
+        return words.allSatisfy(hay.contains)
+    }
+}
+
+/// Recherche sans tenir compte des majuscules ni des accents : « reserver » trouve « Réserver ».
+enum ClipQuery {
+    static func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil) }
+    static func words(_ query: String) -> [String] { fold(query).split(whereSeparator: \.isWhitespace).map(String.init) }
 }
 
 // MARK: - Détection du type et du contenu sensible

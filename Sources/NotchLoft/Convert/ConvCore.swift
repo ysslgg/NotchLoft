@@ -97,13 +97,22 @@ enum ConvNaming {
         return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
     }
 
-    /// Dossier libre : « rapport pages », puis « rapport pages 2 »…
-    static func freeFolder(named name: String, in dir: URL) -> URL {
+    /// Premier nom libre : « photo.png », puis « photo 2.png », « photo 3.png »… Un lien symbolique cassé occupe aussi son nom.
+    static func free(_ base: String, ext: String = "", in dir: URL, isFolder: Bool = false) -> URL {
         var n = 1
-        func make(_ n: Int) -> URL { dir.appendingPathComponent(n == 1 ? name : "\(name) \(n)", isDirectory: true) }
-        while FileManager.default.fileExists(atPath: make(n).path) { n += 1 }
-        return make(n)
+        while true {
+            let name = n == 1 ? base : "\(base) \(n)"
+            let url = isFolder || ext.isEmpty ? dir.appendingPathComponent(name, isDirectory: isFolder)
+                                              : dir.appendingPathComponent(name).appendingPathExtension(ext)
+            if !isTaken(url) { return url }
+            n += 1
+        }
     }
+
+    static func isTaken(_ url: URL) -> Bool { (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil }
+
+    /// Dossier libre : « rapport pages », puis « rapport pages 2 »…
+    static func freeFolder(named name: String, in dir: URL) -> URL { free(name, in: dir, isFolder: true) }
 
     /// Chemin libre : « photo.png », puis « photo 2.png », « photo 3.png »…
     static func destination(for input: URL, ext: String, isFolder: Bool = false, suffix: String = "") -> URL {
@@ -114,14 +123,7 @@ enum ConvNaming {
         if ConvDetect.ext(input).hasPrefix("tar."), base.lowercased().hasSuffix(".tar") { base = String(base.dropLast(4)) }
         base += suffix
         if !isFolder, suffix.isEmpty, inExt == ext.lowercased() { base += " (converted)" }
-        func make(_ n: Int) -> URL {
-            let name = n == 1 ? base : "\(base) \(n)"
-            return isFolder || ext.isEmpty ? dir.appendingPathComponent(name, isDirectory: true)
-                                           : dir.appendingPathComponent(name).appendingPathExtension(ext)
-        }
-        var n = 1
-        while FileManager.default.fileExists(atPath: make(n).path) { n += 1 }
-        return make(n)
+        return free(base, ext: ext, in: dir, isFolder: isFolder || ext.isEmpty)
     }
 }
 
@@ -132,7 +134,7 @@ enum Shell {
 
     /// Lance un programme sans bloquer, en le coupant si la tâche est annulée.
     static func run(_ exe: String, _ args: [String], env: [String: String] = [:], cwd: URL? = nil) async throws -> Result {
-        let p = Process()
+        let launch = Launch(), p = launch.process
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = args
         if !env.isEmpty { p.environment = ProcessInfo.processInfo.environment.merging(env) { $1 } }
@@ -153,10 +155,34 @@ enum Shell {
                     box.appendErr(errPipe.fileHandleForReading.readDataToEndOfFile())
                     c.resume(returning: Result(status: proc.terminationStatus, out: box.out, err: box.err))
                 }
-                do { try p.run() } catch { c.resume(throwing: ConvError.toolMissing(exe)) }
+                do { try launch.start() } catch {
+                    outPipe.fileHandleForReading.readabilityHandler = nil
+                    errPipe.fileHandleForReading.readabilityHandler = nil
+                    c.resume(throwing: error is CancellationError ? ConvError.cancelled : ConvError.toolMissing(exe))
+                }
             }
         } onCancel: {
-            if p.isRunning { p.terminate() }
+            launch.cancel()
+        }
+    }
+
+    /// Lancement et annulation peuvent venir de deux fils à la fois : le verrou garantit qu'un programme annulé juste avant
+    /// son départ ne part pas, et qu'un programme parti est bien coupé.
+    private final class Launch: @unchecked Sendable {
+        let process = Process()
+        private let lock = NSLock()
+        private var cancelled = false
+
+        func start() throws {
+            lock.lock(); defer { lock.unlock() }
+            if cancelled { throw CancellationError() }
+            try process.run()
+        }
+
+        func cancel() {
+            lock.lock(); defer { lock.unlock() }
+            cancelled = true
+            if process.isRunning { process.terminate() }
         }
     }
 
@@ -234,22 +260,77 @@ enum ConvEngine {
     /// Exécute une cible sur une liste de fichiers ; renvoie tous les fichiers créés.
     static func convert(_ urls: [URL], with target: ConvTarget,
                         progress: @escaping @Sendable (Double) -> Void) async throws -> [URL] {
-        var made: [URL] = []
         if target.mode == .merge {
-            let out = ConvNaming.destination(for: urls[0], ext: target.ext, suffix: " (merged)")
-            made += try await target.run(ConvContext(inputs: urls, output: out, progress: progress))
-            return made
+            return try await produce(target, from: urls, progress: progress) {
+                ConvNaming.destination(for: urls[0], ext: target.ext, suffix: " (merged)")
+            }
         }
+        var made: [URL] = []
         for (i, url) in urls.enumerated() {
             try Task.checkCancellation()
-            let out = ConvNaming.destination(for: url, ext: target.ext, isFolder: target.isFolder)
             let share = 1.0 / Double(urls.count)
             let base = Double(i) * share
-            made += try await target.run(ConvContext(inputs: [url], output: out, progress: { p in
-                progress(base + max(0, min(1, p)) * share)
-            }))
+            made += try await produce(target, from: [url], progress: { p in progress(base + max(0, min(1, p)) * share) }) {
+                ConvNaming.destination(for: url, ext: target.ext, isFolder: target.isFolder)
+            }
             progress(Double(i + 1) * share)
         }
         return made
+    }
+
+    /// Convertit dans un dossier temporaire du même volume, puis met le résultat à sa place d'un seul renommage. Annulation,
+    /// erreur ou arrêt de l'app en cours de route : rien n'apparaît à côté de l'original.
+    private static func produce(_ target: ConvTarget, from inputs: [URL], progress: @escaping @Sendable (Double) -> Void,
+                                destination: () -> URL) async throws -> [URL] {
+        let fm = FileManager.default
+        let wanted = destination(), dir = wanted.deletingLastPathComponent()
+        let stage = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: dir, create: true)
+        defer { try? fm.removeItem(at: stage) }
+        let output = stage.appendingPathComponent(wanted.lastPathComponent, isDirectory: target.isFolder)
+        let made = try await target.run(ConvContext(inputs: inputs, output: output, progress: progress))
+        try Task.checkCancellation()
+
+        let names = made.map(\.lastPathComponent)
+        guard !made.isEmpty, made.allSatisfy(ConvNaming.isTaken) else { throw ConvError.failed("Writing failed") }
+        // Certains outils ajoutent des fichiers à leur résultat (images d'un document converti en HTML).
+        let extras = try fm.contentsOfDirectory(at: stage, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+            .filter { !names.contains($0.lastPathComponent) }
+        var placed: [URL] = []
+        do {
+            for item in made + extras {
+                placed.append(try place(item) {
+                    if item.lastPathComponent == output.lastPathComponent { return destination() }
+                    let ext = ConvDetect.category(item) == .folder ? "" : ConvDetect.ext(item)
+                    let base = ext.isEmpty ? item.lastPathComponent : String(item.lastPathComponent.dropLast(ext.count + 1))
+                    return ConvNaming.free(base, ext: ext, in: dir, isFolder: ext.isEmpty)
+                })
+            }
+        } catch {
+            placed.forEach { try? fm.removeItem(at: $0) }
+            throw error
+        }
+        return Array(placed.prefix(made.count))
+    }
+
+    /// Déplace sans jamais écraser : si le nom vient d'être pris, on demande le suivant.
+    private static func place(_ item: URL, at next: () -> URL) throws -> URL {
+        // Un dossier en lecture seule (extrait d'une archive) ne se déplace pas tel quel : on lui rend ses droits après.
+        var info = stat()
+        if lstat(item.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR, info.st_mode & S_IWUSR == 0 {
+            chmod(item.path, info.st_mode | S_IWUSR)
+            let dest = try place(item, at: next)
+            chmod(dest.path, info.st_mode)
+            return dest
+        }
+        for _ in 0..<1000 {
+            let dest = next()
+            if renamex_np(item.path, dest.path, UInt32(RENAME_EXCL)) == 0 { return dest }
+            let code = errno
+            if code == EEXIST { continue }
+            guard code == ENOTSUP || code == EINVAL || code == EXDEV else { throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO) }
+            // Volume sans renommage exclusif : `moveItem` refuse lui aussi un nom déjà pris.
+            do { try FileManager.default.moveItem(at: item, to: dest); return dest } catch CocoaError.fileWriteFileExists { continue }
+        }
+        throw ConvError.failed("Writing failed")
     }
 }
