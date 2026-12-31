@@ -194,7 +194,36 @@ struct ActivityRingTests {
         #expect(v.layer?.sublayers?.contains { $0.animation(forKey: "close") != nil } == true, "la vraie fin, elle, est animée")
     }
 
-    @Test("Il ménage l'affichage : une seule image, 30 par seconde au plus")
+    /// Une fenêtre dont le test décide si elle est couverte.
+    private final class CoverableWindow: NSWindow {
+        var isCovered = false { didSet { NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: self) } }
+        override var isVisible: Bool { true }
+        override var occlusionState: NSWindow.OcclusionState { isCovered ? [] : .visible }
+    }
+
+    @Test("Fenêtre couverte ou écran éteint : il s'arrête, puis reprend")
+    func covered() {
+        let w = CoverableWindow(contentRect: NSRect(x: 0, y: 0, width: 40, height: 40), styleMask: .borderless, backing: .buffered, defer: true)
+        let v = ActivityRingView(look(.turning))
+        w.contentView?.addSubview(v)
+        #expect(v.isTurning)
+        w.isCovered = true
+        #expect(!v.isTurning)
+        v.show(look(.still))
+        v.show(look(.turning))
+        #expect(!v.isTurning, "un changement d'état ne le relance pas sous une autre fenêtre")
+        w.isCovered = false
+        #expect(v.isTurning)
+        v.removeFromSuperview()
+        w.isCovered = true
+        w.contentView?.addSubview(v)
+        #expect(!v.isTurning, "arrivé dans une fenêtre déjà couverte")
+        v.removeFromSuperview()
+        w.isCovered = false
+        #expect(!v.isTurning, "une fenêtre quittée ne le relance plus")
+    }
+
+    @Test("Il ménage l'affichage : une seule image, douze pas par seconde")
     func light() {
         let v = ActivityRingView(look(.turning))
         v.frame = NSRect(x: 0, y: 0, width: 20, height: 20)
@@ -202,7 +231,13 @@ struct ActivityRingTests {
         w.contentView?.addSubview(v)
         v.layoutSubtreeIfNeeded()
         #expect(v.isFlat)
-        #expect(v.turn?.preferredFrameRateRange.maximum == 30)
+        let turn = v.turn as? CAKeyframeAnimation
+        #expect(turn?.calculationMode == .discrete, "entre deux pas, rien à recomposer")
+        #expect(Double(ActivityRingView.steps) / ActivityRingView.period <= 12)
+        #expect(turn?.values?.count == ActivityRingView.steps && turn?.keyTimes?.count == ActivityRingView.steps + 1)
+        #expect(turn?.duration == ActivityRingView.period)
+        // Le pas ne dépasse pas l'épaisseur du trait (à un cheveu près) : pas de saut visible.
+        #expect(2 * .pi * 9 / CGFloat(ActivityRingView.steps) <= ActivityRingView.lineWidth * 1.06)
     }
 
     @Test("Le même état ne redessine rien")

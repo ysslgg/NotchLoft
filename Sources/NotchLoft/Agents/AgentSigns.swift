@@ -104,7 +104,7 @@ struct ActivityRing: NSViewRepresentable {
 }
 
 /// Le mouvement est confié au serveur de rendu : pendant que l'anneau tourne, l'app ne calcule aucune image.
-/// Hors d'une fenêtre, il n'y a plus d'animation du tout.
+/// Hors d'une fenêtre, ou sous une autre qui la couvre, il n'y a plus d'animation du tout.
 final class ActivityRingView: NSView {
     enum Mode { case turning, still, dashed, quiet }
 
@@ -116,7 +116,11 @@ final class ActivityRingView: NSView {
         var animated: Bool
     }
 
-    static let period: CFTimeInterval = 1.6
+    /// Un tour lent, en peu de pas. macOS recompose l'écran à chaque pas, et un agent peut travailler des heures : le coût
+    /// suit le nombre d'images, pas la vitesse. Douze par seconde tombent juste à 60 comme à 120 Hz, et chaque pas avance
+    /// de l'épaisseur du trait : la traînée glisse au lieu de sauter.
+    static let period: CFTimeInterval = 2.5
+    static let steps = 30
     static let lineWidth: CGFloat = 1.8
     private static let key = "turn"
     /// Part du cercle déjà couverte par la traînée quand elle se referme en anneau.
@@ -127,6 +131,8 @@ final class ActivityRingView: NSView {
     private let ring = CAShapeLayer()
     private let comet = CALayer()
     private var trailColor: NSColor?
+    /// La fenêtre est entièrement couverte, ou l'écran éteint.
+    private var covered = false
 
     var isTurning: Bool { turn != nil }
     var turn: CAAnimation? { comet.animation(forKey: Self.key) }
@@ -177,8 +183,20 @@ final class ActivityRingView: NSView {
         CATransaction.commit()
     }
 
+    override func viewWillMove(toWindow new: NSWindow?) {
+        super.viewWillMove(toWindow: new)
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        guard let new else { return }
+        NotificationCenter.default.addObserver(self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: new)
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        visibilityChanged()
+    }
+
+    @objc private func visibilityChanged() {
+        covered = window.map { $0.isVisible && !$0.occlusionState.contains(.visible) } ?? false
         updateTurning()
     }
 
@@ -237,26 +255,25 @@ final class ActivityRingView: NSView {
     }
 
     private func updateTurning() {
-        guard look.mode == .turning, window != nil else {
+        guard look.mode == .turning, window != nil, !covered else {
             comet.removeAnimation(forKey: Self.key)
             return
         }
         guard !isTurning else { return }
-        let a = CABasicAnimation(keyPath: "transform.rotation.z")
-        a.fromValue = 0
-        a.toValue = -2 * CGFloat.pi
+        // Des pas francs, et non une cadence demandée : entre deux, le serveur de rendu n'a rien à faire.
+        let a = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        a.calculationMode = .discrete
+        a.values = (0..<Self.steps).map { -2 * CGFloat.pi * CGFloat($0) / CGFloat(Self.steps) }
+        a.keyTimes = (0...Self.steps).map { NSNumber(value: Double($0) / Double(Self.steps)) }
         a.duration = Self.period
         a.repeatCount = .infinity
         // Calé sur l'horloge et non sur l'apparition : l'anneau revient là où il en serait, et deux agents tournent ensemble.
         a.beginTime = 0.001
-        // L'app ne calcule rien, mais macOS recompose l'écran à chaque image, et un agent peut travailler des heures.
-        // À 30 images par seconde, ce petit tour lent reste fluide et coûte environ moitié moins qu'à 60.
-        a.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30)
         comet.add(a, forKey: Self.key)
     }
 
     private func closeRing() {
-        let turn = CACurrentMediaTime().truncatingRemainder(dividingBy: Self.period) / Self.period
+        let n = Double(Self.steps), turn = (CACurrentMediaTime().truncatingRemainder(dividingBy: Self.period) / Self.period * n).rounded(.down) / n
         // Le cercle commence à droite et tourne dans l'autre sens : on le retourne pour qu'il parte de la queue de la traînée.
         let a = CABasicAnimation(keyPath: "strokeEnd")
         a.fromValue = Self.trail
