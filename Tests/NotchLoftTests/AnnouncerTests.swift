@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Testing
 @testable import NotchLoft
@@ -141,24 +142,38 @@ struct AnnouncerTests {
         #expect(announcer.current?.title == "fin")
     }
 
+    /// Note l'heure exacte où la carte disparaît. Regarder « après 40 ms » ne prouve rien : quand un autre test occupe déjà le
+    /// fil principal, la carte et la pause reprennent ensemble, en retard, et la carte, partie à l'heure, semble partie trop tôt.
+    private func watchEnd() -> (gone: () -> Date?, stop: AnyCancellable) {
+        final class Box { var date: Date? }
+        let box = Box()
+        let c = announcer.$current.dropFirst().sink { if $0 == nil { box.date = Date() } }
+        return ({ box.date }, c)
+    }
+    /// Un autre travail attend déjà le fil principal, comme pendant la suite complète : sans précaution, le test échoue à coup sûr.
+    private func busyMain() { Task { Thread.sleep(forTimeInterval: 0.15) } }
+
     @Test("Survol : la carte reste ; un simple passage ne raccourcit pas sa lecture")
-    func hover() async {
+    func hover() async throws {
         announcer.post(item(.audio, "a", duration: 0.15))
         announcer.hovering = true
         await pause(250)
         #expect(announcer.current != nil)
+        var end = watchEnd()
+        let left = Date()
         announcer.hovering = false
-        await pause(40)
-        #expect(announcer.current != nil)
         #expect(await until { announcer.current == nil })
+        #expect(try #require(end.gone()).timeIntervalSince(left) >= 0.1, "elle reste tout le délai prévu après le départ de la souris")
 
-        await pause(30)
+        end = watchEnd()
+        let posted = Date()
+        busyMain()
         announcer.post(item(.pomodoro, "longue", duration: 0.6, linger: 0.02))
+        #expect(announcer.current?.title == "longue")
         announcer.hovering = true
         announcer.hovering = false
-        await pause(200)
-        #expect(announcer.current?.title == "longue")
         #expect(await until { announcer.current == nil })
+        #expect(try #require(end.gone()).timeIntervalSince(posted) >= 0.6, "toute la lecture prévue, malgré le passage de la souris")
     }
 
     @Test("Un fichier glissé hors de la carte : elle ne disparaît pas sous le geste")
