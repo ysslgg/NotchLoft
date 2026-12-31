@@ -162,6 +162,31 @@ struct NotchCompactTests {
         }
     }
 
+    @Test("Un fichier est reçu par toute la forme visible : ailes, annonce, copie, aperçu")
+    func dropArea() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982), g = NotchGeometry(notchWidth: 185, notchHeight: 32, hasHardwareNotch: true)
+        let camera = CGRect(x: 756 - 92.5, y: 950, width: 185, height: 32)
+        func area(_ a: CGSize? = nil, _ flash: Bool = false, _ p: CGSize? = nil, _ c: NotchCompact? = nil) -> CGRect {
+            ClosedNotch.make(g, announcement: a, flash: flash, preview: p, compact: c).rect(in: screen)
+        }
+        #expect(area().minX == camera.minX && area().maxX == camera.maxX, "au repos, la caméra seule, comme avant")
+        // Chaque aile est couverte jusqu'au bord, et la caméra reste dessous quel que soit le côté.
+        for set in [[badge(claude, .working)], [badge(claude, .working), badge(codex, .permission)]] {
+            for timer in [nil, false, true] as [Bool?] {
+                for (l, r) in [(150, 150), (60, 0), (0, 60), (150, 40)] as [(CGFloat, CGFloat)] {
+                    guard let c = layout(set, pomodoro: timer, l, r) else { continue }
+                    let z = area(nil, false, nil, c)
+                    #expect(abs(z.minX - (camera.minX - c.left.width)) < 0.01 && abs(z.maxX - (camera.maxX + c.right.width)) < 0.01)
+                    for zone in c.agentZones(around: camera) + c.timerZones(around: camera) { #expect(z.insetBy(dx: -0.01, dy: -0.01).contains(zone)) }
+                }
+            }
+        }
+        let card = CGSize(width: 500, height: 120)
+        #expect(area(card).width == 500 && area(nil, false, card).height == 124)
+        #expect(area(nil, true).width == 185 + 2 * CopyFlash.wing)
+        #expect(area(card, true, nil, layout([badge(claude, .working)], pomodoro: nil, 150, 150)) == area(card), "l'annonce passe devant, comme à l'écran")
+    }
+
     @Test("Jamais par-dessus la barre des menus, et chaque case tient dans son aile")
     func fits() {
         let one = AgentSign.allCases.filter { $0 != .idle }.map { [badge(claude, $0)] }

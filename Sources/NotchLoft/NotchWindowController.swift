@@ -188,6 +188,15 @@ final class NotchWindowController {
                       width: size.width, height: size.height)
     }
 
+    /// Toute la forme visible de l'encoche fermée, ailes comprises : un fichier lâché dessus ne doit pas passer au travers.
+    private var closedDropRect: NSRect? {
+        guard let screen else { return nil }
+        let g = ui.geometry, announcement = Announcer.shared.current, free = announcement == nil && ui.copyFlash == nil
+        return ClosedNotch.make(g, announcement: announcement.map { AnnouncementView.size(for: $0, notchWidth: g.notchWidth, notchHeight: g.notchHeight) },
+                                flash: ui.copyFlash != nil, preview: free && ui.agentPreview ? AgentPreview.size(AgentActivity.shared, g) : nil,
+                                compact: free && NotchCompact.isWanted ? NotchCompact.current : nil).rect(in: screen.frame)
+    }
+
     // MARK: Arrivée d'une capture
 
     /// La miniature vole vers l'encoche, qui s'ouvre sur l'étendoir un instant pour l'accrocher.
@@ -344,7 +353,10 @@ final class NotchWindowController {
         }
         guard Date() >= peekUntil else { return }
         let mouse = NSEvent.mouseLocation
-        let overAgents = isOverAgents(mouse)
+        // Un fichier en main passe avant tout : l'indicateur, son aperçu et les annonces s'effacent devant le dépôt.
+        let fileDrag = isFileDrag
+        trackFileDrag(fileDrag)
+        let overAgents = !fileDrag && isOverAgents(mouse)
         setPreview(overAgents, after: overAgents ? 0.15 : 0.2)
         if overAgents {
             // L'indicateur reçoit le clic, et lui seul.
@@ -355,7 +367,7 @@ final class NotchWindowController {
         // Annonce affichée sur l'encoche fermée : ses boutons doivent recevoir les clics, et elle reste
         // tant que la souris est dessus (hors de l'encoche elle-même, qui s'ouvre au survol comme d'habitude).
         // Pastille « Prête » d'une session Pomodoro : la survoler fait revenir la carte et ses boutons.
-        if !ui.expanded, Announcer.shared.current == nil, PomodoroTimer.shared.waiting, Settings.shared.enablePomodoro,
+        if !fileDrag, !ui.expanded, Announcer.shared.current == nil, PomodoroTimer.shared.waiting, Settings.shared.enablePomodoro,
            let screen, let compact = NotchCompact.current {
             let g = ui.geometry
             let notch = CGRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight, width: g.notchWidth, height: g.notchHeight)
@@ -369,7 +381,7 @@ final class NotchWindowController {
             let notchArea = NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight,
                                    width: g.notchWidth, height: g.notchHeight)
             let m = NSEvent.mouseLocation
-            let over = area.contains(m) && !notchArea.contains(m)
+            let over = !fileDrag && area.contains(m) && !notchArea.contains(m)
             if Announcer.shared.hovering != over { Announcer.shared.hovering = over }
             if over { panel.ignoresMouseEvents = false; return }
         } else if Announcer.shared.hovering {
@@ -379,13 +391,11 @@ final class NotchWindowController {
             let m = NSEvent.mouseLocation
             MouseHub.shared.location = CGPoint(x: m.x - panel.frame.minX, y: panel.frame.maxY - m.y)
         }
-        let fileDrag = isFileDrag
-        trackFileDrag(fileDrag)
         guard (canExpand || fileDrag) && !suspended else {
             if ui.expanded { schedule(open: false, delay: 0.24) } else { cancelPending() }
             return
         }
-        guard let rect = hitRect(expanded: ui.expanded) else { return }
+        guard let rect = fileDrag && !ui.expanded ? closedDropRect : hitRect(expanded: ui.expanded) else { return }
         var inside = rect.contains(mouse)
         if inside { held = false }
         if held { return }

@@ -125,6 +125,26 @@ struct NotchCompact: Equatable {
     }
 }
 
+/// La forme noire dessinée quand l'encoche est fermée : seule, élargie par ses indicateurs, une copie, une annonce ou l'aperçu.
+/// La vue la dessine, et un fichier qu'on y amène ouvre le dépôt : ce qui se voit est ce qui reçoit.
+struct ClosedNotch: Equatable {
+    var size: CGSize
+    /// Décalage qui garde la caméra à sa place quand les ailes sont inégales.
+    var shift: CGFloat = 0
+
+    static func make(_ g: NotchGeometry, announcement: CGSize?, flash: Bool, preview: CGSize?, compact: NotchCompact?) -> ClosedNotch {
+        if let s = announcement ?? preview { return ClosedNotch(size: s) }
+        if flash { return ClosedNotch(size: CGSize(width: g.notchWidth + 2 * CopyFlash.wing, height: g.notchHeight)) }
+        if let c = compact { return ClosedNotch(size: c.size(g), shift: c.shift) }
+        return ClosedNotch(size: CGSize(width: g.notchWidth, height: g.notchHeight))
+    }
+
+    /// À l'écran, collée en haut, avec un peu de tolérance au bord.
+    func rect(in screen: CGRect) -> CGRect {
+        CGRect(x: screen.midX - size.width / 2 + shift, y: screen.maxY - size.height, width: size.width, height: size.height + 4)
+    }
+}
+
 // MARK: - Dessin
 
 struct NotchCompactView: View {

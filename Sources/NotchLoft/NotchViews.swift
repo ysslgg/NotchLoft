@@ -93,14 +93,11 @@ private struct NotchContent: View {
         // Trop d'icônes dans la barre des menus pour les afficher sans en cacher : l'encoche reste comme au repos.
         let compact = compactWanted ? NotchCompact.current : nil
         let preview = free && ui.agentPreview && compact?.hasAgents == true
+        let closed = ClosedNotch.make(g, announcement: announcement.map { AnnouncementView.size(for: $0, notchWidth: g.notchWidth, notchHeight: g.notchHeight) },
+                                      flash: flash != nil, preview: preview ? AgentPreview.size(agents, g) : nil, compact: compact)
         // Ailes inégales : la forme se décale pour que la caméra reste au même endroit.
-        let shift = preview ? 0 : compact?.shift ?? 0
-        let size: CGSize = open ? ui.pageSize
-            : announcement != nil
-                ? AnnouncementView.size(for: announcement!, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
-                : preview ? AgentPreview.size(agents, g)
-                : compact.map { $0.size(g) }
-                    ?? CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
+        let shift = open ? 0 : closed.shift
+        let size = open ? ui.pageSize : closed.size
         let lit = open || noticeLit || preview
         let shape = NotchShape(topRadius: open ? 14 : (announcement != nil || preview ? 10 : 6),
                                bottomRadius: open ? 24 : (announcement != nil || preview ? 22 : 10))
