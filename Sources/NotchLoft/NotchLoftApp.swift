@@ -63,6 +63,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UpdateChecker.shared.startAutomaticChecks()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        // Ferme et efface le socket : aucun agent n'écrit à une app qui n'est plus là.
+        AgentActivity.shared.setEnabled(false)
+    }
+
     /// Rouvrir l'app (Finder, Spotlight) ouvre la bibliothèque du presse-papiers.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if Settings.shared.enableClipboard { ClipLibrary.shared.show() }

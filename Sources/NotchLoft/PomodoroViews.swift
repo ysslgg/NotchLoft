@@ -72,8 +72,10 @@ private struct PomodoroDial: View {
     var body: some View {
         ZStack {
             Arc(fraction: timer.active ? timer.fraction : 0, color: timer.phase.color)
-                .animation(theme.motion.unlessReduced(.easeOut(duration: 0.18)), value: timer.fraction)
-                .animation(theme.motion.unlessReduced(.easeInOut(duration: 0.16)), value: timer.phase)
+                // L'anneau n'avance que d'un tiers de point par seconde : l'animer à chaque seconde coûtait 3 % de processeur
+                // sans rien montrer. Seuls le départ et la remise à zéro s'animent.
+                .animation(theme.motion.gauge, value: timer.active)
+                .animation(theme.motion.slide, value: timer.phase)
             VStack(spacing: 0) {
                 Text(timer.clock)
                     .font(.system(size: 38, weight: .regular).monospacedDigit())
@@ -86,6 +88,7 @@ private struct PomodoroDial: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(timer.phase.title)
         .accessibilityValue("\(timer.clock), \(caption)")
+        .accessibilityAddTraits(.isImage)
     }
 }
 
@@ -112,10 +115,12 @@ private struct PomodoroStatus: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Space.s) {
                 Image(systemName: timer.phase.symbol).font(.system(size: 14)).foregroundStyle(timer.phase.color)
-                    .frame(width: 18).accessibilityHidden(true)
+                    .frame(width: 18)
                 PomodoroTitle(stage: timer.stage, phase: timer.phase).font(.nlSection).foregroundStyle(theme.text)
             }
             .frame(height: 20)
+            // Masquer l'icône ne suffit pas ici : VoiceOver l'annonçait quand même (« profil de tête montrant le cerveau »).
+            .accessibilityRepresentation { PomodoroTitle(stage: timer.stage, phase: timer.phase) }
             Text(detail).font(.nlBody).foregroundStyle(theme.textSecondary).padding(.top, 5)
             HStack(spacing: Space.s) {
                 PomodoroPrimaryButton(timer: timer)
@@ -201,6 +206,7 @@ private struct CycleMarks: View {
         .animation(theme.motion.cardIn, value: done)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("%d of %d before the long break", done, every))
+        .accessibilityAddTraits(.isImage)
     }
 }
 
@@ -225,7 +231,7 @@ private struct PomodoroWeek: View {
                             .font(.nlMeta.monospacedDigit())
                             .foregroundStyle(day.today ? theme.text : theme.textSecondary)
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(day.today && day.minutes > 0 ? PomodoroPhase.focus.color : .white.opacity(day.minutes > 0 ? 0.42 : 0.2))
+                            .fill(day.minutes == 0 ? theme.track : day.today ? PomodoroPhase.focus.color : theme.textSecondary.opacity(0.65))
                             .frame(width: 14, height: day.minutes > 0 ? max(4, 58 * CGFloat(day.minutes) / CGFloat(top)) : 2)
                         Text(day.label).font(.system(size: 11, weight: day.today ? .semibold : .regular))
                             .foregroundStyle(day.today ? theme.text : theme.textSecondary)
@@ -244,17 +250,19 @@ private struct PomodoroWeek: View {
         .accessibilityLabel(tr("Focus over the last 7 days"))
         .accessibilityValue(tr("%@ today", minutesText(today)) + ". "
                             + days.map { "\($0.name) \(minutesText($0.minutes))" }.joined(separator: ", "))
+        .accessibilityAddTraits(.isImage)
     }
 }
 
-private extension String {
+extension String {
     var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+    var uppercasedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
 
 // MARK: - Encoche fermée
 
 /// Pendant un Pomodoro : phase à gauche de la caméra, temps restant à droite.
-struct PomodoroCompact: View {
+enum PomodoroCompact {
     static let wing: CGFloat = 52
     /// Ailes un peu plus larges pour la pastille « Prête ».
     static func wing(waiting: Bool) -> CGFloat { waiting ? 66 : wing }
@@ -297,48 +305,39 @@ struct PomodoroCompact: View {
         guard let wings else { return 0 }
         return (wings.right - wings.left) / 2
     }
+}
 
-    @ObservedObject var timer = PomodoroTimer.shared
-    let notchWidth: CGFloat
-    let height: CGFloat
-    var wings = Wings(left: PomodoroCompact.wing, right: PomodoroCompact.wing)
-    @Environment(\.theme) private var theme
-
-    private var ready: Bool { timer.waiting && !timer.active }
+/// Phase en cours : l'arc se vide avec la session.
+struct PomodoroMark: View {
+    @ObservedObject private var timer = PomodoroTimer.shared
 
     var body: some View {
-        HStack(spacing: 0) {
-            wing(wings.left) { if wings.right == 0 { both } else { mark } }
-            Spacer(minLength: notchWidth)
-            wing(wings.right) { if wings.left == 0 { both } else { value } }
-        }
-        .frame(width: notchWidth + wings.left + wings.right, height: height)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(timer.phase.title)
-        .accessibilityValue(ready ? tr("Ready") : timer.running ? timer.clock : "\(timer.clock), \(tr("Paused"))")
-    }
-
-    @ViewBuilder private func wing<V: View>(_ width: CGFloat, @ViewBuilder _ content: () -> V) -> some View {
-        if width > 0 { content().frame(width: width) }
-    }
-
-    private var both: some View { HStack(spacing: 7) { mark; value } }
-
-    private var mark: some View {
+        let ready = timer.waiting && !timer.active
         ZStack {
             if !ready { Arc(fraction: timer.fraction, color: timer.phase.color, width: 2) }
             Image(systemName: ready || timer.running ? timer.phase.symbol : "pause.fill")
                 .font(.system(size: ready ? 12 : 8, weight: .medium)).foregroundStyle(timer.phase.color)
         }
         .frame(width: 18, height: 18)
+        .accessibilityHidden(true)
     }
+}
 
-    /// Aucune animation des chiffres : encoche fermée, elle tournerait à chaque seconde de la session.
-    private var value: some View {
+/// Temps restant, ou « Prête ». Aucune animation des chiffres : encoche fermée, elle tournerait à chaque seconde de la session.
+struct PomodoroValue: View {
+    @ObservedObject private var timer = PomodoroTimer.shared
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let ready = timer.waiting && !timer.active
         Text(ready ? tr("Ready") : timer.clock)
             .font(.system(size: 12, weight: .medium).monospacedDigit())
             .foregroundStyle(ready ? timer.phase.color : timer.running ? theme.text : theme.textSecondary)
             .lineLimit(1).fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(timer.phase.title)
+            .accessibilityValue(ready ? tr("Ready") : timer.running ? timer.clock : "\(timer.clock), \(tr("Paused"))")
+            .accessibilityAddTraits(.isStaticText)
     }
 }
 
@@ -390,7 +389,7 @@ struct PomodoroAnnouncementView: View {
             Countdown(to: at) { n in
                 ZStack {
                     Arc(fraction: Double(n) / PomodoroTimer.autoStartDelay, color: card.next.color, width: 3)
-                        .animation(theme.motion.unlessReduced(.easeOut(duration: 0.18)), value: n)
+                        .animation(theme.motion.gauge, value: n)
                     Text("\(n)").font(.system(size: 17).monospacedDigit()).foregroundStyle(theme.text)
                 }
             }

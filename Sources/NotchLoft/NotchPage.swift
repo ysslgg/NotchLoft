@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Pages (outils) de l'encoche.
 enum NotchPage: String, CaseIterable, Identifiable {
-    case clipboard, shelf, files, convert, system, pomodoro
+    case clipboard, shelf, files, convert, system, pomodoro, agents
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .convert: "arrow.triangle.2.circlepath"
         case .system: "battery.75percent"
         case .pomodoro: "timer"
+        case .agents: "sparkle"
         }
     }
 
@@ -25,6 +26,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .convert: tr("File converter")
         case .system: tr("Battery & system")
         case .pomodoro: tr("Pomodoro")
+        case .agents: tr("AI agents")
         }
     }
 
@@ -39,6 +41,9 @@ enum NotchPage: String, CaseIterable, Identifiable {
             return idle ? NotchPage.files.size : CGSize(width: 640, height: ToolStyle.chromeHeight + 316)
         case .system: return CGSize(width: 640, height: ToolStyle.chromeHeight + 214)
         case .pomodoro: return CGSize(width: 640, height: ToolStyle.chromeHeight + 168)
+        case .agents:
+            // Juste la place des cartes : elles varient avec les quotas connus et les sessions dépliées.
+            return CGSize(width: 640, height: MainActor.assumeIsolated { AgentPageLayout.pageHeight(AgentActivity.shared.contentHeight) })
         }
     }
 
@@ -51,6 +56,7 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .convert: return s.enableConverter
         case .system: return s.enableSystem
         case .pomodoro: return s.enablePomodoro
+        case .agents: return s.enableAgents
         }
     }
 

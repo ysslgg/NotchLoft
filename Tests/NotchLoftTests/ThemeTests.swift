@@ -115,6 +115,25 @@ struct ThemeTests {
         #expect(Motion(reduced: false).slide != nil)
     }
 
+    @Test("Animations réduites : l'ouverture ne s'échelonne plus, les fondus AppKit restent courts")
+    func reducedCascade() {
+        let m = Motion(reduced: true)
+        #expect((0..<4).allSatisfy { m.cascade($0) == m.contentOut })
+        #expect(m.seconds(0.14) <= 0.08 && m.seconds(0.05) == 0.05)
+        #expect(Motion(reduced: false).cascade(0) != Motion(reduced: false).cascade(2))
+        #expect(Motion(reduced: false).seconds(0.14) == 0.14)
+    }
+
+    @Test("Contraste augmenté : la piste des jauges se détache du fond (3:1)")
+    func trackContrast() {
+        for style in VisualStyle.allCases {
+            let strong = Theme(style: style, accent: Palette.lavender, accessibility: .init(increaseContrast: true), hasNativeGlass: true)
+            #expect(contrast(mix(.white, over: Palette.notch, 0.4), Palette.notch) >= 3)
+            #expect(strong.track == Color.white.opacity(0.4))
+            #expect(strong.track != Theme(style: style, accent: Palette.lavender, accessibility: .init(), hasNativeGlass: true).track)
+        }
+    }
+
     @Test("Contraste d'au moins 4,5 pour chaque couleur, dans les deux styles", arguments: AccentChoice.allCases)
     func contrastOnAccent(a: AccentChoice) {
         // Coche et pastilles : texte sombre sur l'accent plein.

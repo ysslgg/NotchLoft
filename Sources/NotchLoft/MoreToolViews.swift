@@ -212,7 +212,7 @@ struct SystemPage: View {
     /// Barre de capacité : partie utilisée pleine, reste en gris.
     private func capacity(_ value: Double, _ c: Color, width: CGFloat, height: CGFloat) -> some View {
         ZStack(alignment: .leading) {
-            Capsule().fill(.white.opacity(0.12))
+            Capsule().fill(theme.track)
             Capsule().fill(c).frame(width: max(height, width * max(0.02, min(1, value))))
         }
         .frame(width: width, height: height)
@@ -247,11 +247,9 @@ struct SystemPage: View {
         VStack(alignment: .trailing, spacing: 4) {
             if let w = b.chargeWatts {
                 HStack(spacing: 3) {
-                    Image(systemName: "bolt.fill").font(.system(size: 10))
+                    Image(systemName: "bolt.fill").font(.system(size: 10)).accessibilityHidden(true)
                     Text("\(w) W")
                         .font(.system(size: 15).monospacedDigit())
-                        .contentTransition(.numericText(value: Double(w)))
-                        .animation(theme.motion.gauge, value: w)
                 }
                 .foregroundStyle(Palette.mint)
                 .help(tr("Power going into the battery"))
@@ -286,8 +284,6 @@ private struct HeroText: View {
             Text(value)
                 .font(.system(size: 32).monospacedDigit())
                 .foregroundStyle(theme.text)
-                .contentTransition(.numericText())
-                .animation(theme.motion.gauge, value: value)
             Text(caption).font(.nlBody).foregroundStyle(theme.textSecondary)
         }
         .lineLimit(1)
@@ -296,6 +292,8 @@ private struct HeroText: View {
 }
 
 /// Une autre mesure : son nom, sa valeur et une petite courbe. Un clic l'affiche en grand.
+/// Les valeurs changent sans transition : les chiffres défilants de SwiftUI, relancés toutes les deux secondes,
+/// gardaient environ 20 Mo de plus par minute, jamais rendus.
 private struct MetricTile<Graph: View>: View {
     let title: String
     let symbol: String
@@ -316,8 +314,6 @@ private struct MetricTile<Graph: View>: View {
                 .font(.nlMeta).foregroundStyle(theme.textSecondary)
                 Text(value)
                     .font(.system(size: 17).monospacedDigit()).foregroundStyle(theme.text)
-                    .contentTransition(.numericText())
-                    .animation(theme.motion.gauge, value: value)
                 graph().frame(height: 18)
                 Text(detail).font(.nlMeta).foregroundStyle(theme.textSecondary)
             }
@@ -332,12 +328,9 @@ private struct MetricTile<Graph: View>: View {
         .hoverAlways { hover.on = $0 }
         .animation(theme.motion.hover, value: hover.on)
         .hoverLabel(tr("Show “%@” in large", title))
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(value + ", " + detail)
         .accessibilityHint(tr("Show “%@” in large", title))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { action() }
     }
 }
 
@@ -348,26 +341,11 @@ private struct MetricPicker: View {
     let symbol: (SystemMetric) -> String
     let pick: (SystemMetric) -> Void
 
-    @Environment(\.theme) private var theme
-
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(metrics) { m in
-                Button { pick(m) } label: {
-                    Image(systemName: symbol(m))
-                        .font(.system(size: 13))
-                        .foregroundStyle(m == selected ? theme.accent : theme.textSecondary)
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(ThemedPressStyle())
-                .hoverLabel(m.title)
-                .accessibilityLabel(m.title)
-                .accessibilityAddTraits(m == selected ? .isSelected : [])
-            }
+            ForEach(metrics) { m in RoundButton(symbol: symbol(m), help: m.title, on: m == selected) { pick(m) } }
         }
         .offset(x: 6)
-        .animation(theme.motion.selection, value: selected)
     }
 }
 
@@ -430,6 +408,7 @@ private struct BatteryGlyph: View {
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.ink)
                         .frame(width: 48)
+                        .accessibilityHidden(true)
                 }
             }
             .frame(width: 48, height: 24)

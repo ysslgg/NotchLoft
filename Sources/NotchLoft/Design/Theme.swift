@@ -31,6 +31,8 @@ enum Space {
 enum Radius {
     static let control: CGFloat = 8
     static let card: CGFloat = 12
+    /// Fenêtres flottantes : le menu, la scène du tutoriel.
+    static let panel: CGFloat = 14
 }
 
 extension Font {
@@ -113,6 +115,8 @@ struct Theme: Equatable {
     var line: Color { .white.opacity(accessibility.increaseContrast ? 0.5 : 0.11) }
     /// Contour des surfaces : seulement en contraste renforcé. Sinon la matière suffit.
     var outline: Color { .white.opacity(accessibility.increaseContrast ? 0.5 : 0) }
+    /// Partie vide d'une jauge ou d'un arc : discrète, mais on doit pouvoir lire où il s'arrête.
+    var track: Color { .white.opacity(accessibility.increaseContrast ? 0.4 : 0.15) }
     var selectionWidth: CGFloat { accessibility.increaseContrast || accessibility.differentiateWithoutColor ? 3 : 2 }
     var cardRadius: CGFloat { isGlass ? 14 : 10 }
     var fieldRadius: CGFloat { isGlass ? 17 : 10 }
@@ -144,6 +148,13 @@ struct Motion: Equatable {
     /// Contenu de l'encoche qui s'ouvre et se ferme.
     var contentIn: Animation { fade(0.2, delay: 0.1) }
     var contentOut: Animation { fade(0.08) }
+
+    /// Contenu de l'encoche à son ouverture : chaque élément suit le précédent d'un court instant.
+    func cascade(_ index: Int) -> Animation {
+        reduced ? contentOut : .spring(response: 0.42, dampingFraction: 0.8).delay(0.05 + 0.035 * Double(min(index, 10)))
+    }
+    /// Durée d'un fondu piloté par AppKit.
+    func seconds(_ d: Double) -> Double { reduced ? min(d, 0.08) : d }
 
     // Déplacements et changements de taille : immédiats si les animations sont réduites.
     var slide: Animation? { reduced ? nil : .easeInOut(duration: 0.15) }

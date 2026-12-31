@@ -53,7 +53,8 @@ final class MenuPanelController: NSObject {
 
     // MARK: Ouverture
 
-    func show() {
+    /// `section` : réglages à déplier d'emblée.
+    func show(section: MenuSection? = nil) {
         guard !isOpen, let button = item?.button, let buttonWindow = button.window else { return }
         let panel = self.panel ?? makePanel()
         Settings.shared.refreshSystemSettings()   // modifiable aussi depuis ⌘⇧5
@@ -72,10 +73,12 @@ final class MenuPanelController: NSObject {
         panel.setFrame(NSRect(x: x - m, y: top - h, width: Self.width + 2 * m, height: h), display: false)
 
         model.shown = false
+        model.section = section
         model.mounted = true
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         panel.makeKey()
+        panel.makeFirstResponder(nil)   // l'anneau de focus n'apparaît qu'à la première tabulation
         keepHighlighted()
         // Un tour de boucle pour que la hauteur soit connue, puis le panneau se déploie depuis l'icône.
         DispatchQueue.main.async { [self] in
@@ -242,6 +245,7 @@ private final class MenuPanelModel: ObservableObject {
     @Published var shown = false
     /// Contenu présent seulement panneau affiché : caché, il suivait encore le Pomodoro à chaque seconde.
     @Published var mounted = false
+    var section: MenuSection?
 }
 
 /// Le panneau sur son fond (mat ou vitré), avec son ombre et son apparition : il se déplie depuis l'icône.
@@ -250,7 +254,7 @@ private struct MenuPanelRoot: View {
     let onHeight: (CGFloat) -> Void
     @Environment(\.theme) private var theme
 
-    private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -260,7 +264,7 @@ private struct MenuPanelRoot: View {
     }
 
     private var panel: some View {
-        MenuPanel()
+        MenuPanel(section: model.section)
             .background(PanelSurface(shape: shape))
             .clipShape(shape)
             .shadow(color: .black.opacity(0.22), radius: 16, y: 8)

@@ -4,7 +4,9 @@ import SwiftUI
 
 /// Panneau sans bordure, transparent et non activant, posé sur l'encoche.
 final class NotchPanel: NSPanel {
-    override var canBecomeKey: Bool { false }
+    /// Vrai seulement quand l'utilisateur a ouvert l'encoche depuis le menu.
+    var takesKeyboard = false
+    override var canBecomeKey: Bool { takesKeyboard }
     override var canBecomeMain: Bool { false }
     // Empêche macOS de repousser la fenêtre sous la barre des menus.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
@@ -30,6 +32,10 @@ final class NotchWindowController {
     private let tools: ToolsHub
     private let animator = ArrivalAnimator()
     private var peekUntil = Date.distantPast
+    /// Ouverte au clavier : elle ne se referme pas tant que la souris n'y est pas entrée.
+    private var held = false
+    private var previewTarget: Bool?
+    private var previewWork: DispatchWorkItem?
 
     init(tools: ToolsHub) {
         self.tools = tools
@@ -69,6 +75,13 @@ final class NotchWindowController {
         if let name = ProcessInfo.processInfo.environment["NOTCHLOFT_OPEN_PAGE"], let page = NotchPage(rawValue: name) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.open(page: page, for: 8) }
         }
+        // Clic sur l'indicateur ou son aperçu : la souris est déjà dessus, l'encoche se refermera dès qu'elle en sort.
+        ui.openAgents = { [weak self] in
+            MainActor.assumeIsolated {
+                HoverLabelHub.shared.waitForMove()
+                self?.open(page: .agents, for: 0.6)
+            }
+        }
         dragBaseline = NSPasteboard(name: .drag).changeCount
         tools.shelf.arrivalHandler = { [weak self] shot in
             MainActor.assumeIsolated { self?.celebrate(shot) }
@@ -81,7 +94,7 @@ final class NotchWindowController {
         copyObserver = tools.clipboard.$captured.dropFirst().compactMap { $0 }.sink { [weak self] item in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.flashCopy(item) } }
         }
-                settingsObserver = Settings.shared.objectWillChange.sink { [weak self] _ in
+        settingsObserver = Settings.shared.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.reposition() } }
         }
         panel.orderFrontRegardless()
@@ -91,6 +104,14 @@ final class NotchWindowController {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.reposition() }
         }
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if self?.ui.keyboard == true { self?.setExpanded(false) } }
+        }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in
+            let closes = MainActor.assumeIsolated { e.keyCode == 53 && self?.ui.keyboard == true }
+            if closes { MainActor.assumeIsolated { self?.setExpanded(false) } }
+            return closes ? nil : e
+        }) { monitors.append(m) }
         // Pendant un vrai glisser-déposer, macOS ne livre plus d'événements de souris aux autres apps :
         // on surveille donc la position du curseur par sondage tant que le bouton reste enfoncé.
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] _ in
@@ -175,6 +196,12 @@ final class NotchWindowController {
             tools.shelf.release(shot.url)
             return
         }
+        // Animations réduites : rien ne traverse l'écran, l'étendoir s'ouvre directement sur la capture.
+        guard !ThemeStore.shared.theme.motion.reduced else {
+            peekShelf()
+            tools.shelf.release(shot.url)
+            return
+        }
         let target = CGPoint(x: screen.frame.midX, y: screen.frame.maxY - ui.geometry.notchHeight / 2)
         // Sans vignette macOS (captures instantanées), l'animation garde son départ habituel, dans le coin.
         let from = NativeThumbWatcher.shared.recentFrame()
@@ -197,6 +224,66 @@ final class NotchWindowController {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds + 0.1) { [weak self] in
             MainActor.assumeIsolated { self?.mouseChanged() }
         }
+    }
+
+    /// Ouvre une page et lui donne le clavier : appelé depuis le menu, jamais au survol. Échap la referme.
+    func openForKeyboard(page: NotchPage) {
+        cancelPending()
+        setExpanded(true)
+        ui.select(page)
+        held = true
+        ui.keyboard = true
+        panel.takesKeyboard = true
+        panel.makeKey()
+    }
+
+    private func endKeyboard() {
+        guard ui.keyboard else { return }
+        ui.keyboard = false
+        held = false
+        panel.takesKeyboard = false
+        // Une fenêtre ne rend le clavier à l'app précédente qu'en quittant l'écran, le temps d'un aller-retour.
+        guard panel.isKeyWindow else { return }
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+    }
+
+    // MARK: Aperçu des agents
+
+    /// Souris sur l'indicateur des agents, ou sur leur aperçu une fois ouvert. La caméra garde son rôle : ouvrir l'encoche.
+    private func isOverAgents(_ m: NSPoint) -> Bool {
+        guard !ui.expanded, !suspended, Announcer.shared.current == nil, ui.copyFlash == nil, NSEvent.pressedMouseButtons == 0 || ui.agentPreview,
+              let screen, let compact = NotchCompact.current, compact.hasAgents else { return false }
+        let g = ui.geometry
+        let notch = NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight, width: g.notchWidth, height: g.notchHeight)
+        guard !NSRect(x: notch.minX, y: notch.minY, width: notch.width, height: notch.height + 4).contains(m) else { return false }
+        if ui.agentPreview {
+            let s = AgentPreview.size(AgentActivity.shared, g)
+            return NSRect(x: screen.frame.midX - s.width / 2, y: screen.frame.maxY - s.height, width: s.width, height: s.height + 4).contains(m)
+        }
+        return compact.agentZones(around: notch).contains { $0.contains(m) }
+    }
+
+    /// L'aperçu attend un instant : traverser l'indicateur pour aller à la barre des menus ne l'ouvre pas.
+    private func setPreview(_ on: Bool, after delay: TimeInterval) {
+        guard on != ui.agentPreview else {
+            previewWork?.cancel()
+            (previewWork, previewTarget) = (nil, nil)
+            return
+        }
+        guard previewTarget != on else { return }
+        previewWork?.cancel()
+        previewTarget = on
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                (self.previewWork, self.previewTarget) = (nil, nil)
+                // La situation a pu changer pendant l'attente : une annonce, une ouverture.
+                self.ui.agentPreview = on && self.isOverAgents(NSEvent.mouseLocation)
+            }
+        }
+        previewWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private func peekShelf() {
@@ -256,20 +343,23 @@ final class NotchWindowController {
             return
         }
         guard Date() >= peekUntil else { return }
+        let mouse = NSEvent.mouseLocation
+        let overAgents = isOverAgents(mouse)
+        setPreview(overAgents, after: overAgents ? 0.15 : 0.2)
+        if overAgents {
+            // L'indicateur reçoit le clic, et lui seul.
+            cancelPending()
+            panel.ignoresMouseEvents = false
+            return
+        }
         // Annonce affichée sur l'encoche fermée : ses boutons doivent recevoir les clics, et elle reste
         // tant que la souris est dessus (hors de l'encoche elle-même, qui s'ouvre au survol comme d'habitude).
         // Pastille « Prête » d'une session Pomodoro : la survoler fait revenir la carte et ses boutons.
         if !ui.expanded, Announcer.shared.current == nil, PomodoroTimer.shared.waiting, Settings.shared.enablePomodoro,
-           let screen, let wings = PomodoroCompact.wings(waiting: true) {
+           let screen, let compact = NotchCompact.current {
             let g = ui.geometry
-            let sz = PomodoroCompact.size(wings, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
-            let w = sz.width, h = sz.height + 4
-            let area = NSRect(x: screen.frame.midX + PomodoroCompact.shift(wings) - w / 2, y: screen.frame.maxY - h,
-                              width: w, height: h)
-            let notchArea = NSRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight,
-                                   width: g.notchWidth, height: g.notchHeight)
-            let m = NSEvent.mouseLocation
-            if area.contains(m) && !notchArea.contains(m) { PomodoroTimer.shared.reannounce() }
+            let notch = CGRect(x: screen.frame.midX - g.notchWidth / 2, y: screen.frame.maxY - g.notchHeight, width: g.notchWidth, height: g.notchHeight)
+            if compact.timerZones(around: notch).contains(where: { $0.contains(mouse) }) { PomodoroTimer.shared.reannounce() }
         }
         if !ui.expanded, let current = Announcer.shared.current, let screen {
             let g = ui.geometry
@@ -296,7 +386,9 @@ final class NotchWindowController {
             return
         }
         guard let rect = hitRect(expanded: ui.expanded) else { return }
-        var inside = rect.contains(NSEvent.mouseLocation)
+        var inside = rect.contains(mouse)
+        if inside { held = false }
+        if held { return }
         // Pendant un glisser (curseur, vignette), on reste ouvert.
         if !inside && ui.expanded && NSEvent.pressedMouseButtons != 0 { inside = true }
         // La fenêtre ne capte la souris que sur l'encoche ouverte, jamais autour.
@@ -331,6 +423,10 @@ final class NotchWindowController {
         pending = nil
         pendingTarget = nil
         guard ui.expanded != value else { return }
+        if !value { endKeyboard() }
+        ui.agentPreview = false
+        // Page des agents affichée ou refermée : ce qu'elle montrait est vu, l'encoche n'a plus à le signaler.
+        if !value, ui.effectivePage == .agents { AgentActivity.shared.pageSeen() }
         if value, isFileDrag, let p = dragPage {
             ui.showTemporarily(p)
         } else if value, ui.restoreAfterClose == nil,

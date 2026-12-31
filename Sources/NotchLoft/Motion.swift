@@ -26,9 +26,7 @@ private struct NotchAppear: ViewModifier {
         content
             .offset(y: open || theme.motion.reduced ? 0 : 10)
             .opacity(open ? 1 : 0)
-            .animation(!open || theme.motion.reduced ? .easeOut(duration: 0.08)
-                       : .spring(response: 0.42, dampingFraction: 0.8).delay(0.05 + 0.035 * Double(min(index, 10))),
-                       value: open)
+            .animation(open ? theme.motion.cascade(index) : theme.motion.contentOut, value: open)
     }
 }
 

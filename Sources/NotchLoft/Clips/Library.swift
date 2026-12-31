@@ -239,12 +239,15 @@ struct LibraryView: View {
                 LibrarySidebar(store: store, state: state)
                     .frame(width: narrow ? 216 : 220)
                     .background(LibraryPane(edge: .trailing))
+                    .focusSection()   // la tabulation finit une colonne avant de passer à la suivante
                 LibraryResults(store: store, state: state)
                     .frame(maxWidth: .infinity)
+                    .focusSection()
                 inspector
                     .frame(width: narrow ? 292 : 330)
                     .frame(maxHeight: .infinity)
                     .background(LibraryPane(edge: .leading))
+                    .focusSection()
             }
         }
         .background(Palette.notch)

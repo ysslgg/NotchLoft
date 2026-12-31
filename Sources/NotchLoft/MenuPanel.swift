@@ -11,6 +11,9 @@ struct MenuPanel: View {
     @State private var section: MenuSection?
     @Environment(\.theme) private var theme
 
+    /// `section` : dépliée dès l'ouverture, quand le panneau est appelé depuis une page.
+    init(section: MenuSection? = nil) { _section = State(initialValue: section) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -21,8 +24,15 @@ struct MenuPanel: View {
                 MenuSeparator()
                 MenuPomodoroRow()
             }
+            if settings.enableAgents {
+                if !settings.enablePomodoro { MenuSeparator() }
+                MenuRow(symbol: NotchPage.agents.symbol, title: NotchPage.agents.title,
+                        detail: AgentText.summary(AgentActivity.shared.cards(at: Date()), now: Date())) {
+                    run { QuickPaste.shared.notch?.openForKeyboard(page: .agents) }
+                }
+            }
             MenuSeparator()
-            ForEach(MenuSection.allCases.filter { $0 != .pomodoro || settings.enablePomodoro }) { s in
+            ForEach(MenuSection.allCases.filter { ($0 != .pomodoro || settings.enablePomodoro) && ($0 != .agents || settings.enableAgents) }) { s in
                 MenuSectionView(section: s, open: $section) { content(for: s) }
             }
             MenuSeparator()
@@ -32,7 +42,6 @@ struct MenuPanel: View {
         .frame(width: MenuPanelController.width)
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(theme.text)
-        .focusEffectDisabled()
         .id(settings.language.rawValue)
     }
 
@@ -87,6 +96,7 @@ struct MenuPanel: View {
         case .tools: toolsSection
         case .appearance: appearanceSection
         case .pomodoro: pomodoroSection
+        case .agents: SwitchRow(tr("Show activity in the notch"), isOn: $settings.agentsInNotch)
         case .announcements: announcementsSection
         case .behavior: behaviorSection
         }
@@ -108,6 +118,7 @@ struct MenuPanel: View {
             SwitchRow(tr("File converter"), symbol: "arrow.triangle.2.circlepath", isOn: $settings.enableConverter)
             SwitchRow(tr("Battery & system"), symbol: "battery.75percent", isOn: $settings.enableSystem)
             SwitchRow(tr("Pomodoro"), symbol: "timer", isOn: $settings.enablePomodoro)
+            SwitchRow(tr("AI agents"), symbol: "sparkle", isOn: $settings.enableAgents)
             RowDivider()
             SwitchRow(tr("Instant screenshots (no macOS thumbnail)"), symbol: "bolt.fill",
                       note: instantScreenshotsNote,
@@ -130,7 +141,7 @@ struct MenuPanel: View {
                 ForEach(NotchPage.enabled) { Text($0.title).tag($0.rawValue) }
             }
             HStack {
-                Text(tr("Language")).font(.system(size: 12))
+                Text(tr("Language")).font(.nlBody)
                 Spacer(minLength: 8)
                 Picker(tr("Language"), selection: $settings.language) {
                     ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
@@ -301,7 +312,7 @@ private struct ClipboardSettings: View {
 // MARK: - Sections
 
 enum MenuSection: String, CaseIterable, Identifiable {
-    case clipboard, tools, appearance, pomodoro, announcements, behavior
+    case clipboard, tools, appearance, pomodoro, agents, announcements, behavior
     var id: String { rawValue }
 
     var title: String {
@@ -310,6 +321,7 @@ enum MenuSection: String, CaseIterable, Identifiable {
         case .tools: tr("Tools")
         case .appearance: tr("Opening & appearance")
         case .pomodoro: tr("Pomodoro")
+        case .agents: tr("AI agents")
         case .announcements: tr("Announcements")
         case .behavior: tr("Behavior")
         }
@@ -321,6 +333,7 @@ enum MenuSection: String, CaseIterable, Identifiable {
         case .tools: "square.grid.2x2"
         case .appearance: "paintpalette"
         case .pomodoro: "timer"
+        case .agents: "sparkle"
         case .announcements: "bell"
         case .behavior: "gearshape"
         }
@@ -368,7 +381,7 @@ private struct MenuPomodoroRow: View {
                 Circle().trim(from: 0, to: timer.active ? timer.fraction : 0)
                     .stroke(timer.phase.color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(theme.motion.gauge, value: timer.fraction)
+                    .animation(theme.motion.gauge, value: timer.active)
             }
             .frame(width: 18, height: 18)
             .accessibilityHidden(true)
@@ -423,6 +436,8 @@ private struct MenuRow: View {
     let title: String
     var detail: String?
     var tint: Color?
+    /// Couleur du seul symbole, le titre gardant la sienne.
+    var iconTint: Color?
     /// nil : ligne simple. Sinon, section dépliable, ouverte ou non.
     var chevron: Bool?
     let action: () -> Void
@@ -432,7 +447,7 @@ private struct MenuRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(tint ?? theme.textSecondary).frame(width: 18)
+                Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(iconTint ?? tint ?? theme.textSecondary).frame(width: 18)
                 Text(title).font(.nlAction).foregroundStyle(tint ?? theme.text)
                 Spacer(minLength: 0)
                 if let detail { Text(detail).font(.nlBody).foregroundStyle(theme.textSecondary) }
@@ -463,7 +478,7 @@ private struct MenuIcon: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(hover ? theme.text : theme.textSecondary)
-                .contentTransition(.symbolEffect(.replace))
+                .contentTransition(theme.motion.reduced ? .identity : .symbolEffect(.replace))
                 .frame(width: 30, height: 28)
                 .background(RowHighlight(on: hover))
                 .contentShape(Rectangle())
@@ -495,11 +510,13 @@ private struct SwitchRow: View {
         HStack(spacing: 8) {
             if let symbol {
                 Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(theme.textSecondary).frame(width: 16)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                // L'interrupteur porte déjà ce nom : VoiceOver le lirait deux fois.
+                Text(title).font(.nlBody).lineLimit(2).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
                 if let note {
-                    Text(note).font(.system(size: 11)).foregroundStyle(theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    Text(note).font(.nlMeta).foregroundStyle(theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.vertical, note == nil ? 0 : 4)
@@ -508,6 +525,9 @@ private struct SwitchRow: View {
             Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(theme.accent)
         }
         .frame(minHeight: 28)
+        // L'interrupteur ne fait que 26 × 15 pt : toute la ligne répond au clic.
+        .contentShape(Rectangle())
+        .onTapGesture { isOn.toggle() }
     }
 }
 
@@ -551,7 +571,7 @@ private struct PickerRow<Value: Hashable, Options: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 12)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(.nlBody).lineLimit(2).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
             Spacer(minLength: 8)
             Picker(title, selection: $selection, content: options)
                 .labelsHidden().pickerStyle(.menu).buttonStyle(.borderless).fixedSize()
@@ -564,22 +584,12 @@ private struct PickerRow<Value: Hashable, Options: View>: View {
 private struct ReviewRow: View {
     @ObservedObject var store: ClipboardStore
     let action: () -> Void
-    @Environment(\.theme) private var theme
 
     var body: some View {
         let n = store.toReview.count
         if n > 0 {
-            Button(action: action) {
-                HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.shield").font(.system(size: 13)).foregroundStyle(Palette.amber).frame(width: 18)
-                    Text(tr("Sensitive multi-clips to review: %d", n)).font(.nlBody)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .medium)).foregroundStyle(theme.textSecondary)
-                }
-                .padding(.horizontal, MenuRow.inset).frame(minHeight: 32)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(ThemedPressStyle())
+            MenuRow(symbol: "exclamationmark.shield", title: tr("Sensitive multi-clips to review: %d", n),
+                    iconTint: Palette.amber, chevron: false, action: action)
         }
     }
 }
@@ -603,7 +613,7 @@ private struct LinkRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(.system(size: 11)).frame(width: 16)
-                Text(title).font(.system(size: 12))
+                Text(title).font(.nlBody)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(destructive ? Palette.coral : (hover ? theme.accent : theme.text))

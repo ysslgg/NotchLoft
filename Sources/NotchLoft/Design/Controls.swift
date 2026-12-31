@@ -6,6 +6,8 @@ struct ThemedPressStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            // L'anneau de focus suit l'arrondi des contrôles au lieu d'encadrer un rectangle.
+            .contentShape(.focusEffect, RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous))
             .opacity(configuration.isPressed ? 0.6 : 1)
             .animation(configuration.isPressed ? theme.motion.press : theme.motion.release, value: configuration.isPressed)
     }
@@ -116,7 +118,7 @@ struct ActionMenu<Items: View>: View {
         Menu(content: items) {
             HStack(spacing: 6) {
                 Text(title).font(.nlAction)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium))
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium)).accessibilityHidden(true)
             }
             .foregroundStyle(theme.text)
             .lineLimit(1).fixedSize()
@@ -211,11 +213,8 @@ struct Disclosure<Content: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(ThemedPressStyle())
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
             .accessibilityValue(value + ", " + (open ? tr("Expanded") : tr("Collapsed")))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { open.toggle() }
             if open { content() }
         }
     }
@@ -288,7 +287,12 @@ struct NotchTabs: View {
     /// Mat : un trait sous l'outil. Verre : une pastille pleine dans la glissière.
     @ViewBuilder private var mark: some View {
         if theme.isGlass {
-            ControlSurface(shape: Capsule(), level: .active).padding(2)
+            // Boutons serrés (sept outils) : plus haute que large, la pastille se déformerait. Un disque la remplace.
+            if button < Self.height {
+                ControlSurface(shape: Circle(), level: .active).frame(width: 22, height: 22).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ControlSurface(shape: Capsule(), level: .active).padding(2)
+            }
         } else {
             Capsule().fill(theme.accent).frame(width: 14, height: 2).frame(maxHeight: .infinity, alignment: .bottom)
         }
@@ -375,11 +379,9 @@ private struct StyleOption: View {
         .onHover { hover = $0 }
         .help(style.detail)
         .animation(theme.motion.hover, value: hover)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(style.title)
         .accessibilityHint(style.detail)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { action() }
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

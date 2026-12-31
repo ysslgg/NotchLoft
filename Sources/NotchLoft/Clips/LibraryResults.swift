@@ -157,6 +157,7 @@ private struct LibrarySearch: View {
                 .foregroundStyle(theme.text)
                 .tint(theme.accent)
                 .focused($focused)
+                .accessibilityLabel(tr("Search"))
                 // macOS assombrit l'invite d'un champ : elle est dessinée ici, et s'efface dès la première touche morte.
                 .overlay(alignment: .leading) {
                     if state.query.isEmpty, !composing {

@@ -14,6 +14,7 @@ final class ToolsHub {
 
     private var observers: [AnyCancellable] = []
     private var current: (Bool, Bool)?
+    private var agents: Bool?
     private var keys: (Bool, Bool, QuickPasteShortcut)?
 
     func start() {
@@ -47,5 +48,9 @@ final class ToolsHub {
         }
         TextExpander.shared.refresh()
         PomodoroTimer.shared.settingsChanged()
+        if agents != s.enableAgents {
+            agents = s.enableAgents
+            AgentActivity.shared.setEnabled(s.enableAgents)
+        }
     }
 }

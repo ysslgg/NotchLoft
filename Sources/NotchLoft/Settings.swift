@@ -90,6 +90,9 @@ final class Settings: ObservableObject {
     @Published var enableSystem: Bool { didSet { d.set(enableSystem, forKey: "enableSystem") } }
     // Pomodoro : durées en minutes, pause longue toutes les N sessions.
     @Published var enablePomodoro: Bool { didSet { d.set(enablePomodoro, forKey: "enablePomodoro") } }
+    @Published var enableAgents: Bool { didSet { d.set(enableAgents, forKey: "enableAgents") } }
+    /// Montrer l'activité des agents dans l'encoche fermée. Coupé, tout reste lisible dans leur page.
+    @Published var agentsInNotch: Bool { didSet { d.set(agentsInNotch, forKey: "agentsInNotch") } }
     @Published var pomodoroFocus: Int { didSet { d.set(pomodoroFocus, forKey: "pomodoroFocus") } }
     @Published var pomodoroShortBreak: Int { didSet { d.set(pomodoroShortBreak, forKey: "pomodoroShortBreak") } }
     @Published var pomodoroLongBreak: Int { didSet { d.set(pomodoroLongBreak, forKey: "pomodoroLongBreak") } }
@@ -168,7 +171,7 @@ final class Settings: ObservableObject {
         }
     }
 
-    var hasTools: Bool { enableClipboard || enableShelf || enableFiles || enableConverter || enableSystem || enablePomodoro }
+    var hasTools: Bool { enableClipboard || enableShelf || enableFiles || enableConverter || enableSystem || enablePomodoro || enableAgents }
     var accentColor: Color { accent.color }
 
     /// Raccourci du collage rapide, ou nil quand les raccourcis clavier sont coupés. Les couper garde la combinaison choisie.
@@ -197,6 +200,8 @@ final class Settings: ObservableObject {
         enableFiles = bool("enableFiles")
         enableSystem = bool("enableSystem")
         enablePomodoro = bool("enablePomodoro")
+        enableAgents = bool("enableAgents")
+        agentsInNotch = bool("agentsInNotch")
         pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
         pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
         pomodoroLongBreak = d.object(forKey: "pomodoroLongBreak") as? Int ?? 15

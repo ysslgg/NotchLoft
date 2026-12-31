@@ -11,6 +11,7 @@ final class HoverLabelHub: ObservableObject {
     private var owner: UUID?
     private var pending: DispatchWorkItem?
     private var menuObserver: Any?
+    private var still: CGPoint?
 
     private init() {
         // Un menu qui s'ouvre remplace l'étiquette de son bouton.
@@ -24,12 +25,24 @@ final class HoverLabelHub: ObservableObject {
         owner = id
         // Court délai : pas d'étiquette qui clignote quand la souris ne fait que passer.
         let work = DispatchWorkItem { [weak self] in
-            guard let self, self.owner == id else { return }
+            guard let self, self.owner == id, !self.isStill else { return }
             self.anchor = frame
             self.text = text
         }
         pending = work
         DispatchQueue.main.asyncAfter(deadline: .now() + (self.text == nil ? 0.35 : 0.05), execute: work)
+    }
+
+    /// L'encoche s'ouvre sous une souris qui vient de cliquer : le bouton qui tombe dessous n'a pas été
+    /// visé, son étiquette attend que la souris bouge.
+    func waitForMove() { still = NSEvent.mouseLocation }
+
+    private var isStill: Bool {
+        guard let p = still else { return false }
+        let now = NSEvent.mouseLocation
+        if hypot(now.x - p.x, now.y - p.y) < 4 { return true }
+        still = nil
+        return false
     }
 
     func hide(owner id: UUID) {
@@ -81,8 +94,8 @@ struct HoverLabelOverlay: View {
                 let w = min(260, CGFloat(text.count) * 6.4 + 22)
                 let x = min(max(hub.anchor.midX, w / 2 + 6), windowWidth - w / 2 - 6)
                 Text(text)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white)
+                    .font(.nlMeta)
+                    .foregroundStyle(theme.text)
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, 9)

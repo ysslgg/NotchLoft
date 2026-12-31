@@ -7,6 +7,13 @@ import Testing
 @MainActor
 @Suite("Bibliothèque", .serialized)
 struct LibraryTests {
+    @Test("Titre d'un jour : seule la première lettre prend une majuscule, le mois reste en minuscules")
+    func dayTitle() {
+        #expect("vendredi 25 décembre".uppercasedFirst == "Vendredi 25 décembre")
+        #expect("Friday, December 25".uppercasedFirst == "Friday, December 25")
+        #expect("".uppercasedFirst == "")
+    }
+
     private let secret = "Fictif#Secret42"
 
     private func store(_ items: [ClipItem]) throws -> ClipboardStore {

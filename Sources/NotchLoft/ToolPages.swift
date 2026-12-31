@@ -16,8 +16,6 @@ enum ToolStyle {
     static let chromeHeight: CGFloat = wingTop + 32 + rowGap + rowHeight
     /// Page faite d'une rangée de cartes.
     static func cardPageHeight(_ card: CGFloat) -> CGFloat { chromeHeight + 8 + card + 8 + 38 }
-    static let panel = Color.white.opacity(0.075)
-    static let panelRadius: CGFloat = 18
     /// Marge du contenu par rapport aux bords de l'encoche.
     static let inset: CGFloat = 24
     /// Marge sous une zone qui occupe toute la page.
@@ -146,7 +144,7 @@ struct CardCircle: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11))
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.text)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(hover.on ? Palette.hover : .black.opacity(0.66)))
                 .contentShape(Circle())
@@ -462,6 +460,7 @@ private struct DragAllHandle: View {
         .animation(theme.motion.hover, value: hover.on)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Drag every file at once"))
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 

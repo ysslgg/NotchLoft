@@ -217,6 +217,7 @@ final class ClipboardStore: ObservableObject {
 
     func flash(_ message: String) {
         toast = message
+        AccessibilityNotification.Announcement(message).post()
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self] in
             if self?.toast == message { self?.toast = nil }
         }
@@ -403,6 +404,8 @@ final class ClipboardStore: ObservableObject {
         write(item, style: style)
         bump(item)
         copiedID = item.id
+        // Le mot « Copié » seul : jamais le contenu.
+        AccessibilityNotification.Announcement(tr("Copied")).post()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
             if self?.copiedID == item.id { self?.copiedID = nil }
         }

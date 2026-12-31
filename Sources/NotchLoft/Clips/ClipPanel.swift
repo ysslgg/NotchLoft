@@ -6,9 +6,6 @@ import SwiftUI
 // largeur, une rangée de cartes, puis une ligne de pied qui détaille le clip survolé ou choisi.
 
 enum ClipStyle {
-    static let chipFill = Color.white.opacity(0.12)
-    static let chipHover = Color.white.opacity(0.2)
-    static let cardRadius = Radius.card
     static let previewHeight: CGFloat = 236
     static let previewGap: CGFloat = 8
 
@@ -19,7 +16,8 @@ enum ClipStyle {
         let f = DateFormatter()
         f.locale = Locale(identifier: Settings.shared.language.rawValue)
         f.setLocalizedDateFormatFromTemplate(cal.isDate(d, equalTo: Date(), toGranularity: .year) ? "EEEEdMMMM" : "dMMMMyyyy")
-        return f.string(from: d).capitalized
+        // Seule la première lettre : en français, le mois ne prend pas de majuscule.
+        return f.string(from: d).uppercasedFirst
     }
 }
 
@@ -119,6 +117,7 @@ private struct ClipSearch: View {
                         .foregroundStyle(theme.text)
                         .tint(theme.accent)
                         .focused($focused)
+                        .accessibilityLabel(tr("Search"))
                         // macOS assombrit l'invite d'un champ qui a le focus, quelle que soit sa couleur : elle est dessinée ici.
                         .overlay(alignment: .leading) {
                             if browse.query.isEmpty, !composing { placeholder.padding(.leading, 3).allowsHitTesting(false).accessibilityHidden(true) }
@@ -584,7 +583,7 @@ private struct ClipVisual: View {
     private func link(_ path: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: "globe").font(.system(size: 15, weight: .light)).foregroundStyle(theme.textSecondary)
-            Text(path).font(.system(size: 12)).foregroundStyle(theme.text).lineLimit(2).truncationMode(.middle)
+            Text(path).font(.nlBody).foregroundStyle(theme.text).lineLimit(2).truncationMode(.middle)
         }
         .padding(.horizontal, 10).padding(.top, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -654,54 +653,60 @@ struct ClipPreviewBox: View {
     let close: () -> Void
     @Environment(\.theme) private var theme
 
+    /// Contour d'une image, d'un fichier ou d'une couleur, le même que sur les cartes.
+    private var media: RoundedRectangle { RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 HStack(spacing: 5) {
-                    Image(systemName: item.kind.symbol).font(.system(size: 12))
+                    Image(systemName: item.kind.symbol).font(.system(size: 12)).accessibilityHidden(true)
                     Text(item.kind.singular).font(.nlAction)
                 }
                 .foregroundStyle(theme.text)
                 .padding(.trailing, 4).frame(height: 26)
                 if let icon = ClipFormat.appIcon(item.appBundle) {
-                    Image(nsImage: icon).resizable().frame(width: 16, height: 16)
+                    Image(nsImage: icon).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
                 }
                 Text([item.appName, ClipFormat.relative(item.date)].compactMap { $0 }.joined(separator: " · "))
                     .font(.nlMeta).foregroundStyle(theme.textSecondary).lineLimit(1)
                 Spacer()
                 HStack(spacing: 0) {
-                Button { store.copy(item) } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: store.copiedID == item.id ? "checkmark" : "doc.on.doc")
-                        Text(store.copiedID == item.id ? tr("Copied") : tr("Copy"))
-                    }
-                    .font(.nlBody)
-                    .foregroundStyle(theme.text)
-                    .padding(.leading, 10).padding(.trailing, 4).frame(height: 26)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(ThemedPressStyle())
-                Menu {
-                    Button(tr("Copy")) { store.copy(item) }
-                    if item.kind == .color, let ns = ClipDetect.parseColor(item.text) {
-                        ForEach(ColorFormats.all(ns), id: \.0) { name, value in
-                            Button(tr("Copy %@", name)) { store.addCaptured(text: value, kind: .color) }
+                    Button { store.copy(item) } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: store.copiedID == item.id ? "checkmark" : "doc.on.doc").accessibilityHidden(true)
+                            Text(store.copiedID == item.id ? tr("Copied") : tr("Copy"))
                         }
+                        .font(.nlBody)
+                        .foregroundStyle(theme.text)
+                        .padding(.leading, 10).padding(.trailing, 4).frame(height: 26)
+                        .contentShape(Rectangle())
                     }
-                    if ![.image, .file, .combo, .color].contains(item.kind) {
-                        Divider()
-                        ForEach(CopyStyle.allCases.dropFirst()) { st in
-                            Button(tr("Copy as %@", st.label)) { store.copy(item, style: st) }
+                    .buttonStyle(ThemedPressStyle())
+                    Menu {
+                        Button(tr("Copy")) { store.copy(item) }
+                        if item.kind == .color, let ns = ClipDetect.parseColor(item.text) {
+                            ForEach(ColorFormats.all(ns), id: \.0) { name, value in
+                                Button(tr("Copy %@", name)) { store.addCaptured(text: value, kind: .color) }
+                            }
                         }
+                        if ![.image, .file, .combo, .color].contains(item.kind) {
+                            Divider()
+                            ForEach(CopyStyle.allCases.dropFirst()) { st in
+                                Button(tr("Copy as %@", st.label)) { store.copy(item, style: st) }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium)).foregroundStyle(theme.text)
+                            .frame(width: 24, height: 26)
+                            .contentShape(Rectangle())
                     }
-                } label: {
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium)).foregroundStyle(.white)
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .padding(.trailing, 8)
-                .frame(height: 26)
+                    .menuStyle(.button)
+                    .buttonStyle(ThemedPressStyle())
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .hoverLabel(tr("Copy as"))
+                    .accessibilityLabel(tr("Copy as"))
                 }
                 .background(ControlSurface(shape: Capsule()))
                 RoundButton(symbol: "trash", help: tr("Delete"), size: 26) {
@@ -726,7 +731,8 @@ struct ClipPreviewBox: View {
             HStack(alignment: .top, spacing: 12) {
                 if let img = store.image(item) {
                     Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .accessibilityLabel(item.headline)
+                        .clipShape(media)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 infoTable([(tr("Size"), ClipFormat.detail(item)),
@@ -735,40 +741,42 @@ struct ClipPreviewBox: View {
             }
         case .color:
             VStack(alignment: .leading, spacing: 10) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(item.color ?? .gray).frame(height: 64)
+                media.fill(item.color ?? .gray).frame(height: 64).accessibilityHidden(true)
                 if let ns = ClipDetect.parseColor(item.text) {
-                    infoTable([(tr("Saved"), item.text)] + ColorFormats.all(ns))
+                    infoTable([(tr("Saved"), item.text)] + ColorFormats.all(ns), code: true)
                 }
             }
         case .file:
             HStack(alignment: .top, spacing: 12) {
                 FileThumb(url: item.fileURLs.first, size: CGSize(width: 200, height: 150))
                     .frame(width: 200, height: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(media)
+                    .accessibilityHidden(true)   // le nom du fichier est écrit à côté
                 infoTable(item.fileURLs.prefix(5).map { ($0.lastPathComponent, $0.deletingLastPathComponent().path) })
             }
         default:
             ScrollView {
                 Text(item.isLocked ? tr("Hidden: this multi-clip may contain sensitive text. Open it in the library to delete it or mark it as not sensitive.")
                      : item.sensitive ? tr("Sensitive content: hidden and never saved to disk.") : item.text)
-                    .font(item.kind == .code ? .system(size: 11, design: .monospaced) : .system(size: 12.5))
-                    .foregroundStyle(.white.opacity(0.92))
+                    .font(item.kind == .code ? .nlCode : .nlBody)
+                    .foregroundStyle(theme.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
 
-    private func infoTable(_ rows: [(String, String)]) -> some View {
+    /// Chasse fixe pour les seules valeurs à recopier dans du code.
+    private func infoTable(_ rows: [(String, String)], code: Bool = false) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 3) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                GridRow {
+                GridRow(alignment: .firstTextBaseline) {
                     Text(row.0).foregroundStyle(theme.textSecondary)
-                    Text(row.1).foregroundStyle(.white.opacity(0.9)).lineLimit(3).textSelection(.enabled)
+                    Text(row.1).foregroundStyle(theme.text).lineLimit(3).textSelection(.enabled)
                 }
             }
         }
-        .font(.system(size: 11, design: .monospaced))
+        .font(code ? .nlCode : .nlBody)
     }
 }
 

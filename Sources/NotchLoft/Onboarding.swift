@@ -343,6 +343,7 @@ private struct OnboardingView: View {
         .animation(theme.motion.slide, value: state.page)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Step %d of %d", state.page.rawValue + 1, all.count))
+        .accessibilityAddTraits(.isImage)
     }
 }
 

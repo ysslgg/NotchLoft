@@ -15,7 +15,7 @@ struct NotchDemo: View {
     private var open: Bool { hovering || pinned }
 
     var body: some View {
-        let frame = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let frame = RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
         VStack(spacing: Space.m) {
             ZStack(alignment: .top) {
                 desktop
@@ -67,7 +67,6 @@ struct NotchDemo: View {
             NotchBackdrop(open: open)
             Button { pinned.toggle() } label: { Color.clear.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
-                .focusEffectDisabled()
                 .frame(height: open ? 24 : nil)
                 .accessibilityLabel(open ? tr("Close the notch") : tr("Open the notch"))
             if open {
@@ -119,6 +118,7 @@ extension NotchPage {
         case .convert: tr("Drop a file and pick a format: images, video, audio, documents…")
         case .system: tr("Battery, CPU, memory and disk at a glance.")
         case .pomodoro: tr("Focus, take a break, start again.")
+        case .agents: tr("See what your AI agents are doing, and when they need you.")
         }
     }
 }
@@ -159,12 +159,27 @@ private struct ToolSketch: View {
             }
         case .pomodoro:
             ring(0.35) { Text("16:15").font(.system(size: 17, weight: .medium).monospacedDigit()).foregroundStyle(theme.text) }.frame(width: 82, height: 82)
+        case .agents:
+            HStack(spacing: Space.s) {
+                agent(.claudeCode, .working)
+                agent(.codex, .finished)
+            }
         }
     }
 
     private func card(@ViewBuilder _ content: () -> some View) -> some View {
         content().frame(maxWidth: .infinity, maxHeight: .infinity).background(CardSurface())
             .clipShape(RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)).overlay(CardEdge())
+    }
+
+    private func agent(_ p: AgentProviderID, _ sign: AgentSign) -> some View {
+        card {
+            VStack(spacing: Space.s) {
+                AgentIcon(provider: p, size: 18).frame(height: 20)
+                Text(p.name).font(.nlLabel).foregroundStyle(theme.text)
+                AgentSignView(sign: sign).frame(height: 14)
+            }
+        }
     }
 
     private func lines(_ widths: [CGFloat]) -> some View {

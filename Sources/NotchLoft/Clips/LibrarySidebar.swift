@@ -149,10 +149,9 @@ private struct SidebarRow: View {
         .onHover { hover = $0 }
         .help(title)
         .animation(theme.motion.hover, value: hover)
-        .accessibilityElement(children: .ignore)
+        // Le bouton garde son propre élément d'accessibilité : un élément de remplacement perdrait le focus clavier pour VoiceOver.
         .accessibilityLabel(title)
         .accessibilityValue(count == 1 ? tr("1 item") : tr("%d items", count))
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { action() }
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

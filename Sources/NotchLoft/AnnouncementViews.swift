@@ -160,7 +160,7 @@ struct Arc: View {
 
     var body: some View {
         ZStack {
-            Circle().inset(by: width / 2).stroke(.white.opacity(theme.accessibility.increaseContrast ? 0.4 : 0.15), lineWidth: width)
+            Circle().inset(by: width / 2).stroke(theme.track, lineWidth: width)
             Circle().inset(by: width / 2)
                 .trim(from: 0, to: max(0, min(1, fraction)))
                 .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))

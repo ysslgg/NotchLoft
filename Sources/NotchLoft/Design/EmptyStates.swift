@@ -68,7 +68,7 @@ private struct DropSurface: View {
                 GlassEdge(shape: shape, strength: hover ? 0.36 : 0.26)
             } else {
                 shape.fill(Palette.panel.opacity(hover ? 1 : 0.55))
-                shape.strokeBorder(.white.opacity(targeted ? 0 : hover ? 0.34 : 0.22), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                shape.strokeBorder(.white.opacity(targeted ? 0 : theme.accessibility.increaseContrast ? 0.6 : hover ? 0.34 : 0.22), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
             }
             shape.fill(theme.accent.opacity(targeted ? ControlSurface<Capsule>.activeTint : 0))
             shape.strokeBorder(theme.accent.opacity(targeted ? 1 : 0), lineWidth: 1.5)

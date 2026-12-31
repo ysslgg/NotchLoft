@@ -3,6 +3,12 @@ import SwiftUI
 @MainActor
 final class NotchUIState: ObservableObject {
     @Published var expanded = false
+    /// Survol de l'indicateur des agents : l'encoche fermée montre leur aperçu.
+    @Published var agentPreview = false
+    /// Ouverte depuis le menu : le clavier y navigue. Au survol, l'encoche ne le prend jamais.
+    @Published var keyboard = false
+    /// Ouvre la page des agents. Fourni par la fenêtre de l'encoche.
+    var openAgents: () -> Void = {}
     /// Un fichier est en train d'être glissé vers l'encoche : propose « Dépôt » ou « Convertir ».
     @Published var fileDragActive = false
     @Published var geometry = NotchGeometry(notchWidth: 185, notchHeight: 32, hasHardwareNotch: false)
@@ -65,6 +71,7 @@ private struct NotchContent: View {
     @ObservedObject private var announcer = Announcer.shared
     @ObservedObject private var pomodoro = PomodoroTimer.shared
     @ObservedObject private var menuBar = MenuBarRoom.shared
+    @ObservedObject private var agents = AgentActivity.shared
     /// La taille de la page du convertisseur dépend de son état (vide ou fichier chargé).
     @ObservedObject private var converter = ToolsHub.shared.converter
     @Environment(\.theme) private var theme
@@ -76,33 +83,35 @@ private struct NotchContent: View {
         let motion = theme.motion
         let choosingDrop = (ui.fileDragActive || Self.dropTest) && settings.enableFiles && settings.enableConverter
         let announcement = !open ? announcer.current : nil
-        let lit = open || announcement.map { !$0.isProblem } ?? false
+        let noticeLit = announcement.map { !$0.isProblem } ?? false
         let flash = !open && announcement == nil ? ui.copyFlash : nil
-        // Pomodoro en cours : l'encoche fermée garde le temps restant visible.
-        let timerWanted = !open && announcement == nil && flash == nil && (pomodoro.active || pomodoro.waiting)
-            && settings.enablePomodoro
-        // Trop d'icônes dans la barre des menus pour l'afficher sans en cacher : l'encoche reste comme au repos.
-        // (menuBar est observé : la vue se recalcule quand la place change.)
-        let timerWings = timerWanted && menuBar.right >= 0 ? PomodoroCompact.wings(waiting: pomodoro.waiting) : nil
-        let timerCompact = timerWings != nil
-        // Ailes inégales (minuteur d'un seul côté) : la forme se décale vers ce côté.
-        let shift = timerCompact ? PomodoroCompact.shift(timerWings) : 0
+        // Agents au travail, Pomodoro en cours : l'encoche fermée les garde visibles, sauf pendant une annonce ou une copie.
+        // Leur état du moment revient ensuite, sans rejouer ce qui s'est passé entre-temps.
+        // (menuBar, agents et pomodoro sont observés : la vue se recalcule quand la place ou l'état change.)
+        let free = !open && announcement == nil && flash == nil
+        let compactWanted = free && NotchCompact.isWanted
+        // Trop d'icônes dans la barre des menus pour les afficher sans en cacher : l'encoche reste comme au repos.
+        let compact = compactWanted ? NotchCompact.current : nil
+        let preview = free && ui.agentPreview && compact?.hasAgents == true
+        // Ailes inégales : la forme se décale pour que la caméra reste au même endroit.
+        let shift = preview ? 0 : compact?.shift ?? 0
         let size: CGSize = open ? ui.pageSize
             : announcement != nil
                 ? AnnouncementView.size(for: announcement!, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
-                : timerCompact
-                    ? PomodoroCompact.size(timerWings!, notchWidth: g.notchWidth, notchHeight: g.notchHeight)
-                    : CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
-        let shape = NotchShape(topRadius: open ? 14 : (announcement != nil ? 10 : 6),
-                               bottomRadius: open ? 24 : (announcement != nil ? 22 : 10))
+                : preview ? AgentPreview.size(agents, g)
+                : compact.map { $0.size(g) }
+                    ?? CGSize(width: g.notchWidth + (flash == nil ? 0 : 2 * CopyFlash.wing), height: g.notchHeight)
+        let lit = open || noticeLit || preview
+        let shape = NotchShape(topRadius: open ? 14 : (announcement != nil || preview ? 10 : 6),
+                               bottomRadius: open ? 24 : (announcement != nil || preview ? 22 : 10))
 
         ZStack(alignment: .top) {
             Color.clear
             ZStack(alignment: .top) {
                 // Un problème s'affiche sur le noir seul, sans reflet.
                 Palette.notch
-                NotchBackdrop(open: lit, start: announcement == nil ? 0.22 : g.notchHeight / size.height)
-                    .frame(height: announcement == nil ? nil : size.height)
+                NotchBackdrop(open: lit, start: announcement == nil && !preview ? 0.22 : g.notchHeight / size.height)
+                    .frame(height: announcement == nil && !preview ? nil : size.height)
 
                 ZStack(alignment: .top) {
                     if choosingDrop {
@@ -121,6 +130,8 @@ private struct NotchContent: View {
                             ShelfPage(shelf: tools.shelf, ui: ui, accent: accent).transition(.notchPage(motion))
                         case .pomodoro:
                             PomodoroPage(ui: ui).transition(.notchPage(motion))
+                        case .agents:
+                            AgentsPage(ui: ui).transition(.notchPage(motion))
                         }
                     }
                     if !choosingDrop {
@@ -142,7 +153,7 @@ private struct NotchContent: View {
                 .allowsHitTesting(open)
                 .accessibilityHidden(!open)
 
-                // Encoche fermée : une annonce, le minuteur ou l'aperçu d'une copie, jamais deux à la fois.
+                // Encoche fermée : une annonce, l'aperçu d'une copie, celui des agents, ou les indicateurs. Jamais deux à la fois.
                 if let announcement {
                     AnnouncementHost {
                         if let card = announcement.pomodoro {
@@ -156,10 +167,12 @@ private struct NotchContent: View {
                     // Sans cela, la vue qui sort passe sous le fond noir et disparaît d'un coup.
                     .zIndex(1)
                 }
-                if timerCompact {
-                    PomodoroCompact(notchWidth: g.notchWidth, height: g.notchHeight, wings: timerWings!)
-                        // Changement de côté : l'ancien s'efface avant que l'autre n'apparaisse.
-                        .id(timerWings!.left == 0 ? 1 : timerWings!.right == 0 ? 2 : 0)
+                if preview {
+                    AgentPreview(ui: ui, activity: agents, monitor: agents.monitor, openAgents: ui.openAgents)
+                        .transition(motion.noticeSwap)
+                        .zIndex(1)
+                } else if let compact {
+                    NotchCompactView(layout: compact, geometry: g, openAgents: ui.openAgents)
                         .transition(motion.noticeSwap)
                         .zIndex(1)
                 }
@@ -174,20 +187,21 @@ private struct NotchContent: View {
             .overlay(NotchRim(shape: shape, open: lit))
             .offset(x: shift)
             // Sur un Mac sans encoche, la forme simulée n'apparaît qu'une fois ouverte.
-            .opacity(open || flash != nil || announcement != nil || timerCompact || g.hasHardwareNotch ? 1 : 0)
-            // L'ouverture et la fermeture gardent toujours leur propre animation, même quand le minuteur
+            .opacity(open || flash != nil || announcement != nil || compact != nil || g.hasHardwareNotch ? 1 : 0)
+            // L'ouverture et la fermeture gardent toujours leur propre animation, même quand un indicateur
             // s'affiche au même moment. En se refermant, la forme ne rebondit pas : un rebond la rendrait un
             // instant moins haute que l'encoche physique, qui dépasserait alors en dessous.
             .animation(motion.unlessReduced(open ? Anim.shape : Anim.close), value: open)
-            .animation(motion.resize, value: timerCompact)
-            .animation(motion.resize, value: timerWings)
-            .onChange(of: timerWanted, initial: true) { _, on in menuBar.setActive(on) }
+            .animation(motion.resize, value: compact)
+            .animation(preview ? motion.noticeIn : motion.noticeOut, value: preview)
+            .animation(motion.resize, value: agents.contentHeight)
+            .onChange(of: compactWanted, initial: true) { _, on in menuBar.setActive(on) }
             .animation(announcement == nil ? motion.noticeOut : motion.noticeIn, value: announcement?.id)
-            .animation(.spring(response: 0.42, dampingFraction: 0.72), value: flash?.id)
+            .animation(flash == nil ? motion.noticeOut : motion.noticeIn, value: flash?.id)
             .animation(motion.resize, value: ui.effectivePage)
             .animation(motion.resize, value: settings.clipCardSize)
             .animation(motion.resize, value: converter.phase == .idle)
-            .animation(.easeOut(duration: 0.25), value: g)
+            .animation(motion.resize, value: g)
 
             // Aperçu d'un clip : second bloc noir sous l'encoche.
             if open, ui.effectivePage == .clipboard, let pid = browse.previewID, let it = tools.clipboard.item(pid) {
@@ -195,27 +209,30 @@ private struct NotchContent: View {
                     .frame(width: ui.contentWidth, height: ClipStyle.previewHeight)
                     .modifier(PreviewBlock())
                     .offset(y: ui.pageSize.height + ClipStyle.previewGap)
-                    .transition(.opacity.combined(with: .offset(y: -8)))
+                    .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.18), value: browse.previewID)
+        .animation(motion.cardIn, value: browse.previewID)
         .overlay { HoverLabelOverlay(windowWidth: NotchGeometry.panelSize.width) }
         .frame(width: NotchGeometry.panelSize.width, height: NotchGeometry.panelSize.height, alignment: .top)
         // Au survol, l'encoche ne prend jamais le clavier : pas d'anneau de focus trompeur sur le premier onglet.
-        .focusEffectDisabled()
+        .focusEffectDisabled(!ui.keyboard)
         // Changer de langue reconstruit l'interface avec les nouveaux textes.
         .id(settings.language.rawValue)
     }
 }
 
-/// Contenu de l'annonce d'une copie : aperçu du clip (couleur, miniature, icône) et coche qui rebondit.
+/// Contenu de l'annonce d'une copie : aperçu du clip (couleur, miniature, icône) et coche.
 struct CopyFlash: View {
     static let wing: CGFloat = 40
     let item: ClipItem
     let store: ClipboardStore
     let notchWidth: CGFloat
     let height: CGFloat
-    @State private var shown = false
+    @State private var landed = false
+    @Environment(\.theme) private var theme
+
+    private var scale: CGFloat { landed || theme.motion.reduced ? 1 : 0.8 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -223,22 +240,16 @@ struct CopyFlash: View {
                 .frame(width: 20, height: 20)
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .frame(width: Self.wing)
-                .scaleEffect(shown ? 1 : 0.4)
-                .opacity(shown ? 1 : 0)
+                .scaleEffect(scale)
             Spacer(minLength: notchWidth)
-            Image(systemName: "checkmark")
-                .font(.system(size: 9, weight: .heavy))
-                .foregroundStyle(.black)
-                .frame(width: 18, height: 18)
-                .background(Circle().fill(Color.white))
+            SelectionCheck()
                 .frame(width: Self.wing)
-                .scaleEffect(shown ? 1 : 0.3)
-                .opacity(shown ? 1 : 0)
+                .scaleEffect(scale)
         }
         .frame(width: notchWidth + 2 * Self.wing, height: height)
-        .onAppear {
-            withAnimation(.spring(response: 0.38, dampingFraction: 0.55).delay(0.12)) { shown = true }
-        }
+        // Un rappel de ce que l'utilisateur vient de faire : VoiceOver n'a rien à y lire.
+        .accessibilityHidden(true)
+        .onAppear { withAnimation(theme.motion.arrive) { landed = true } }
     }
 
     @ViewBuilder private var preview: some View {
@@ -263,20 +274,11 @@ struct CopyFlash: View {
     }
 
     private func symbol(_ s: String) -> some View {
-        Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+        Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(theme.text)
             .frame(width: 20, height: 20).background(Color.white.opacity(0.15))
     }
 }
 
 final class HoverBox: ObservableObject {
     @Published var on = false
-}
-
-struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .scaleEffect(configuration.isPressed ? 0.88 : 1)
-            .animation(.spring(response: 0.2, dampingFraction: 0.65), value: configuration.isPressed)
-    }
 }

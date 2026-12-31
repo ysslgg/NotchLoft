@@ -61,7 +61,7 @@ final class QuickPaste {
                           width: sz.width, height: sz.height), display: true)
         p.alphaValue = 0
         p.makeKeyAndOrderFront(nil)
-        NSAnimationContext.runAnimationGroup { $0.duration = 0.14; p.animator().alphaValue = 1 }
+        NSAnimationContext.runAnimationGroup { $0.duration = ThemeStore.shared.theme.motion.seconds(0.14); p.animator().alphaValue = 1 }
         isShown = true
         installMonitor()
     }
@@ -202,7 +202,7 @@ private struct QuickPasteView: View {
         .frame(width: size.width, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay { HoverLabelOverlay(windowWidth: size.width) }
-        .animation(.easeOut(duration: 0.15), value: browse.previewID)
+        .animation(theme.motion.cardIn, value: browse.previewID)
         .onChange(of: browse.query) { _, _ in browse.selected = browse.list(store).first?.id }
         .onChange(of: browse.kind) { _, _ in browse.selected = browse.list(store).first?.id }
         .onChange(of: browse.app) { _, _ in browse.selected = browse.list(store).first?.id }
