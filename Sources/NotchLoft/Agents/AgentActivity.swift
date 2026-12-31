@@ -1,3 +1,4 @@
+import AgentBridge
 import Combine
 import Foundation
 
@@ -18,6 +19,9 @@ final class AgentActivity: ObservableObject {
     /// Le récepteur n'a pas pu démarrer : la page le dit au lieu d'attendre des agents pour rien.
     @Published private(set) var isUnavailable = false
 
+    /// Aucun agent relié alors qu'au moins un pourrait l'être : la page vide propose de le faire.
+    @Published private(set) var offersConnection = false
+
     private let now: () -> Date
     private var overview = AgentOverview.empty
     private var wanted = false
@@ -27,7 +31,7 @@ final class AgentActivity: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     init(monitor: AgentMonitor? = nil, now: @escaping () -> Date = { Date() }) {
-        let monitor = monitor ?? AgentMonitor()
+        let monitor = monitor ?? AgentMonitor(directory: AgentConnection.liveSupport)
         (self.monitor, self.now) = (monitor, now)
         // `removeDuplicates` : le premier état, vide, ne déclenche rien.
         monitor.$overview.dropFirst().removeDuplicates().sink { [weak self] o in
@@ -79,6 +83,12 @@ final class AgentActivity: ObservableObject {
         refresh()
     }
 
+    func setOffersConnection(_ on: Bool) {
+        guard offersConnection != on else { return }
+        offersConnection = on
+        refresh()
+    }
+
     func cards(at date: Date) -> [AgentCard] { AgentCard.all(overview, quotas: quotas, now: date) }
 
     // MARK: Mise à jour
@@ -95,7 +105,8 @@ final class AgentActivity: ObservableObject {
         let date = now()
         let n = AgentNotchState.make(overview, at: date, seenAt: seenAt)
         if n != notch { notch = n }
-        let h = AgentPageLayout.contentHeight(cards(at: date), expanded: expanded)
+        let cards = cards(at: date)
+        let h = cards.isEmpty && offersConnection && !isUnavailable ? AgentPageLayout.connectHeight : AgentPageLayout.contentHeight(cards, expanded: expanded)
         if h != contentHeight { contentHeight = h }
         schedule([AgentNotchState.nextChange(overview, after: date), nextReset(after: date)].compactMap { $0 }.min(), from: date)
     }

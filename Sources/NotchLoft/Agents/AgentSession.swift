@@ -1,3 +1,4 @@
+import AgentBridge
 import Foundation
 
 struct AgentTimings: Sendable {
@@ -5,6 +6,9 @@ struct AgentTimings: Sendable {
     var retryGrace: TimeInterval = 30
     /// Session en cours sans processus à surveiller : au-delà, on ne sait plus.
     var silence: TimeInterval = 30 * 60
+    /// Même délai quand le processus vit encore : une app reste ouverte bien après une session dont la fin s'est perdue.
+    /// Assez long pour une vraie compilation ou une longue réflexion.
+    var stall: TimeInterval = 2 * 3600
     /// Une session finie mais toujours ouverte est oubliée après ce délai ; un nouvel événement la fait revenir.
     var settledLifetime: TimeInterval = 12 * 3600
     /// Une session fermée reste lisible le temps d'afficher son issue.
@@ -66,6 +70,8 @@ struct AgentSessionState: Equatable, Sendable {
     private(set) var background: Int?
     /// Dernier essai raté, tant qu'aucun autre n'a suivi.
     private(set) var failedAttemptAt: Date?
+    /// Attente observée entre un échec et l'essai suivant. L'agent la double à chaque fois.
+    private var retryPause: TimeInterval = 0
     private(set) var endedAt: Date?
     private(set) var process: AgentProcessIdentity?
     private var turn: AgentToken?
@@ -114,6 +120,7 @@ struct AgentSessionState: Equatable, Sendable {
             guard main else { return noteSubagent(m) }
             // Un outil coupé par l'interruption peut encore rendre son résultat.
             if stage == .interrupted, sameTurn { return }
+            if let f = failedAttemptAt { retryPause = max(0, m.at.timeIntervalSince(f)) }
             failedAttemptAt = nil
             resume(m)
 
@@ -178,7 +185,7 @@ struct AgentSessionState: Equatable, Sendable {
 
     private mutating func set(_ s: Stage, _ at: Date) { (stage, stageAt) = (s, at) }
 
-    private mutating func clearTurnDetails() { (waits, background, failedAttemptAt) = ([], nil, nil) }
+    private mutating func clearTurnDetails() { (waits, background, failedAttemptAt, retryPause) = ([], nil, nil, 0) }
 
     private mutating func retireTurn() {
         if let t = turn { pastTurns = Array((pastTurns + [t]).suffix(8)) }
@@ -228,9 +235,12 @@ struct AgentSessionState: Equatable, Sendable {
 
     var isActive: Bool { endedAt == nil && (stage == .running || !waits.isEmpty) }
 
-    func phase(at now: Date, lastEventAt: Date, timings: AgentTimings) -> (phase: AgentPhase, since: Date) {
-        if waits.isEmpty, stage == .running, let f = failedAttemptAt, now >= f + timings.retryGrace { return (.failed(.lastAttempt), f) }
-        if isActive, process == nil, now >= lastEventAt + timings.silence { return (.unknown(.silent), lastEventAt + timings.silence) }
+    /// Quand un échec resté sans suite devient une erreur : après le délai habituel, ou bien au-delà du prochain essai attendu.
+    func givesUpAt(_ timings: AgentTimings) -> Date? { failedAttemptAt.map { $0 + max(timings.retryGrace, retryPause * 3) } }
+
+    func phase(at now: Date, lastEventAt: Date, silenceLimit: TimeInterval?, timings: AgentTimings) -> (phase: AgentPhase, since: Date) {
+        if waits.isEmpty, stage == .running, let f = failedAttemptAt, let end = givesUpAt(timings), now >= end { return (.failed(.lastAttempt), f) }
+        if let quiet = silenceLimit, now >= lastEventAt + quiet { return (.unknown(.silent), lastEventAt + quiet) }
         if let w = waits.first(where: { !$0.forAnswer }) { return (.waitingForPermission, w.at) }
         if let w = waits.first { return (.waitingForAnswer, w.at) }
         switch stage {
@@ -282,24 +292,33 @@ struct AgentSession: Sendable {
         return true
     }
 
+    /// Au-delà de ce silence, l'état n'est plus affirmé. nil : il peut durer.
+    /// Une demande sans réponse attend tant que vit son processus, sauf chez Codex : un même service y tient toutes les
+    /// sessions et survit à leur fenêtre, il ne prouve donc rien.
+    private func silenceLimit(_ timings: AgentTimings) -> TimeInterval? {
+        guard state.isActive else { return nil }
+        if state.process == nil { return timings.silence }
+        return state.waits.isEmpty || key.provider == .codex ? timings.stall : nil
+    }
+
     func snapshot(at now: Date, timings: AgentTimings) -> AgentSessionSnapshot {
-        let p = state.phase(at: now, lastEventAt: lastEventAt, timings: timings)
+        let p = state.phase(at: now, lastEventAt: lastEventAt, silenceLimit: silenceLimit(timings), timings: timings)
         return AgentSessionSnapshot(id: key, phase: p.phase, since: p.since, turnStartedAt: state.turnStartedAt,
                                     backgroundTasks: state.background, isEnded: state.endedAt != nil)
     }
 
-    /// nil : une session active et surveillée ne s'oublie pas.
+    /// nil : une demande en attente dans un processus surveillé ne s'oublie pas.
     func expiry(timings: AgentTimings) -> Date? {
         if let e = state.endedAt { return e + timings.endedLifetime }
-        if state.isActive, state.process != nil { return nil }
+        if state.isActive, silenceLimit(timings) == nil { return nil }
         return lastEventAt + timings.settledLifetime
     }
 
     /// Prochain instant où l'état change sans nouvel événement.
     func nextChange(after now: Date, timings: AgentTimings) -> Date? {
         var dates = [expiry(timings: timings)]
-        if state.isActive, state.process == nil { dates.append(lastEventAt + timings.silence) }
-        if state.endedAt == nil, let f = state.failedAttemptAt { dates.append(f + timings.retryGrace) }
+        if let quiet = silenceLimit(timings) { dates.append(lastEventAt + quiet) }
+        if state.endedAt == nil, let end = state.givesUpAt(timings) { dates.append(end) }
         return dates.compactMap { $0 }.filter { $0 > now }.min()
     }
 }

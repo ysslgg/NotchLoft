@@ -1,3 +1,4 @@
+import AgentBridge
 import AppKit
 import Combine
 import Testing

@@ -1,3 +1,4 @@
+import AgentBridge
 import SwiftUI
 
 /// Une encoche miniature à manipuler : la survoler ou cliquer dessus l'ouvre, ses outils se choisissent comme les vrais.

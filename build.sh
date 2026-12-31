@@ -15,8 +15,9 @@ BIN_DIR="$(swift build -c release ${ARCHS[@]+"${ARCHS[@]}"} --show-bin-path)"
 
 echo "▸ Assemblage de l'app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources"
 cp "$BIN_DIR/NotchLoft" "$APP/Contents/MacOS/NotchLoft"
+cp "$BIN_DIR/notchloft-hook" "$APP/Contents/Helpers/notchloft-hook"   # lancé par les agents IA connectés
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 for lp in "$ROOT"/Resources/*.lproj; do
     [ -d "$lp" ] && cp -R "$lp" "$APP/Contents/Resources/"
@@ -32,4 +33,4 @@ echo "▸ Signature (${SIGN})"
 codesign --force --deep --sign "$SIGN" "$APP"
 
 echo "✓ $APP"
-lipo -info "$APP/Contents/MacOS/NotchLoft"
+lipo -info "$APP/Contents/MacOS/NotchLoft" "$APP/Contents/Helpers/notchloft-hook"

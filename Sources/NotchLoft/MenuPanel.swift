@@ -96,7 +96,7 @@ struct MenuPanel: View {
         case .tools: toolsSection
         case .appearance: appearanceSection
         case .pomodoro: pomodoroSection
-        case .agents: SwitchRow(tr("Show activity in the notch"), isOn: $settings.agentsInNotch)
+        case .agents: AgentSettings()
         case .announcements: announcementsSection
         case .behavior: behaviorSection
         }
@@ -491,7 +491,7 @@ private struct MenuIcon: View {
     }
 }
 
-private struct SwitchRow: View {
+struct SwitchRow: View {
     let title: String
     var symbol: String?
     /// Précision discrète sous le titre.
@@ -626,7 +626,7 @@ private struct LinkRow: View {
 }
 
 /// Entre deux groupes de réglages d'une même section : un blanc suffit.
-private struct RowDivider: View {
+struct RowDivider: View {
     var body: some View { Color.clear.frame(height: 10) }
 }
 

@@ -1,3 +1,4 @@
+import AgentBridge
 import SwiftUI
 
 /// Dimensions de la page et de l'aperçu, calculées avant de les dessiner : l'encoche connaît sa taille avant de s'ouvrir,
@@ -15,6 +16,8 @@ enum AgentPageLayout {
     static let listTop: CGFloat = 12 + 1 + 6
     static let note: CGFloat = 10 + 14
     static let emptyHeight: CGFloat = 112
+    /// Avec le bouton qui propose de relier un agent.
+    static let connectHeight: CGFloat = 156
     /// Au-delà, la liste défile ; la dernière ligne visible, coupée, le laisse deviner.
     static let maxRows = 6
     /// Colonne « nom et état » de l'aperçu avec quotas.
@@ -132,8 +135,13 @@ struct AgentsPageContent: View {
             EmptyNote(symbol: "exclamationmark.triangle", title: tr("Activity can't be followed"),
                       detail: tr("Another copy of NotchLoft may be open. Reopen this page to try again."))
                 .frame(height: AgentPageLayout.emptyHeight)
-        } else {
+        } else if activity.offersConnection {
             EmptyNote(symbol: "sparkle", title: tr("No agent connected"),
+                      detail: tr("Connect Claude Code or Codex to see here when they work, and when they need you."),
+                      actionTitle: tr("Connect an agent")) { MenuPanelController.shared.show(section: .agents) }
+                .frame(height: AgentPageLayout.connectHeight)
+        } else {
+            EmptyNote(symbol: "sparkle", title: tr("No session"),
                       detail: tr("Claude Code and Codex will appear here when they work."))
                 .frame(height: AgentPageLayout.emptyHeight)
         }

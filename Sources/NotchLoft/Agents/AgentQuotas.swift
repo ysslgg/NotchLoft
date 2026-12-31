@@ -1,3 +1,4 @@
+import AgentBridge
 import Foundation
 
 // Contrat des futurs lecteurs de quotas (lot 7d). Aucun lecteur n'existe encore : rien n'est lu ni affiché.

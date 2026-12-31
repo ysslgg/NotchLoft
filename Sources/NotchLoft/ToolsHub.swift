@@ -51,6 +51,7 @@ final class ToolsHub {
         if agents != s.enableAgents {
             agents = s.enableAgents
             AgentActivity.shared.setEnabled(s.enableAgents)
+            if s.enableAgents { AgentConnector.shared.start() }
         }
     }
 }

@@ -1,3 +1,4 @@
+import AgentBridge
 import SwiftUI
 
 /// Ce que montre l'encoche fermée de part et d'autre de la caméra : les agents, le Pomodoro, ou les deux.

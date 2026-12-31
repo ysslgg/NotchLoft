@@ -1,3 +1,4 @@
+import AgentBridge
 import Foundation
 
 // Ce que l'interface montre des agents, calculé à partir de l'état publié par AgentMonitor : des valeurs pures, à une

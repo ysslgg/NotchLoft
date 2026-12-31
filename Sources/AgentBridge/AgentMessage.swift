@@ -3,7 +3,7 @@ import Foundation
 // Le seul langage admis sur le socket : un objet JSON par connexion, 1 024 octets au plus.
 // Une clé inconnue, un type inattendu ou une valeur hors liste : tout le message est refusé.
 
-enum AgentEvent: String, Codable, CaseIterable, Sendable {
+package enum AgentEvent: String, Codable, CaseIterable, Sendable {
     case sessionStarted = "session.start"
     case turnStarted = "turn.start"
     /// Un essai d'appel au modèle a échoué. L'agent peut recommencer.
@@ -20,37 +20,43 @@ enum AgentEvent: String, Codable, CaseIterable, Sendable {
     case sessionEnded = "session.end"
 
     /// Départage deux événements de la même milliseconde : une fin ne passe jamais avant un début.
-    var order: Int { Self.allCases.firstIndex(of: self)! }
+    package var order: Int { Self.allCases.firstIndex(of: self)! }
 }
 
-struct AgentMessage: Equatable, Sendable {
-    static let version = 1
-    static let maxBytes = 1024
+package struct AgentMessage: Equatable, Sendable {
+    package static let version = 1
+    package static let maxBytes = 1024
     /// Avance d'horloge tolérée, et âge maximal (un message peut attendre le réveil du Mac).
-    static let maxFuture: TimeInterval = 10
-    static let maxAge: TimeInterval = 24 * 3600
+    package static let maxFuture: TimeInterval = 10
+    package static let maxAge: TimeInterval = 24 * 3600
 
-    enum Rejection: Error, Equatable {
+    package enum Rejection: Error, Equatable {
         case tooLarge, malformed, unsupportedVersion, unknownField, invalidValue, outOfTime
         /// L'agent ne sait pas dire cela : le message est faux.
         case notSupportedByProvider
     }
 
-    var id = AgentToken.random()
-    let provider: AgentProviderID
-    let event: AgentEvent
-    let session: AgentToken
-    var turn: AgentToken?
+    package let id: AgentToken
+    package let provider: AgentProviderID
+    package let event: AgentEvent
+    package let session: AgentToken
+    package var turn: AgentToken?
     /// Sous-agent à l'origine de l'événement. nil : l'agent principal.
-    var agent: AgentToken?
-    var tool: AgentToken?
+    package var agent: AgentToken?
+    package var tool: AgentToken?
     /// Heure de l'événement, à la milliseconde.
-    var at: Date
+    package var at: Date
     /// Processus de l'agent, pour remarquer sa disparition.
-    var pid: Int32?
-    var failure: AgentFailure?
+    package var pid: Int32?
+    package var failure: AgentFailure?
     /// Tâches de fond restantes à la fin d'une réponse. nil : inconnu.
-    var background: Int?
+    package var background: Int?
+
+    package init(id: AgentToken = .random(), provider: AgentProviderID, event: AgentEvent, session: AgentToken, turn: AgentToken? = nil,
+                 agent: AgentToken? = nil, tool: AgentToken? = nil, at: Date, pid: Int32? = nil, failure: AgentFailure? = nil, background: Int? = nil) {
+        (self.id, self.provider, self.event, self.session, self.turn, self.agent) = (id, provider, event, session, turn, agent)
+        (self.tool, self.at, self.pid, self.failure, self.background) = (tool, at, pid, failure, background)
+    }
 
     // MARK: Lecture
 
@@ -97,7 +103,7 @@ struct AgentMessage: Equatable, Sendable {
         }
     }
 
-    static func decode(_ data: Data, now: Date) throws -> AgentMessage {
+    package static func decode(_ data: Data, now: Date) throws -> AgentMessage {
         guard data.count <= maxBytes else { throw Rejection.tooLarge }
         let message: AgentMessage
         do { message = try JSONDecoder().decode(Wire.self, from: data).message }
@@ -121,7 +127,7 @@ struct AgentMessage: Equatable, Sendable {
 
     // MARK: Écriture
 
-    func encoded() -> Data {
+    package func encoded() -> Data {
         var o: [Field: Any] = [.version: Self.version, .id: id.hex, .provider: provider.rawValue, .event: event.rawValue,
                                .session: session.hex, .at: Int64((at.timeIntervalSince1970 * 1000).rounded())]
         o[.turn] = turn?.hex

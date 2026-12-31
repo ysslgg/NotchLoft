@@ -1,3 +1,4 @@
+import AgentBridge
 import Darwin
 import Foundation
 import Testing
@@ -128,6 +129,7 @@ final class AgentMonitorTests {
         AgentSocketClient.send(Data("n'importe quoi".utf8), to: directory)
         AgentSocketClient.send(Data(repeating: 65, count: 200_000), to: directory)
         AgentSocketClient.send(message(.turnStarted).encoded().dropLast(5), to: directory)
+        AgentSocketClient.send(Data(), to: directory)   // simple vérification de présence : ni message, ni refus
         let mute = connection()
         defer { close(mute) }
         #expect(send(message(.turnStarted)))

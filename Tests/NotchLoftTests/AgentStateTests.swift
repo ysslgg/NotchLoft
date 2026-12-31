@@ -1,3 +1,4 @@
+import AgentBridge
 import Foundation
 import Testing
 @testable import NotchLoft
@@ -129,11 +130,53 @@ struct AgentStateTests {
         blind.play(noProcess, noProcess.make(.turnStarted, 0))
         for hours in 0..<48 {
             let at = Double(hours) * 3600 + 1
-            #expect(watched.phase(at: at) == .working)
+            // Un processus vivant ne prouve pas que la session travaille encore : l'app Codex en garde un seul pour toutes.
+            #expect(watched.phase(at: at) == (hours < 2 ? .working : .unknown(.silent)))
             #expect(blind.phase(at: at) == (hours == 0 ? .working : .unknown(.silent)))
         }
         blind.play(noProcess, noProcess.make(.activity, 7200))
         #expect(blind.phase(at: 7200) == .working)
+        watched.play(s, s.make(.activity, 9000))
+        #expect(watched.phase(at: 9000) == .working && watched.phase(at: 9000 + 7200) == .unknown(.silent))
+        watched.prune(now: AgentScript.t0 + 9000 + 12 * 3600)
+        #expect(watched.sessions.isEmpty)
+    }
+
+    @Test("Codex, réseau coupé : pas d'erreur annoncée tant qu'un essai doit encore suivre")
+    func retryBackoff() {
+        let x = AgentScript(provider: .codex)
+        var b = AgentSessionBook()
+        b.play(x, x.make(.turnStarted, 0), x.make(.attemptFailed, 1))
+        #expect(b.phase(x, at: 30) == .working && b.phase(x, at: 31) == .failed(.lastAttempt), "sans autre essai : le délai habituel")
+        // Délais relevés sur le vrai Codex : 5, 10, 20 s, puis 40.
+        b.play(x, x.make(.activity, 6), x.make(.attemptFailed, 7), x.make(.activity, 17), x.make(.attemptFailed, 18), x.make(.activity, 38), x.make(.attemptFailed, 39))
+        #expect(b.phase(x, at: 78) == .working && b.phase(x, at: 98.9) == .working)
+        #expect(b.nextChange(after: AgentScript.t0 + 40) == AgentScript.t0 + 99)
+        #expect(b.phase(x, at: 99) == .failed(.lastAttempt))
+        b.play(x, x.make(.turnStarted, 200, turn: "t2"), x.make(.attemptFailed, 201, turn: "t2"))
+        #expect(b.phase(x, at: 231) == .failed(.lastAttempt), "une nouvelle demande repart de zéro")
+    }
+
+    @Test("Codex : une demande dont la fenêtre a été fermée n'attend pas sans fin, même si son service vit encore")
+    func abandonedWait() {
+        let x = AgentScript(provider: .codex)
+        var b = AgentSessionBook()
+        b.play(x, x.make(.turnStarted, 0), x.make(.permissionRequested, 5, tool: "Bash"))
+        #expect(b.phase(x, at: 7000) == .waitingForPermission && b.phase(x, at: 5 + 7200) == .unknown(.silent))
+        b.play(x, x.make(.activity, 8000, tool: "Bash"))
+        #expect(b.phase(x, at: 8000) == .working, "la réponse arrive tard : l'état redevient exact")
+        b.prune(now: AgentScript.t0 + 8000 + 12 * 3600)
+        #expect(b.sessions.isEmpty)
+    }
+
+    @Test("Une demande sans réponse attend toute la nuit, tant que l'agent vit")
+    func patientWait() {
+        var b = AgentSessionBook()
+        b.play(s, s.make(.turnStarted, 0), s.make(.permissionRequested, 5, tool: "Bash"))
+        b.prune(now: AgentScript.t0 + 40 * 3600)
+        #expect(b.phase(at: 40 * 3600) == .waitingForPermission && b.nextChange(after: AgentScript.t0 + 60) == nil)
+        b.processExited(AgentScript.process, now: AgentScript.t0 + 41 * 3600)
+        #expect(b.phase(at: 41 * 3600) == .unknown(.processExited))
     }
 
     @Test("Autorisation, puis reprise : seul l'outil concerné lève l'attente")
@@ -334,7 +377,7 @@ struct AgentStateTests {
         }
         #expect(b.sessions.count == 64 && b.phase(active, at: 400) == .working)
         b.prune(now: AgentScript.t0 + 13 * 3600)
-        #expect(b.sessions.count == 1)
+        #expect(b.sessions.isEmpty, "même en cours : sans nouvelles depuis douze heures, elle n'apprend plus rien")
     }
 
     @Test("Quotas : aucune valeur inventée ni périmée")
