@@ -20,6 +20,7 @@ struct AnnouncerTests {
         announcer.isEnabled = { !w.off.contains($0) }
         announcer.gap = 0.01
         announcer.retryDelay = 0.02
+        announcer.fullscreenDelay = 0.02
     }
 
     private func item(_ kind: AnnouncementKind, _ title: String, subject: String = "", duration: TimeInterval = 30, urgent: Bool = false,
@@ -36,6 +37,21 @@ struct AnnouncerTests {
         return true
     }
     private func pause(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
+
+    @Test("Alerte de quota en plein écran : elle attend la sortie, sans retenir une annonce urgente")
+    func quotaWaitsForFullscreen() async {
+        world.fullscreen = true
+        announcer.post(item(.quota, "Claude · 18 %"))
+        await pause(80)
+        #expect(announcer.current == nil)
+        announcer.post(item(.power, "Batterie faible", urgent: true))
+        #expect(await until { announcer.current?.kind == .power })
+        announcer.dismiss()
+        await pause(80)
+        #expect(announcer.current == nil)
+        world.fullscreen = false
+        #expect(await until { announcer.current?.kind == .quota })
+    }
 
     @Test("Trois téléchargements en rafale : chacun son tour, dans l'ordre")
     func burst() async {

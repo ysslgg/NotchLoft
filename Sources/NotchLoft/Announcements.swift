@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 // Ici la file et les sources ; le dessin est dans AnnouncementViews.swift.
 
 enum AnnouncementKind: String, CaseIterable, Identifiable {
-    case download, disk, power, audio, capsLock, wifi, pomodoro
+    case download, disk, power, audio, capsLock, wifi, pomodoro, quota
     var id: String { rawValue }
 
     var title: String {
@@ -22,9 +22,12 @@ enum AnnouncementKind: String, CaseIterable, Identifiable {
         case .capsLock: tr("Caps Lock")
         case .wifi: tr("Wi-Fi")
         case .pomodoro: tr("Pomodoro")
+        case .quota: tr("AI quotas")
         }
     }
 
+    /// Une annonce nouvelle ne s'invite pas : celle des quotas est à activer.
+    var isOnByDefault: Bool { self != .quota }
     var settingKey: String { "announce." + rawValue }
 }
 
@@ -65,6 +68,9 @@ struct Announcement: Identifiable, Equatable {
     /// Fin d'une session Pomodoro : grande carte avec ses boutons (PomodoroAnnouncementView).
     var pomodoro: PomodoroCardInfo?
 
+    /// Attend la fin du plein écran au lieu d'être abandonnée : une alerte de quota ne vient qu'une fois.
+    var waitsForFullscreen: Bool { kind == .quota }
+
     var isProblem: Bool { tone == .warning || tone == .alert }
     /// Lu par VoiceOver à l'apparition.
     var spoken: String { [title, subtitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ") }
@@ -95,6 +101,8 @@ final class Announcer: ObservableObject {
     /// Temps laissé à la carte pour s'effacer avant la suivante.
     var gap: TimeInterval = 0.35
     var retryDelay: TimeInterval = 0.4
+    /// Plus espacé : chercher une fenêtre en plein écran coûte davantage.
+    var fullscreenDelay: TimeInterval = 5
 
     private var queue: [(item: Announcement, since: Date)] = []
     private var deadline = Date.distantPast
@@ -102,7 +110,7 @@ final class Announcer: ObservableObject {
     private var nextTask: Task<Void, Never>?
 
     func post(_ a: Announcement) {
-        guard isEnabled(a.kind), a.urgent || !isFullscreen() else { return }
+        guard isEnabled(a.kind), a.urgent || a.waitsForFullscreen || !isFullscreen() else { return }
         queue.removeAll { $0.item.isAbout(a) }
         if let c = current, c.isAbout(a) {
             var a = a
@@ -134,6 +142,13 @@ final class Announcer: ObservableObject {
         if let current, gone(current) { dismiss() }
     }
 
+    /// Retire toutes les annonces dont le sujet commence ainsi (un fournisseur et ses périodes).
+    func withdraw(kind: AnnouncementKind, subjectPrefix: String) {
+        for s in Set((queue.map(\.item) + [current].compactMap { $0 }).filter { $0.kind == kind && $0.subject.hasPrefix(subjectPrefix) }.map(\.subject)) {
+            withdraw(kind: kind, subject: s)
+        }
+    }
+
     /// L'encoche s'ouvre : l'annonce en cours s'efface, et reviendra en premier si elle est encore vraie.
     func suspend() {
         if let current { queue.insert((current, Date()), at: 0) }
@@ -154,8 +169,12 @@ final class Announcer: ObservableObject {
         guard !queue.isEmpty else { return }
         let busy = userIsBusy()
         guard canShow(), let i = queue.firstIndex(where: { $0.item.answersUser || !busy }) else { return retry(after: retryDelay) }
-        let a = queue.remove(at: i).item
-        guard a.urgent || !isFullscreen() else { return showNext() }
+        let (a, since) = queue.remove(at: i)
+        guard a.urgent || !isFullscreen() else {
+            guard a.waitsForFullscreen else { return showNext() }
+            queue.insert((a, since), at: i)
+            return retry(after: fullscreenDelay)
+        }
         read(a)
         AccessibilityNotification.Announcement(a.spoken).post()
     }
@@ -282,6 +301,10 @@ final class AnnouncementSources {
         case "capsoff": a = .capsLock(false)
         case "wifi": a = .network(online: true, wifi: true)
         case "offline": a = .network(online: false, wifi: false)
+        case "quota", "quotaend":
+            let used = name == "quota" ? 82.0 : 100
+            guard let w = AgentQuotaWindow(id: "session", duration: nil, percentUsed: used, resetsAt: Date() + 85 * 60, period: .session, scope: .shared) else { return nil }
+            a = .quota(AgentQuotaAlert(provider: .claudeCode, window: w, level: name == "quota" ? 20 : 0))
         default: return nil
         }
         a.duration = 8

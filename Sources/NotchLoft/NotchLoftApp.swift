@@ -66,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // Ferme et efface le socket : aucun agent n'écrit à une app qui n'est plus là.
         AgentActivity.shared.setEnabled(false)
+        AgentQuotaProcess.stopAll()
         // Une conversion en cours ne continue pas sans l'app ; un effacement juste avant de quitter est bien enregistré.
         ToolsHub.shared.converter.cancel()
         ToolsHub.shared.clipboard.flush()

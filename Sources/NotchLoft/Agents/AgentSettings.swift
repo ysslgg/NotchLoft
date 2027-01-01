@@ -24,10 +24,102 @@ struct AgentSettings: View {
                     }
                 }
             }
+            SwitchRow(tr("Follow activity"), isOn: $settings.agentActivity)
+            SwitchRow(tr("Show activity in the notch"), isOn: $settings.agentsInNotch).disabled(!settings.agentActivity)
             RowDivider()
-            SwitchRow(tr("Show activity in the notch"), isOn: $settings.agentsInNotch)
+            AgentQuotaSettings(center: .shared)
         }
         .onAppear { connector.refresh() }
+    }
+}
+
+/// Quotas des abonnements : indépendants de l'activité, et éteints tant que l'utilisateur n'a rien choisi.
+struct AgentQuotaSettings: View {
+    @ObservedObject private var settings = Settings.shared
+    @ObservedObject var center: AgentQuotaCenter
+    @State private var refused = false
+    @State private var hasData = false
+    @Environment(\.theme) private var theme
+
+    private var on: Bool { settings.quotaClaude || settings.quotaCodex }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SwitchRow(tr("Claude quota"), isOn: $settings.quotaClaude)
+            SwitchRow(tr("ChatGPT quota (Codex)"), isOn: $settings.quotaCodex)
+            note(tr("To read them, NotchLoft briefly opens Claude Code or Codex, which use their own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times."))
+            if on {
+                Group {
+                    RowDivider()
+                    SwitchRow(tr("Refresh automatically"), isOn: $settings.quotaAuto)
+                    PickerRow(tr("Every"), selection: $settings.quotaInterval) {
+                        ForEach(Settings.quotaIntervals, id: \.self) { Text($0 == 60 ? tr("1 hour") : tr("%d min", $0)).tag($0) }
+                    }
+                    .disabled(!settings.quotaAuto)
+                    LinkRow(tr("Refresh now"), symbol: "arrow.clockwise") { center.refreshAll() }
+                        .disabled(!center.options.providers.contains { !center.reading.contains($0) && !center.resting.contains($0) })
+                    RowDivider()
+                    SwitchRow(tr("Alerts in the notch"), isOn: Binding(get: { settings.announces(.quota) }, set: { settings.setAnnounces(.quota, $0) }))
+                        .disabled(!settings.announcements)
+                    SwitchRow(tr("macOS notifications"), isOn: Binding(get: { settings.quotaNotifications }, set: setNotifications))
+                    if refused {
+                        HStack(spacing: Space.s) {
+                            note(tr("macOS doesn't allow NotchLoft to send notifications."))
+                            ActionButton(title: tr("Allow…")) {
+                                if let u = Permission.notifications.settingsURL { NSWorkspace.shared.open(u) }
+                            }
+                        }
+                    }
+                    thresholds.disabled(!settings.quotaNotifications && !(settings.announcements && settings.announces(.quota)))
+                    if hasData {
+                        RowDivider()
+                        LinkRow(tr("Erase saved quota data"), symbol: "trash", destructive: true) { center.erase(); hasData = false }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(theme.motion.resize, value: on)
+        .animation(theme.motion.resize, value: refused)
+        .onAppear { hasData = center.hasData }
+        .onReceive(center.$reading) { _ in hasData = center.hasData }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.nlMeta).foregroundStyle(theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+    }
+
+    private var thresholds: some View {
+        HStack(spacing: 6) {
+            Text(tr("Alert at")).font(.nlBody)
+            Spacer(minLength: 4)
+            ForEach(AgentQuotaThresholds.all, id: \.self) { t in
+                let chosen = settings.quotaThresholds.contains(t)
+                Button { if chosen { settings.quotaThresholds.remove(t) } else { settings.quotaThresholds.insert(t) } } label: {
+                    Text(tr("%d%%", t)).font(.nlBody.monospacedDigit()).foregroundStyle(chosen ? theme.accent : theme.textSecondary)
+                        .frame(width: 42, height: 24)
+                        .background(ControlSurface(shape: Capsule(), level: chosen ? .active : .rest))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(ThemedPressStyle())
+                .accessibilityLabel(t == 0 ? tr("Used up") : tr("%d%% left", t))
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+        .frame(minHeight: 32)
+    }
+
+    /// L'autorisation de macOS n'est demandée qu'ici, au moment où l'utilisateur l'active.
+    private func setNotifications(_ on: Bool) {
+        refused = false
+        guard on else { settings.quotaNotifications = false; return }
+        Task {
+            let allowed = await AgentQuotaAlerts.askPermission()
+            settings.quotaNotifications = allowed
+            refused = !allowed
+        }
     }
 }
 

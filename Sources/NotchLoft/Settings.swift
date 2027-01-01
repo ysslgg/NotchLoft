@@ -93,6 +93,31 @@ final class Settings: ObservableObject {
     @Published var enableAgents: Bool { didSet { d.set(enableAgents, forKey: "enableAgents") } }
     /// Montrer l'activité des agents dans l'encoche fermée. Coupé, tout reste lisible dans leur page.
     @Published var agentsInNotch: Bool { didSet { d.set(agentsInNotch, forKey: "agentsInNotch") } }
+    /// Écouter les agents reliés. Indépendant des quotas.
+    @Published var agentActivity: Bool { didSet { d.set(agentActivity, forKey: "agentActivity") } }
+    /// Quotas : rien n'est lu tant que l'utilisateur n'a pas choisi un fournisseur.
+    @Published var quotaClaude: Bool { didSet { d.set(quotaClaude, forKey: "quotaClaude") } }
+    @Published var quotaCodex: Bool { didSet { d.set(quotaCodex, forKey: "quotaCodex") } }
+    @Published var quotaAuto: Bool { didSet { d.set(quotaAuto, forKey: "quotaAuto") } }
+    /// En minutes.
+    @Published var quotaInterval: Int { didSet { d.set(quotaInterval, forKey: "quotaInterval") } }
+    /// Parts restantes, en %, à signaler.
+    @Published var quotaThresholds: Set<Int> { didSet { d.set(quotaThresholds.sorted(by: >), forKey: "quotaThresholds") } }
+    @Published var quotaNotifications: Bool { didSet { d.set(quotaNotifications, forKey: "quotaNotifications") } }
+
+    static let quotaIntervals = [15, 30, 60]
+
+    var quotaOptions: AgentQuotaOptions {
+        var o = AgentQuotaOptions()
+        guard enableAgents else { return o }
+        if quotaClaude { o.providers.insert(.claudeCode) }
+        if quotaCodex { o.providers.insert(.codex) }
+        o.automatic = quotaAuto
+        o.interval = TimeInterval(quotaInterval * 60)
+        // Sans moyen de prévenir, aucun seuil n'est retenu comme déjà signalé.
+        if quotaNotifications || (announcements && announces(.quota)) { o.thresholds = quotaThresholds }
+        return o
+    }
     @Published var pomodoroFocus: Int { didSet { d.set(pomodoroFocus, forKey: "pomodoroFocus") } }
     @Published var pomodoroShortBreak: Int { didSet { d.set(pomodoroShortBreak, forKey: "pomodoroShortBreak") } }
     @Published var pomodoroLongBreak: Int { didSet { d.set(pomodoroLongBreak, forKey: "pomodoroLongBreak") } }
@@ -137,7 +162,7 @@ final class Settings: ObservableObject {
     @Published var fullChargeLevel: Int { didSet { d.set(fullChargeLevel, forKey: "fullChargeLevel") } }
 
     /// Chaque type d'annonce peut être coupé (activé par défaut).
-    func announces(_ k: AnnouncementKind) -> Bool { d.object(forKey: k.settingKey) as? Bool ?? true }
+    func announces(_ k: AnnouncementKind) -> Bool { d.object(forKey: k.settingKey) as? Bool ?? k.isOnByDefault }
     func setAnnounces(_ k: AnnouncementKind, _ on: Bool) {
         objectWillChange.send()
         d.set(on, forKey: k.settingKey)
@@ -210,6 +235,14 @@ final class Settings: ObservableObject {
         enablePomodoro = bool("enablePomodoro")
         enableAgents = bool("enableAgents")
         agentsInNotch = bool("agentsInNotch")
+        agentActivity = bool("agentActivity")
+        quotaClaude = bool("quotaClaude", false)
+        quotaCodex = bool("quotaCodex", false)
+        quotaAuto = bool("quotaAuto")
+        let minutes = d.object(forKey: "quotaInterval") as? Int ?? 15
+        quotaInterval = Self.quotaIntervals.contains(minutes) ? minutes : 15
+        quotaThresholds = Set(d.array(forKey: "quotaThresholds") as? [Int] ?? AgentQuotaThresholds.all).intersection(AgentQuotaThresholds.all)
+        quotaNotifications = bool("quotaNotifications", false)
         pomodoroFocus = int("pomodoroFocus", 25, 1...600)
         pomodoroShortBreak = int("pomodoroShortBreak", 5, 1...600)
         pomodoroLongBreak = int("pomodoroLongBreak", 15, 1...600)

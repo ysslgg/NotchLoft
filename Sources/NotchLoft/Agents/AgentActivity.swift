@@ -14,8 +14,11 @@ final class AgentActivity: ObservableObject {
     @Published private(set) var contentHeight = AgentPageLayout.emptyHeight
     /// Cartes dépliées par l'utilisateur.
     @Published private(set) var expanded: Set<AgentProviderID> = []
-    /// Quotas lus. Vide tant qu'aucun lecteur n'existe (lot 7d) : la page dit alors qu'ils sont indisponibles.
+    /// Quotas des fournisseurs suivis, lus ou pas encore. Rempli par AgentQuotaCenter, indépendamment de l'activité.
     @Published private(set) var quotas: [AgentProviderID: AgentQuotaState] = [:]
+    @Published private(set) var reading: Set<AgentProviderID> = []
+    /// Agents reliés à NotchLoft : des autres, on ne sait rien.
+    @Published private(set) var connected = Set(AgentProviderID.allCases)
     /// Le récepteur n'a pas pu démarrer : la page le dit au lieu d'attendre des agents pour rien.
     @Published private(set) var isUnavailable = false
 
@@ -77,10 +80,20 @@ final class AgentActivity: ObservableObject {
         refresh()
     }
 
-    func setQuota(_ q: AgentQuotaState, of p: AgentProviderID) {
+    /// nil : ses quotas ne sont pas suivis.
+    func setQuota(_ q: AgentQuotaState?, of p: AgentProviderID) {
         guard quotas[p] != q else { return }
         quotas[p] = q
         refresh()
+    }
+
+    func setReading(_ on: Bool, of p: AgentProviderID) {
+        guard reading.contains(p) != on else { return }
+        if on { reading.insert(p) } else { reading.remove(p) }
+    }
+
+    func setConnected(_ c: Set<AgentProviderID>) {
+        if c != connected { connected = c }
     }
 
     func setOffersConnection(_ on: Bool) {
@@ -89,7 +102,9 @@ final class AgentActivity: ObservableObject {
         refresh()
     }
 
-    func cards(at date: Date) -> [AgentCard] { AgentCard.all(overview, quotas: quotas, now: date) }
+    func cards(at date: Date) -> [AgentCard] {
+        AgentCard.all(overview, quotas: quotas, reading: reading, tracked: wanted ? connected : [], now: date)
+    }
 
     // MARK: Mise à jour
 
@@ -113,7 +128,7 @@ final class AgentActivity: ObservableObject {
 
     private func nextReset(after date: Date) -> Date? {
         quotas.values.flatMap { q -> [Date] in
-            if case .known(let r) = q { r.windows.map { AgentQuotaLine.expiry($0, readAt: r.readAt) }.filter { $0 > date } } else { [] }
+            q.report.map { r in r.windows.map { AgentQuotaLine.expiry($0, readAt: r.readAt) }.filter { $0 > date } } ?? []
         }.min()
     }
 
@@ -144,9 +159,15 @@ extension AgentActivity {
         for (name, q) in all {
             guard let p = AgentProviderID(rawValue: name) else { continue }
             let windows = (q["windows"] as? [[String: Double]] ?? []).enumerated().compactMap { i, w in
-                AgentQuotaWindow(id: "\(i)", duration: w["hours"].map { $0 * 3600 }, percentUsed: w["used"] ?? 0, resetsAt: w["reset"].map { Date() + $0 })
+                AgentQuotaWindow(id: "\(i)", duration: w["hours"].map { $0 * 3600 }, percentUsed: w["used"] ?? 0, resetsAt: w["reset"].map { Date() + $0 },
+                                 period: p == .claudeCode ? (i == 0 ? .session : .week) : nil,
+                                 scope: i > 1 ? .model("Modèle \(i - 1)") : p == .claudeCode ? .shared : .unconfirmed)
             }
-            setQuota(.known(AgentQuotaReport(provider: p, readAt: Date() + (q["read"] as? Double ?? 0), windows: windows)), of: p)
+            let report = AgentQuotaReport(provider: p, readAt: Date() + (q["read"] as? Double ?? 0), windows: windows)
+            let problems: [String: AgentQuotaState.Unavailable] = ["offline": .offline, "limited": .limited, "signedOut": .signedOut, "notInstalled": .notInstalled,
+                                                                   "notProvided": .notProvided, "unknownFormat": .unknownFormat, "neverRead": .neverRead, "failed": .failed]
+            let problem = (q["problem"] as? String).flatMap { problems[$0] }
+            setQuota(windows.isEmpty ? .unavailable(problem ?? .neverRead) : problem.map { .outdated(report, $0) } ?? .known(report), of: p)
         }
     }
 }

@@ -231,7 +231,8 @@ struct MenuPanel: View {
         VStack(spacing: 0) {
             SwitchRow(tr("Show announcements"), isOn: $settings.announcements)
             RowDivider()
-            ForEach(AnnouncementKind.allCases) { k in
+            // Celle des quotas se règle avec eux, dans « Agents IA ».
+            ForEach(AnnouncementKind.allCases.filter { $0 != .quota }) { k in
                 SwitchRow(k.title, isOn: Binding(get: { settings.announces(k) }, set: { settings.setAnnounces(k, $0) }))
                     .disabled(!settings.announcements)
             }
@@ -582,7 +583,7 @@ private struct DisclosureRow: View {
     }
 }
 
-private struct PickerRow<Value: Hashable, Options: View>: View {
+struct PickerRow<Value: Hashable, Options: View>: View {
     let title: String
     @Binding var selection: Value
     @ViewBuilder let options: () -> Options
@@ -618,7 +619,7 @@ private struct ReviewRow: View {
     }
 }
 
-private struct LinkRow: View {
+struct LinkRow: View {
     let title: String
     let symbol: String
     var destructive = false

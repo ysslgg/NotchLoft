@@ -81,6 +81,8 @@ struct AgentQuotaLine: Equatable, Identifiable, Sendable {
 
     let id: String
     let duration: TimeInterval?
+    let period: AgentQuotaWindow.Period?
+    let scope: AgentQuotaScope
     let status: Status
 
     /// Part utilisée, arrondie vers le bas : « 100 % » n'apparaît jamais avant l'épuisement réel.
@@ -92,11 +94,21 @@ struct AgentQuotaLine: Equatable, Identifiable, Sendable {
         }
     }
 
+    /// Part restante : le chiffre principal. nil : inconnue, jamais 0 ni 100 par défaut.
+    var left: Int? { used.map { 100 - $0 } }
+
+    var resetsAt: Date? {
+        switch status {
+        case .known(_, let r), .exhausted(let r): r
+        case .stale: nil
+        }
+    }
+
     /// À partir de quand le chiffre ne vaut plus rien.
     static func expiry(_ w: AgentQuotaWindow, readAt: Date) -> Date { w.resetsAt ?? readAt + (w.duration ?? 24 * 3600) }
 
     init(_ w: AgentQuotaWindow, readAt: Date, now: Date) {
-        (id, duration) = (w.id, w.duration)
+        (id, duration, period, scope) = (w.id, w.duration, w.period, w.scope)
         // Sans heure de réinitialisation, un chiffre plus vieux que sa fenêtre a forcément changé.
         let stale = !w.isCurrent(at: now) || Self.expiry(w, readAt: readAt) <= now
         status = stale ? .stale : w.percentUsed >= 100 ? .exhausted(resetsAt: w.resetsAt)
@@ -112,6 +124,13 @@ struct AgentCard: Equatable, Identifiable, Sendable {
     let lead: AgentSessionSnapshot?
     let quotas: [AgentQuotaLine]
     let readAt: Date?
+    /// Ses quotas sont suivis, lus ou pas encore.
+    let followsQuota: Bool
+    /// Pourquoi la dernière lecture n'a rien donné.
+    let quotaProblem: AgentQuotaState.Unavailable?
+    var isReading = false
+    /// Faux : l'agent n'est pas relié. « Inactif » serait une supposition.
+    var isTracked = true
     var id: AgentProviderID { provider }
 
     /// Une erreur ancienne ne cache pas une session qui travaille ; si rien d'autre ne se passe, elle reste lisible.
@@ -122,7 +141,8 @@ struct AgentCard: Equatable, Identifiable, Sendable {
         sessions = o.sessions(of: provider).sorted { $0.precedes($1) }
         lead = o.headline(at: now, outcomeLifetime: Self.outcomeLifetime, provider: provider)
             ?? o.headline(at: now, outcomeLifetime: .infinity, provider: provider) ?? sessions.first
-        if case .known(let r)? = quota {
+        (followsQuota, quotaProblem) = (quota != nil, quota?.problem)
+        if let r = quota?.report {
             quotas = r.windows.map { AgentQuotaLine($0, readAt: r.readAt, now: now) }
             readAt = quotas.isEmpty ? nil : r.readAt
         } else {
@@ -132,10 +152,21 @@ struct AgentCard: Equatable, Identifiable, Sendable {
 
     var sign: AgentSign { lead.map(AgentSign.init) ?? .idle }
 
-    /// Vide tant qu'aucun agent n'a donné signe de vie : la page montre alors son état vide.
-    static func all(_ o: AgentOverview, quotas: [AgentProviderID: AgentQuotaState], now: Date) -> [AgentCard] {
-        let cards = AgentProviderID.allCases.map { AgentCard($0, overview: o, quota: quotas[$0], now: now) }
-        return cards.allSatisfy { $0.sessions.isEmpty && $0.quotas.isEmpty } ? [] : cards
+    /// Les deux premières limites générales, en grand.
+    var mainQuotas: [AgentQuotaLine] { Array(quotas.filter { $0.scope.name == nil }.prefix(2)) }
+    /// Les autres (un modèle, un produit), sur une ligne chacune.
+    var otherQuotas: [AgentQuotaLine] { let m = Set(mainQuotas.map(\.id)); return quotas.filter { !m.contains($0.id) } }
+
+    /// Vide tant qu'aucun agent n'a donné signe de vie et qu'aucun quota n'est suivi : la page montre alors son état vide.
+    static func all(_ o: AgentOverview, quotas: [AgentProviderID: AgentQuotaState], reading: Set<AgentProviderID> = [],
+                    tracked: Set<AgentProviderID> = Set(AgentProviderID.allCases), now: Date) -> [AgentCard] {
+        let cards = AgentProviderID.allCases.map { p in
+            var c = AgentCard(p, overview: o, quota: quotas[p], now: now)
+            c.isReading = reading.contains(p)
+            c.isTracked = tracked.contains(p) || !c.sessions.isEmpty
+            return c
+        }
+        return cards.allSatisfy { $0.sessions.isEmpty && !$0.followsQuota } ? [] : cards
     }
 }
 
@@ -224,6 +255,57 @@ enum AgentText {
         return h == 1 ? tr("1 hour") : tr("%d hours", h)
     }
 
+    static func shortWindow(_ q: AgentQuotaLine) -> String {
+        switch q.period { case .session: tr("Session"); case .week: tr("Week"); case nil: window(q.duration) }
+    }
+
+    /// Le nom de la fenêtre et sa durée quand le fournisseur la donne : « Session », « Semaine », « 5 heures ».
+    static func window(_ q: AgentQuotaLine) -> String {
+        let name: String? = switch q.period { case .session: tr("Session"); case .week: tr("Week"); case nil: nil }
+        guard let name else { return window(q.duration) }
+        guard let d = q.duration, q.period != .week || abs(d - 7 * 24 * 3600) > 60 else { return name }
+        return name + " · " + window(d)
+    }
+
+    /// Ce que mesurent les chiffres, sans jamais étendre une limite de Codex à tout ChatGPT.
+    static func scope(_ c: AgentCard) -> String {
+        let general = c.mainQuotas.first?.scope ?? c.quotas.first?.scope
+        return switch general {
+        case .shared?: tr("%@, all uses", c.provider.service)
+        case .unconfirmed?: tr("Codex, sharing unclear")
+        default: tr("Quotas")
+        }
+    }
+
+    static func problem(_ u: AgentQuotaState.Unavailable, _ p: AgentProviderID) -> String {
+        switch u {
+        case .neverRead, .cancelled: tr("Quotas not read yet")
+        case .notInstalled: tr("%@ not found", p.name)
+        case .notTrusted: tr("%@ not recognized, not opened", p.name)
+        case .signedOut: tr("Sign in to %@", p.name)
+        case .notProvided: tr("No quota provided")
+        case .offline: tr("Offline")
+        case .limited: tr("%@ asks to wait", p.service)
+        case .timedOut: tr("%@: no answer", p.service)
+        case .unknownFormat: tr("Incompatible format")
+        case .failed: tr("Couldn't be read")
+        }
+    }
+
+    /// « aujourd'hui à 05:30 », « demain à 05:30 », « dim. 3 janv. à 13:00 ».
+    static func resetDate(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.setLocalizedDateFormatFromTemplate("Hmm")
+        let hour = f.string(from: date)
+        if calendar.isDate(date, inSameDayAs: now) { return tr("today at %@", hour) }
+        if let t = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: t) { return tr("tomorrow at %@", hour) }
+        f.setLocalizedDateFormatFromTemplate("EEEdMMM")
+        return tr("%@ at %@", f.string(from: date), hour)
+    }
+
     static func reset(_ date: Date?, now: Date) -> String? { date.map { tr("resets in %@", span($0.timeIntervalSince(now))) } }
 
     /// « à 14:32 », « hier à 18:05 », « le 24 déc. ».
@@ -235,7 +317,7 @@ enum AgentText {
         f.setLocalizedDateFormatFromTemplate("Hmm")
         let hour = f.string(from: date)
         if calendar.isDate(date, inSameDayAs: now) { return tr("read at %@", hour) }
-        if let y = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: y) { return tr("read yesterday at %@", hour) }
+        if let y = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: y) { return tr("yesterday at %@", hour) }
         f.setLocalizedDateFormatFromTemplate("dMMM")
         return tr("read on %@", f.string(from: date))
     }
@@ -268,7 +350,7 @@ enum AgentText {
     }
 
     static func spoken(_ q: AgentQuotaLine, readAt: Date?, now: Date) -> String {
-        let name = window(q.duration)
+        let name = [q.scope.name, window(q)].compactMap { $0 }.joined(separator: " ")
         switch q.status {
         case .known(let used, let r):
             return [tr("%@: %d%% used, %d%% left", name, used, 100 - used), reset(r, now: now)].compactMap { $0 }.joined(separator: ", ")

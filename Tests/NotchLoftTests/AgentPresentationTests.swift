@@ -262,9 +262,11 @@ struct AgentPageTests {
     @Test("Aucun agent, aucun quota : l'état vide")
     func empty() {
         #expect(AgentCard.all(.empty, quotas: [:], now: t0).isEmpty)
-        #expect(AgentCard.all(.empty, quotas: [.codex: .unavailable(.neverRead)], now: t0).isEmpty)
+        #expect(AgentCard.all(.empty, quotas: [.codex: .unavailable(.signedOut)], now: t0).count == 2, "un quota suivi se voit toujours, même illisible")
         #expect(AgentCard.all(.empty, quotas: [.codex: report(.codex, (5, 10, 60))], now: t0).count == 2)
         #expect(height(.empty) == AgentPageLayout.emptyHeight)
+        let apart = AgentCard.all(.empty, quotas: [.codex: report(.codex, (5, 10, 60))], tracked: [], now: t0)
+        #expect(apart.allSatisfy { !$0.isTracked }, "sans agent relié, « Inactif » serait une supposition")
     }
 
     @Test("Les sessions qui attendent l'utilisateur viennent en premier")
@@ -292,12 +294,12 @@ struct AgentPageTests {
         #expect(height(work) == 2 * 14 + 41 + AgentPageLayout.note, "le nom, l'état, une seule phrase pour les quotas absents")
         #expect(height(work, both, open: [.claudeCode]) > height(work, both))
         #expect(height(work, open: [.codex]) == height(work), "rien à déplier : rien ne change")
-        // Toutes les tailles possibles, dépliées, avec jusqu'à quatre fenêtres et trente sessions.
+        // Toutes les tailles possibles, dépliées, avec jusqu'à huit limites et trente sessions.
         for n in [1, 2, 6, 7, 30] {
-            for w in 0...4 {
+            for w in 0...8 {
                 let o = AgentOverview(sessions: (0..<n).map { session(.claudeCode, .working, "\($0)") })
                 let q: AgentQuotaState = .known(AgentQuotaReport(provider: .claudeCode, readAt: t0, windows: (0..<w).map {
-                    AgentQuotaWindow(id: "\($0)", duration: 5 * hour, percentUsed: 10, resetsAt: t0 + 60)! }))
+                    AgentQuotaWindow(id: "\($0)", duration: 5 * hour, percentUsed: 10, resetsAt: t0 + 60, scope: $0 < 2 ? .shared : .model("\($0)"))! }))
                 let page = AgentPageLayout.pageHeight(height(o, [.claudeCode: q], open: [.claudeCode]))
                 #expect(page <= NotchGeometry.panelSize.height - 6, "\(n) sessions, \(w) fenêtres : \(page)")
                 let card = AgentCard(.claudeCode, overview: o, quota: q, now: t0)
@@ -322,8 +324,42 @@ struct AgentPageTests {
         utc.timeZone = TimeZone(identifier: "UTC")!
         let noon = utc.startOfDay(for: t0) + 12 * hour
         let today = AgentText.readAt(noon - hour, now: noon, calendar: utc), yesterday = AgentText.readAt(noon - 20 * hour, now: noon, calendar: utc)
-        #expect(today.contains("11") && yesterday.contains("16") && yesterday.hasPrefix(tr("read yesterday at %@", "")))
+        #expect(today.contains("11") && yesterday.contains("16") && yesterday.hasPrefix(tr("yesterday at %@", "")))
         #expect(!AgentText.readAt(noon - 80 * hour, now: noon, calendar: utc).contains(":"), "plus vieux : la date suffit")
+    }
+
+    @Test("L'heure de réinitialisation suit le fuseau du Mac, et nomme le jour")
+    func resetDates() {
+        var paris = Calendar(identifier: .gregorian), tokyo = paris
+        paris.timeZone = TimeZone(identifier: "Europe/Paris")!
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let now = paris.startOfDay(for: t0) + 20 * hour
+        #expect(AgentText.resetDate(now + hour, now: now, calendar: paris).hasPrefix(tr("today at %@", "")))
+        #expect(AgentText.resetDate(now + 9 * hour, now: now, calendar: paris).hasPrefix(tr("tomorrow at %@", "")))
+        #expect(AgentText.resetDate(now + hour, now: now, calendar: tokyo) != AgentText.resetDate(now + hour, now: now, calendar: paris))
+        let far = AgentText.resetDate(now + 72 * hour, now: now, calendar: paris)
+        #expect(far.contains(":") && !far.hasPrefix(tr("today at %@", "")) && !far.hasPrefix(tr("tomorrow at %@", "")))
+    }
+
+    @Test("Une limite de Codex n'est jamais annoncée comme celle de ChatGPT ; un modèle garde son nom")
+    func scopes() {
+        func card(_ p: AgentProviderID, _ s: AgentQuotaScope...) -> AgentCard {
+            AgentCard(p, overview: .empty, quota: .known(AgentQuotaReport(provider: p, readAt: t0, windows: s.enumerated().map {
+                AgentQuotaWindow(id: "\($0)", duration: nil, percentUsed: 10, resetsAt: nil, period: .week, scope: $1)! })), now: t0)
+        }
+        #expect(AgentText.scope(card(.claudeCode, .shared)) == tr("%@, all uses", "Claude"))
+        #expect(!AgentText.scope(card(.codex, .unconfirmed)).contains("ChatGPT"))
+        let c = card(.claudeCode, .shared, .model("Opus"), .shared, .product("Design"))
+        #expect(c.mainQuotas.count == 2 && c.otherQuotas.map(\.scope.name) == ["Opus", "Design"])
+        #expect(AgentText.spoken(c.otherQuotas[0], readAt: nil, now: t0).hasPrefix("Opus"))
+        let many = card(.claudeCode, .model("A"), .model("B"), .model("C"), .model("D"), .model("E"))
+        #expect(AgentPageLayout.lines(many).shown.count == 2 && AgentPageLayout.lines(many).hidden == 3, "rien n'est caché sans le dire")
+    }
+
+    @Test("Chaque panne a ses mots")
+    func problems() {
+        let all: [AgentQuotaState.Unavailable] = [.neverRead, .notInstalled, .notTrusted, .signedOut, .notProvided, .offline, .limited, .timedOut, .unknownFormat, .failed]
+        #expect(Set(all.map { AgentText.problem($0, .codex) }).count == all.count)
     }
 
     @Test("Résumé de la page : l'intervention d'abord")
@@ -368,6 +404,32 @@ struct AgentPageTests {
         for text in ["Attend ton accord · 23 h 59", "Attend ta réponse · 23 h 59", "Réponse terminée · à l'instant", "Travaille · 23 h 59"] {
             #expect(width(text, 11) + 16 <= AgentPageLayout.previewState, "\(text) : \(width(text, 11))")
         }
+    }
+
+    @Test("Aucun texte de quota n'est coupé, dans les deux langues")
+    func quotaTextsFit() {
+        func width(_ t: String, _ size: CGFloat) -> CGFloat { (t as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: size)]).width }
+        // Intérieur d'une carte, puis d'une de ses deux colonnes.
+        let card: CGFloat = 249, cell = (card - 18) / 2
+        func texts(_ key: String, _ v: String = "") -> [String] { [key, Localization.fr[key] ?? "manque"].map { $0.replacingOccurrences(of: "%@", with: v) } }
+        // Avec l'heure de la dernière lecture à côté, dans la même langue.
+        let read = texts("yesterday at %@", "20:08").map { width($0, 11) + 8 }
+        func check(_ t: [String], _ symbol: CGFloat) {
+            for (t, r) in zip(t, read) { #expect(width(t, 11) + symbol + r <= card, "\(t) : \(width(t, 11) + symbol + r)") }
+        }
+        [texts("%@, all uses", "ChatGPT"), texts("Codex, sharing unclear")].forEach { check($0, 0) }
+        [texts("No quota provided"), texts("Offline"), texts("%@ asks to wait", "ChatGPT"), texts("%@: no answer", "ChatGPT"),
+         texts("Incompatible format"), texts("Couldn't be read")].forEach { check($0, 18) }
+        for t in texts("%@ not recognized, not opened", "Claude Code") + texts("%@ not found", "Claude Code") + texts("Sign in to %@", "Claude Code") { #expect(width(t, 11) + 18 <= card, "\(t)") }
+        for t in texts("Period over, refresh") + texts("resets in %@", "23 h 59") + ["mer. 30 sept. à 20:08", "Wed, Sep 30 at 20:08", "aujourd'hui à 20:08"] {
+            #expect(width(t, 11) <= cell, "\(t) : \(width(t, 11)) > \(cell)")
+        }
+        // Aperçu au survol : le nom de la fenêtre et ce qu'il reste, côte à côte.
+        let left = texts("%d%% left").map { $0.replacingOccurrences(of: "%d", with: "100").replacingOccurrences(of: "%%", with: "%") }
+        for names in [texts("Session"), texts("Week"), ["5 hours", "5 heures"], ["30 min", "30 min"], ["30 days", "30 jours"]] {
+            for (n, l) in zip(names, left) { #expect(width(n, 12) + 4 + width(l, 12.5) <= AgentPageLayout.previewCell, "\(n) \(l)") }
+        }
+        #expect(AgentText.shortWindow(AgentQuotaLine(AgentQuotaWindow(id: "s", duration: 5 * 3600, percentUsed: 82, resetsAt: nil, period: .session, scope: .shared)!, readAt: t0, now: t0)) == tr("Session"))
     }
 
     @Test("Chaque texte de l'app a sa traduction française")

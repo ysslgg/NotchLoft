@@ -28,18 +28,21 @@ struct AgentLink: Equatable {
 /// Relie les réglages à AgentConnection. Ne surveille rien : l'état des fichiers est relu à l'ouverture des réglages.
 @MainActor
 final class AgentConnector: ObservableObject {
-    static let shared = AgentConnector(connection: .live, monitor: AgentActivity.shared.monitor) { AgentActivity.shared.setOffersConnection($0) }
+    static let shared = AgentConnector(connection: .live, monitor: AgentActivity.shared.monitor,
+                                       offers: { AgentActivity.shared.setOffersConnection($0) }, connected: { AgentActivity.shared.setConnected($0) })
 
     @Published private(set) var links: [AgentProviderID: AgentLink] = [:]
 
     private let connection: AgentConnection
     private let defaults: UserDefaults
     private let offers: (Bool) -> Void
+    private let connected: (Set<AgentProviderID>) -> Void
     private var cancellable: AnyCancellable?
 
     /// `offers` : reçoit vrai tant qu'aucun agent n'est relié et qu'au moins un pourrait l'être.
-    init(connection: AgentConnection, monitor: AgentMonitor, defaults: UserDefaults = .standard, offers: @escaping (Bool) -> Void = { _ in }) {
-        (self.connection, self.defaults, self.offers) = (connection, defaults, offers)
+    init(connection: AgentConnection, monitor: AgentMonitor, defaults: UserDefaults = .standard,
+         offers: @escaping (Bool) -> Void = { _ in }, connected: @escaping (Set<AgentProviderID>) -> Void = { _ in }) {
+        (self.connection, self.defaults, self.connected, self.offers) = (connection, defaults, connected, offers)
         for p in AgentProviderID.allCases { links[p] = AgentLink(state: .agentMissing, heard: defaults.bool(forKey: Self.key(p))) }
         cancellable = monitor.$overview.sink { [weak self] o in
             MainActor.assumeIsolated {
@@ -107,6 +110,7 @@ final class AgentConnector: ObservableObject {
         guard l != links[p] else { return }
         links[p] = l
         let states = links.values.map(\.state)
+        connected(Set(links.filter { [.connected, .damaged].contains($0.value.state) }.keys))
         offers(states.contains(.disconnected) && !states.contains(.connected) && !states.contains(.damaged))
     }
 }

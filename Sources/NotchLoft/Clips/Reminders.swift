@@ -153,7 +153,12 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
-        let s = response.notification.request.content.userInfo["clip"] as? String
+        let info = response.notification.request.content.userInfo
+        if info[AgentQuotaAlerts.notificationKey] != nil {
+            DispatchQueue.main.async { MainActor.assumeIsolated { QuickPaste.shared.notch?.openForKeyboard(page: .agents) } }
+            return completionHandler()
+        }
+        let s = info["clip"] as? String
         let action = response.actionIdentifier
         DispatchQueue.main.async {
             MainActor.assumeIsolated {

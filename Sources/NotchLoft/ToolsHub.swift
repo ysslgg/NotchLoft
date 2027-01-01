@@ -48,10 +48,12 @@ final class ToolsHub {
         }
         TextExpander.shared.refresh()
         PomodoroTimer.shared.settingsChanged()
-        if agents != s.enableAgents {
-            agents = s.enableAgents
-            AgentActivity.shared.setEnabled(s.enableAgents)
-            if s.enableAgents { AgentConnector.shared.start() }
+        let follows = s.enableAgents && s.agentActivity
+        if agents != follows {
+            agents = follows
+            AgentActivity.shared.setEnabled(follows)
+            if follows { AgentConnector.shared.start() }
         }
+        AgentQuotaCenter.shared.apply(s.quotaOptions)
     }
 }

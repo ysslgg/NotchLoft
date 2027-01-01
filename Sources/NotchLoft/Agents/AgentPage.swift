@@ -10,7 +10,12 @@ enum AgentPageLayout {
     static let head: CGFloat = 20 + 5 + 16
     static let quotaTitle: CGFloat = 14 + 14
     static let quotaTop: CGFloat = 9
-    static let quotaRowGap: CGFloat = 12
+    /// Nom, part restante, jauge, part utilisée.
+    static let quotaCell: CGFloat = 15 + 24 + 14 + 14
+    /// Une limite propre à un modèle ou à un produit.
+    static let quotaLine: CGFloat = 18
+    static let maxLines = 3
+    static let linesTop: CGFloat = 8
     static let sessionRow: CGFloat = 24
     /// Filet et marges au-dessus de la liste des sessions.
     static let listTop: CGFloat = 12 + 1 + 6
@@ -22,27 +27,32 @@ enum AgentPageLayout {
     static let maxRows = 6
     /// Colonne « nom et état » de l'aperçu avec quotas.
     static let previewState: CGFloat = 178
+    static let previewWidth: CGFloat = 530
+    /// Une des deux colonnes de quota de l'aperçu : marges, icône et espaces déduits.
+    static var previewCell: CGFloat { (previewWidth - 2 * 24 - 18 - previewState - 3 * 12) / 2 }
     /// Plus haute carte que la fenêtre de l'encoche puisse contenir.
     static let maxCard: CGFloat = 372
 
     static func quotaHeight(_ q: AgentQuotaLine) -> CGFloat {
         switch q.status {
-        case .known(_, let r), .exhausted(let r): 15 + 5 + 4 + 5 + 14 + (r == nil ? 0 : 2 + 14)
+        case .known(_, let r), .exhausted(let r): quotaCell + (r == nil ? 0 : 2 * (2 + 14))
         case .stale: 15 + 3 + 14
         }
     }
 
-    /// Deux fenêtres par rangée.
-    static func quotaRows(_ q: [AgentQuotaLine]) -> [[AgentQuotaLine]] {
-        stride(from: 0, to: q.count, by: 2).map { Array(q[$0..<min($0 + 2, q.count)]) }
+    /// Les limites par modèle affichées, et combien restent à dire sur une dernière ligne.
+    static func lines(_ c: AgentCard) -> (shown: [AgentQuotaLine], hidden: Int) {
+        let o = c.otherQuotas
+        return o.count <= maxLines ? (o, 0) : (Array(o.prefix(maxLines - 1)), o.count - maxLines + 1)
     }
 
     /// Carte repliée. `showsMissing` : l'autre agent a des quotas, l'absence des siens doit se lire.
     static func baseHeight(_ c: AgentCard, showsMissing: Bool) -> CGFloat {
-        let rows = quotaRows(c.quotas)
-        let quotas = rows.isEmpty ? (showsMissing ? quotaTitle : 0)
-            : quotaTitle + quotaTop + rows.reduce(0) { $0 + ($1.map(quotaHeight).max() ?? 0) } + CGFloat(rows.count - 1) * quotaRowGap
-        return 2 * padding + head + quotas
+        var h = 2 * padding + head
+        if c.followsQuota || showsMissing { h += quotaTitle }
+        if let cell = c.mainQuotas.map(quotaHeight).max() { h += quotaTop + cell }
+        let n = lines(c).shown.count + (lines(c).hidden > 0 ? 1 : 0)
+        return n > 0 ? h + linesTop + CGFloat(n) * quotaLine : h
     }
 
     static func listHeight(_ c: AgentCard, base: CGFloat) -> CGFloat {
@@ -57,7 +67,7 @@ enum AgentPageLayout {
     }
 
     /// Aucun quota nulle part : une seule phrase sous les cartes, au lieu d'une par carte.
-    static func showsMissing(_ cards: [AgentCard]) -> Bool { cards.contains { !$0.quotas.isEmpty } }
+    static func showsMissing(_ cards: [AgentCard]) -> Bool { cards.contains(where: \.followsQuota) }
 
     static func contentHeight(_ cards: [AgentCard], expanded: Set<AgentProviderID>) -> CGFloat {
         guard !cards.isEmpty else { return emptyHeight }
@@ -70,9 +80,9 @@ enum AgentPageLayout {
 
     // Aperçu
     static func previewSize(_ cards: [AgentCard], _ g: NotchGeometry) -> CGSize {
-        let quotas = showsMissing(cards), n = CGFloat(cards.count)
+        let quotas = cards.contains { !$0.quotas.isEmpty }, n = CGFloat(cards.count)
         let row: CGFloat = quotas ? 43 : 20
-        return CGSize(width: max(quotas ? 500 : 372, g.notchWidth + 2 * NotchCompact.wing(2)),
+        return CGSize(width: max(quotas ? previewWidth : 372, g.notchWidth + 2 * NotchCompact.wing(2)),
                       height: g.notchHeight + 12 + n * row + max(0, n - 1) * (quotas ? 14 : 10) + 18)
     }
 }
@@ -87,7 +97,7 @@ struct AgentsPage: View {
 
     var body: some View {
         ZStack {
-            if live { AgentsPageContent(ui: ui, activity: .shared, monitor: AgentActivity.shared.monitor) }
+            if live { AgentsPageContent(ui: ui, activity: .shared, monitor: AgentActivity.shared.monitor, center: .shared) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // Changement d'onglet. La fermeture de l'encoche, elle, le signale avant de montrer les indicateurs.
@@ -95,6 +105,7 @@ struct AgentsPage: View {
         .task(id: open) {
             if open {
                 live = true
+                AgentQuotaCenter.shared.pageOpened()
             } else {
                 try? await Task.sleep(for: .milliseconds(450))
                 if !Task.isCancelled { live = false }
@@ -107,6 +118,7 @@ struct AgentsPageContent: View {
     @ObservedObject var ui: NotchUIState
     @ObservedObject var activity: AgentActivity
     @ObservedObject var monitor: AgentMonitor
+    @ObservedObject var center: AgentQuotaCenter
     @FocusState private var focused: AgentProviderID?
     @Environment(\.theme) private var theme
 
@@ -116,6 +128,14 @@ struct AgentsPageContent: View {
             let now = max(t.date, Date()), cards = activity.cards(at: now)
             VStack(spacing: 0) {
                 ToolChrome(ui: ui, page: .agents, subtitle: AgentText.summary(cards, now: now)) {
+                    if cards.contains(where: \.followsQuota) {
+                        AgentRefreshButton(center: center)
+                        IconMenu(help: tr("Official usage pages")) {
+                            ForEach(AgentProviderID.allCases, id: \.self) { p in
+                                Button(tr("%@ usage page", p.service)) { NSWorkspace.shared.open(p.usagePage) }
+                            }
+                        }
+                    }
                     RoundButton(symbol: "gearshape", help: tr("AI agent settings")) { MenuPanelController.shared.show(section: .agents) }
                 }
                 Group {
@@ -137,8 +157,8 @@ struct AgentsPageContent: View {
                 .frame(height: AgentPageLayout.emptyHeight)
         } else if activity.offersConnection {
             EmptyNote(symbol: "sparkle", title: tr("No agent connected"),
-                      detail: tr("Connect Claude Code or Codex to see here when they work, and when they need you."),
-                      actionTitle: tr("Connect an agent")) { MenuPanelController.shared.show(section: .agents) }
+                      detail: tr("Connect Claude Code or Codex to see them work, or just follow your quotas."),
+                      actionTitle: tr("Choose what to follow")) { MenuPanelController.shared.show(section: .agents) }
                 .frame(height: AgentPageLayout.connectHeight)
         } else {
             EmptyNote(symbol: "sparkle", title: tr("No session"),
@@ -158,7 +178,7 @@ struct AgentsPageContent: View {
                 }
             }
             if !missing {
-                Text(tr("Quotas unavailable")).font(.nlMeta).foregroundStyle(theme.textSecondary)
+                Text(tr("Quotas aren't followed. Turn them on in the settings.")).font(.nlMeta).foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).frame(height: 14).padding(.top, 10)
             }
         }
@@ -243,10 +263,14 @@ struct AgentCardView: View {
                 if expanded {
                     Text(AgentText.sessions(card.sessions.count)).foregroundStyle(theme.text)
                 } else {
-                    AgentStatusText(session: card.lead, now: now)
-                        .foregroundStyle(card.sign == .working ? theme.text : card.sign.color(theme))
+                    if card.isTracked {
+                        AgentStatusText(session: card.lead, now: now)
+                            .foregroundStyle(card.sign == .working ? theme.text : card.sign.color(theme))
+                    } else {
+                        Text(tr("Activity not followed")).foregroundStyle(theme.textSecondary)
+                    }
                     Spacer(minLength: 4)
-                    if card.sessions.count != 1 { Text(AgentText.sessions(card.sessions.count)).font(.nlMeta).foregroundStyle(theme.textSecondary).fixedSize() }
+                    if card.isTracked, card.sessions.count != 1 { Text(AgentText.sessions(card.sessions.count)).font(.nlMeta).foregroundStyle(theme.textSecondary).fixedSize() }
                 }
             }
             .font(.nlBody).frame(height: 16).padding(.top, 5)
@@ -260,27 +284,53 @@ struct AgentCardView: View {
     }
 
     @ViewBuilder private var quotas: some View {
-        if !card.quotas.isEmpty || showsMissing {
-            HStack {
-                Text(card.quotas.isEmpty ? tr("Quotas unavailable") : tr("Quotas used"))
+        if card.followsQuota || showsMissing {
+            HStack(spacing: 4) {
+                if let p = problem {
+                    Image(systemName: "exclamationmark.triangle").font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.amber)
+                    Text(AgentText.problem(p, card.provider)).foregroundStyle(Palette.amber)
+                } else {
+                    Text(title)
+                }
                 Spacer(minLength: 4)
-                if let r = card.readAt { Text(AgentText.readAt(r, now: now)) }
+                if card.isReading { Text(tr("Reading…")) } else if let r = card.readAt { Text(AgentText.readAt(r, now: now)) }
             }
             .font(.nlMeta).foregroundStyle(theme.textSecondary).frame(height: 14).padding(.top, 14)
         }
-        if !card.quotas.isEmpty {
-            VStack(spacing: AgentPageLayout.quotaRowGap) {
-                ForEach(AgentPageLayout.quotaRows(card.quotas), id: \.first?.id) { row in
-                    HStack(alignment: .top, spacing: 18) { ForEach(row) { AgentQuotaView(quota: $0, now: now).frame(maxWidth: .infinity) } }
-                }
+        if !card.mainQuotas.isEmpty {
+            HStack(alignment: .top, spacing: 18) {
+                ForEach(card.mainQuotas) { AgentQuotaView(quota: $0, now: now).frame(maxWidth: .infinity) }
             }
             .padding(.top, AgentPageLayout.quotaTop)
         }
+        let lines = AgentPageLayout.lines(card)
+        if !lines.shown.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(lines.shown) { AgentQuotaRow(quota: $0, now: now).frame(height: AgentPageLayout.quotaLine) }
+                if lines.hidden > 0 {
+                    Text(tr("+ %d other limits", lines.hidden)).font(.nlMeta).foregroundStyle(theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).frame(height: AgentPageLayout.quotaLine)
+                }
+            }
+            .padding(.top, AgentPageLayout.linesTop)
+        }
+    }
+
+    /// « Pas encore lu » n'est pas une panne.
+    private var problem: AgentQuotaState.Unavailable? { [.neverRead, .cancelled].contains(card.quotaProblem) ? nil : card.quotaProblem }
+
+    private var title: String {
+        if !card.followsQuota { return tr("Quotas not followed") }
+        return card.quotas.isEmpty ? (card.isReading ? tr("Quotas") : AgentText.problem(.neverRead, card.provider)) : AgentText.scope(card)
     }
 
     private var spoken: String {
-        var parts = [card.lead.map { AgentText.status($0, now: now) } ?? tr("Idle"), AgentText.sessions(card.sessions.count)]
-        parts += card.quotas.isEmpty ? [tr("Quotas unavailable")] : card.quotas.map { AgentText.spoken($0, readAt: card.readAt, now: now) }
+        var parts = card.isTracked ? [card.lead.map { AgentText.status($0, now: now) } ?? tr("Idle"), AgentText.sessions(card.sessions.count)]
+            : [tr("Activity not followed")]
+        if card.isReading { parts.append(tr("Reading…")) }
+        parts.append(problem.map { AgentText.problem($0, card.provider) } ?? title)
+        parts += card.quotas.map { AgentText.spoken($0, readAt: card.readAt, now: now) }
+        if let r = card.readAt { parts.append(AgentText.readAt(r, now: now)) }
         return parts.joined(separator: ", ")
     }
 }
@@ -331,57 +381,114 @@ private struct AgentSessionList: View {
     }
 }
 
-/// Une fenêtre de quota : sa durée et la part utilisée, une jauge, puis ce qui reste. Sans chiffre valable, pas de jauge :
-/// vide, elle passerait pour 0 %.
-struct AgentQuotaView: View {
-    let quota: AgentQuotaLine
-    let now: Date
-    /// Aperçu : la part restante se déduit, la place manque.
-    var short = false
+/// Relit les quotas. Attend une minute entre deux lectures d'un même fournisseur.
+private struct AgentRefreshButton: View {
+    @ObservedObject var center: AgentQuotaCenter
+
+    private var ready: Bool { center.options.providers.contains { !center.reading.contains($0) && !center.resting.contains($0) } }
+
+    var body: some View {
+        RoundButton(symbol: "arrow.clockwise", help: center.reading.isEmpty ? ready ? tr("Refresh quotas") : tr("Just read: wait a minute") : tr("Reading…")) {
+            center.refreshAll()
+        }
+        .disabled(!ready)
+        .opacity(ready ? 1 : 0.45)
+    }
+}
+
+/// Une jauge de ce qui reste : pleine au début de la période, vide quand tout est utilisé.
+private struct AgentGauge: View {
+    let left: Int
     @Environment(\.theme) private var theme
 
-    private var tight: Bool { (quota.used ?? 0) >= 90 }
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(theme.track)
+                if left > 0 { Capsule().fill(left <= AgentQuotaView.low ? Palette.coral : theme.accent).frame(width: max(4, g.size.width * CGFloat(left) / 100)) }
+            }
+        }
+        .frame(height: 4)
+    }
+}
+
+/// Une fenêtre de quota : son nom, la part restante en grand, une jauge, puis quand elle repart. Sans chiffre valable, pas de
+/// jauge : vide, elle passerait pour un quota épuisé.
+struct AgentQuotaView: View {
+    /// Part restante à partir de laquelle la couleur alerte.
+    static let low = 10
+
+    let quota: AgentQuotaLine
+    let now: Date
+    /// Aperçu : trois lignes au lieu de six.
+    var short = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
-                Text(AgentText.window(quota.duration)).font(.nlBody).foregroundStyle(quota.used == nil ? theme.textSecondary : theme.text)
-                Spacer(minLength: 4)
-                Text(value).font(.nlLabel.monospacedDigit()).foregroundStyle(quota.used == nil ? theme.textSecondary : tight ? Palette.coral : theme.text)
+                // Dans l'aperçu, le chiffre passe avant la durée de la fenêtre : « Session », et non « Session · 5 heures ».
+                Text(short ? AgentText.shortWindow(quota) : AgentText.window(quota)).font(.nlBody).foregroundStyle(short ? theme.text : theme.textSecondary)
+                Spacer(minLength: 0)
+                if short, let left = quota.left {
+                    Text(left == 0 ? tr("Used up") : tr("%d%% left", left)).font(.nlLabel.monospacedDigit()).foregroundStyle(color(left)).fixedSize()
+                }
             }
             .frame(height: 15)
-            if let used = quota.used {
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(theme.track)
-                        if used > 0 { Capsule().fill(tight ? Palette.coral : theme.accent).frame(width: max(4, g.size.width * CGFloat(used) / 100)) }
+            if let left = quota.left {
+                if !short {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        if left == 0 {
+                            Text(tr("Used up")).font(.system(size: 15, weight: .semibold))
+                        } else {
+                            Text(tr("%d%%", left)).font(.nlWindowTitle.monospacedDigit())
+                            Text(tr("left")).font(.nlBody).foregroundStyle(theme.textSecondary)
+                        }
+                    }
+                    .foregroundStyle(color(left))
+                    .frame(height: 24)
+                }
+                AgentGauge(left: left).padding(.vertical, 5)
+                VStack(alignment: .leading, spacing: 2) {
+                    if !short { Text(tr("%d%% used", 100 - left)).frame(height: 14) }
+                    if let r = quota.resetsAt {
+                        if let t = AgentText.reset(r, now: now) { Text(t).frame(height: 14) }
+                        if !short { Text(AgentText.resetDate(r, now: now)).frame(height: 14) }
                     }
                 }
-                .frame(height: 4).padding(.vertical, 5)
-                VStack(alignment: .leading, spacing: 2) {
-                    if !short { Text(tr("%d%% left", 100 - used)).frame(height: 14) }
-                    if let r = reset { Text(r).frame(height: 14) } else if short { Text(tr("%d%% left", 100 - used)).frame(height: 14) }
-                }
                 .font(.nlMeta).foregroundStyle(theme.textSecondary)
+            } else {
+                Text(tr("Period over, refresh")).font(.nlMeta).foregroundStyle(theme.textSecondary).frame(height: 14).padding(.top, 3)
             }
         }
         .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
-    private var reset: String? {
-        switch quota.status {
-        case .known(_, let r), .exhausted(let r): AgentText.reset(r, now: now)
-        case .stale: nil
-        }
-    }
+    private func color(_ left: Int) -> Color { left <= Self.low ? Palette.coral : theme.text }
+}
 
-    private var value: String {
-        switch quota.status {
-        case .known(let u, _): tr("%d%%", u)
-        case .exhausted: tr("Used up")
-        case .stale: tr("Outdated")
+/// Une limite propre à un modèle ou à un produit, sur une ligne.
+private struct AgentQuotaRow: View {
+    let quota: AgentQuotaLine
+    let now: Date
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text([quota.scope.name, AgentText.window(quota)].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(theme.textSecondary).truncationMode(.tail)
+            Spacer(minLength: 4)
+            if let left = quota.left {
+                AgentGauge(left: left).frame(width: 36)
+                Text(left == 0 ? tr("Used up") : tr("%d%% left", left)).monospacedDigit()
+                    .foregroundStyle(left <= AgentQuotaView.low ? Palette.coral : theme.text).fixedSize()
+            } else {
+                Text(tr("Outdated")).foregroundStyle(theme.textSecondary).fixedSize()
+            }
         }
+        .font(.nlMeta).lineLimit(1)
+        .help(AgentText.spoken(quota, readAt: nil, now: now))
     }
 }
 
@@ -424,7 +531,7 @@ struct AgentPreview: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 20)) { t in
             let now = max(t.date, Date()), cards = Self.cards(activity, now: now), size = AgentPageLayout.previewSize(cards, ui.geometry)
-            let quotas = AgentPageLayout.showsMissing(cards)
+            let quotas = cards.contains { !$0.quotas.isEmpty }
             Button(action: openAgents) {
                 VStack(spacing: quotas ? 14 : 10) {
                     ForEach(cards) { c in
@@ -468,10 +575,10 @@ struct AgentPreview: View {
             }
             .frame(width: AgentPageLayout.previewState, alignment: .leading)
             if c.quotas.isEmpty {
-                Text(tr("Quotas unavailable")).font(.nlMeta).foregroundStyle(theme.textSecondary)
+                Text(c.followsQuota ? AgentText.problem(c.quotaProblem ?? .neverRead, c.provider) : tr("Quotas not followed")).font(.nlMeta).foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 2)
             } else {
-                ForEach(c.quotas.prefix(2)) { AgentQuotaView(quota: $0, now: now, short: true).frame(maxWidth: .infinity) }
+                ForEach((c.mainQuotas.isEmpty ? c.quotas : c.mainQuotas).prefix(2)) { AgentQuotaView(quota: $0, now: now, short: true).frame(maxWidth: .infinity) }
             }
         }
     }

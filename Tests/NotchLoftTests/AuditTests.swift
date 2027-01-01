@@ -170,6 +170,7 @@ struct AuditSettingsTests {
         let s = Settings(d)
         #expect(s.pomodoroFocus == 50 && s.clipMaxMB == 0 && s.language == .fr && s.accent == .pink && s.fullChargeLevel == 80)
         #expect(s.quickPasteShortcut == .optCmdV && !s.enableShelf && s.enableClipboard)
+        #expect(s.quotaOptions.providers.isEmpty && !s.quotaNotifications && !s.announces(.quota), "rien de nouveau ne s'active tout seul")
     }
 
     @Test("Les sept derniers jours restent sept jours différents au changement d'heure",
