@@ -37,7 +37,40 @@ final class AuditClipTests {
         pb.clearContents()
         pb.setData(rep.representation(using: .png, properties: [:])!, forType: .png)
         s.poll()
+        s.flush()   // l'image s'enregistre en arrière-plan
         return s.items[0]
+    }
+
+    @Test("Une image copiée s'enregistre sans bloquer l'app, et garde sa place dans l'ordre des copies")
+    func imageInBackground() throws {
+        let s = store()
+        pb.clearContents()
+        pb.setData(ShelfTests.png, forType: .png)
+        s.poll()
+        #expect(s.items.isEmpty, "l'encodage ne se fait pas sur le fil principal")
+        copy("copié juste après", into: s)
+        #expect(s.items.isEmpty, "la copie suivante attend son tour")
+        s.flush()
+        s.poll()
+        #expect(s.items.map(\.kind) == [.text, .image])
+        #expect(s.items.last?.pixelWidth == 300 && s.items.last.flatMap(s.image) != nil)
+        // La même image : elle remonte, sans doublon.
+        pb.clearContents()
+        pb.setData(ShelfTests.png, forType: .png)
+        s.poll()
+        s.flush()
+        #expect(s.items.map(\.kind) == [.image, .text])
+    }
+
+    @Test("Effacer juste après avoir copié une image : elle part avec le reste, et ne revient pas")
+    func clearWhileSaving() {
+        let s = store()
+        pb.clearContents()
+        pb.setData(ShelfTests.png, forType: .png)
+        s.poll()
+        ClearHistory.run(.history(keepFavorites: false), store: s, shelf: ScreenshotShelf(base: base, pasteboard: pb), tray: FileTray(base: base)) { _, _ in true }
+        s.flush()
+        #expect(s.items.isEmpty)
     }
 
     @Test("Un historique illisible est mis de côté, pas écrasé")

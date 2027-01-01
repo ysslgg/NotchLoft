@@ -61,6 +61,7 @@ enum ClearHistory {
     }
 
     static func request(_ scope: ClearScope, _ store: ClipboardStore, _ shelf: ScreenshotShelf, _ tray: FileTray) -> ClearRequest {
+        store.finishCopy()
         var r = ClearRequest()
         switch scope {
         case .history(let keep): r.clips = ClearPlan(items: store.items, keepFavorites: keep)

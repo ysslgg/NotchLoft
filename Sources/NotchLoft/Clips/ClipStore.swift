@@ -27,6 +27,27 @@ enum CopyStyle: String, CaseIterable, Identifiable {
     }
 }
 
+/// Une image copiée, mise en PNG hors du fil principal : une capture d'écran Retina y prend plus d'un dixième de seconde.
+/// `result` n'est écrit que par la file d'enregistrement, et lu une fois son travail fini.
+private final class ImageEncoding: @unchecked Sendable {
+    let data: Data, bundle: String?, app: String?, limit: Int
+    private(set) var result: (png: Data, digest: String, width: Int, height: Int)?
+
+    init(data: Data, bundle: String?, app: String?, limit: Int) {
+        self.data = data
+        self.bundle = bundle
+        self.app = app
+        self.limit = limit
+    }
+
+    func run() {
+        autoreleasepool {
+            guard let rep = NSBitmapImageRep(data: data), let png = rep.representation(using: .png, properties: [:]) else { return }
+            result = (png, Insecure.MD5.hash(data: png).map { String(format: "%02x", $0) }.joined(), rep.pixelsWide, rep.pixelsHigh)
+        }
+    }
+}
+
 /// Historique du presse-papiers : texte, liens, code, couleurs, images et fichiers.
 /// Tout reste sur ce Mac (Application Support/NotchLoft/Clips), sauf les contenus sensibles
 /// qui ne sont jamais écrits sur le disque.
@@ -49,6 +70,7 @@ final class ClipboardStore: ObservableObject {
     let dir: URL
     private let blobs: URL
     private var saveWork: DispatchWorkItem?
+    private var encoding: ImageEncoding?
     private let thumbs = NSCache<NSUUID, NSImage>()
     private let ioQueue = DispatchQueue(label: "notchloft.clips", qos: .utility)
 
@@ -132,13 +154,24 @@ final class ClipboardStore: ObservableObject {
         let index = indexURL, colURL = collectionsURL
         ioQueue.async {
             let enc = JSONEncoder()
-            do { try enc.encode(snapshot).write(to: index, options: .atomic) } catch { NSLog("NotchLoft: could not save the clipboard history: \(error)") }
+            do { try enc.encode(snapshot).write(to: index, options: .atomic) } catch {
+                // Le code seul : le message de macOS contient le chemin du dossier personnel.
+                NSLog("NotchLoft: could not save the clipboard history (\((error as NSError).domain) \((error as NSError).code))")
+            }
             if let d = try? enc.encode(cols) { try? d.write(to: colURL, options: .atomic) }
         }
     }
 
+    /// Une image copiée juste avant entre dans l'historique maintenant, pour qu'un effacement la compte.
+    func finishCopy() {
+        guard let encoding else { return }
+        ioQueue.sync {}
+        finish(encoding)
+    }
+
     /// À la fermeture de l'app : un effacement fait juste avant de quitter ne doit pas réapparaître au lancement suivant.
     func flush() {
+        finishCopy()
         if let saveWork {
             saveWork.cancel()
             writeNow()
@@ -153,7 +186,7 @@ final class ClipboardStore: ObservableObject {
     func setEnabled(_ on: Bool) {
         timer?.invalidate()
         timer = nil
-        guard on else { return }
+        guard on else { encoding = nil; return }
         lastChange = pasteboard.changeCount
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
@@ -167,6 +200,8 @@ final class ClipboardStore: ObservableObject {
     func ignoreCurrentPasteboard() { lastChange = pasteboard.changeCount }
 
     func poll() {
+        // Image en cours d'enregistrement : la copie suivante attend, pour que l'historique garde l'ordre des copies.
+        guard encoding == nil else { return }
         let pb = pasteboard
         guard pb.changeCount != lastChange else { return }
         lastChange = pb.changeCount
@@ -207,26 +242,36 @@ final class ClipboardStore: ObservableObject {
         // Image
         if let type = Self.imageTypes.first(where: { types.contains($0.rawValue) }), let data = pb.data(forType: type) {
             if s.skipImages { return skipped(tr("Images are skipped (rules)")) }
-            guard let rep = NSBitmapImageRep(data: data), let png = rep.representation(using: .png, properties: [:])
-            else { return }
-            if png.count > limit { return skipped(tr("Image too large: not saved (rules)")) }
-            let digest = Insecure.MD5.hash(data: png).map { String(format: "%02x", $0) }.joined()
-            if let i = items.firstIndex(where: { $0.digest == digest }) {
-                var old = items.remove(at: i)
-                old.date = Date()
-                items.insert(old, at: 0)
-                save()
-                return
+            let job = ImageEncoding(data: data, bundle: bundle, app: appName, limit: limit)
+            encoding = job
+            ioQueue.async(qos: .userInitiated, flags: .enforceQoS) { [weak self] in
+                job.run()
+                DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.finish(job) } }
             }
-            var item = ClipItem(kind: .image)
-            item.pixelWidth = rep.pixelsWide
-            item.pixelHeight = rep.pixelsHigh
-            item.bytes = png.count
-            item.digest = digest
-            try? png.write(to: blobURL(item.id, "png"))
-            add(item, bundle: bundle, app: appName)
-            if s.clipOCR { recognize(item.id) }
         }
+    }
+
+    /// Image encodée : elle entre dans l'historique, ou y remonte si elle y était déjà.
+    private func finish(_ job: ImageEncoding) {
+        guard encoding === job else { return }
+        encoding = nil
+        guard let r = job.result else { return }
+        if r.png.count > job.limit { return skipped(tr("Image too large: not saved (rules)")) }
+        if let i = items.firstIndex(where: { $0.digest == r.digest }) {
+            var old = items.remove(at: i)
+            old.date = Date()
+            items.insert(old, at: 0)
+            save()
+            return
+        }
+        var item = ClipItem(kind: .image)
+        item.pixelWidth = r.width
+        item.pixelHeight = r.height
+        item.bytes = r.png.count
+        item.digest = r.digest
+        try? r.png.write(to: blobURL(item.id, "png"))
+        add(item, bundle: job.bundle, app: job.app)
+        if Settings.shared.clipOCR { recognize(item.id) }
     }
 
     private func skipped(_ message: String) { flash(message) }
