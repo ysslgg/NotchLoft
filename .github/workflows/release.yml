@@ -13,7 +13,8 @@ permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  # Un nouvel envoi sur une pull request remplace le contrôle précédent. Un tag, lui, va toujours au bout.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -40,8 +41,9 @@ jobs:
           [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::Le tag dit $GITHUB_REF_NAME, l'app dit $version"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Ce commit n'est pas dans main"; exit 1; }
 
+      # Un test à la fois : sur ces machines lentes, tout lancer ensemble dépassait les délais de certains tests.
       - name: Tester la variante publique
-        run: swift test -Xswiftc -DNOTCHLOFT_NO_CLAUDE_QUOTA
+        run: swift test --no-parallel -Xswiftc -DNOTCHLOFT_NO_CLAUDE_QUOTA
 
       # build.sh refuse l'app si elle contient une trace personnelle ou la lecture des quotas Claude.
       - name: Compiler (arm64 + x86_64, sans quotas Claude)
