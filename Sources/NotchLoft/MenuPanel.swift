@@ -91,7 +91,7 @@ struct MenuPanel: View {
                 .buttonStyle(ThemedPressStyle())
                 .help(tr("⬆︎ Download version %@", version))
             } else {
-                Text(tr("Version %@", updates.currentVersion)).font(.nlMeta).foregroundStyle(theme.textSecondary)
+                Text(UpdateChecker.isAvailable ? tr("Version %@", updates.currentVersion) : "V4 Candidate").font(.nlMeta).foregroundStyle(theme.textSecondary)
             }
         }
         .padding(.horizontal, MenuRow.inset)
@@ -249,13 +249,15 @@ struct MenuPanel: View {
             SwitchRow(tr("Animate new screenshots"), isOn: $settings.animateArrivals)
             SwitchRow(tr("Animate the notch on each copy"), isOn: $settings.animateCopies)
             SwitchRow(tr("Launch at login"), isOn: $settings.launchAtLogin)
-            RowDivider()
-            SwitchRow(tr("Check for updates automatically"), isOn: $settings.autoUpdateCheck)
-            LinkRow(updates.state == .checking ? tr("Checking…") : tr("Check for updates…"),
-                    symbol: "arrow.triangle.2.circlepath") {
-                updates.check(manual: true)
+            if UpdateChecker.isAvailable {
+                RowDivider()
+                SwitchRow(tr("Check for updates automatically"), isOn: $settings.autoUpdateCheck)
+                LinkRow(updates.state == .checking ? tr("Checking…") : tr("Check for updates…"),
+                        symbol: "arrow.triangle.2.circlepath") {
+                    updates.check(manual: true)
+                }
+                .disabled(updates.state == .checking)
             }
-            .disabled(updates.state == .checking)
         }
     }
 

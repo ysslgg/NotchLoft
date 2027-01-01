@@ -12,6 +12,13 @@ final class UpdateChecker: ObservableObject {
 
     @Published private(set) var state: State = .idle
 
+    /// La version d'essai ne cherche, n'annonce et n'ouvre aucune mise à jour publique.
+    #if NOTCHLOFT_CANDIDATE
+    static let isAvailable = false
+    #else
+    static let isAvailable = true
+    #endif
+
     private let repo = "ysslgg/NotchLoft"
     private var timer: Timer?
 
@@ -27,6 +34,7 @@ final class UpdateChecker: ObservableObject {
 
     /// Vérifie au lancement puis une fois par jour, si le réglage est actif.
     func startAutomaticChecks() {
+        guard Self.isAvailable else { return }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { if Settings.shared.autoUpdateCheck { self?.check(manual: false) } }
@@ -35,6 +43,7 @@ final class UpdateChecker: ObservableObject {
     }
 
     func check(manual: Bool) {
+        guard Self.isAvailable else { return }
         if case .checking = state { return }
         state = .checking
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!)

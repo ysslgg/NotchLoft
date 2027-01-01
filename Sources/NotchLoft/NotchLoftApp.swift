@@ -44,6 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             signalSources.append(src)
         }
         NSApp.setActivationPolicy(.accessory)
+        #if NOTCHLOFT_CANDIDATE
+        guard Candidate.prepare() else { exit(0) }
+        #endif
         MenuPanelController.shared.install()
         controller = NotchWindowController(tools: ToolsHub.shared)
         controller?.start()
@@ -65,6 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // Fermée avant d'avoir démarré : arrêter les outils les créerait, avec leurs dossiers.
+        guard controller != nil else { return }
         // Ferme et efface le socket : aucun agent n'écrit à une app qui n'est plus là.
         AgentActivity.shared.setEnabled(false)
         AgentQuotaProcess.stopAll()
