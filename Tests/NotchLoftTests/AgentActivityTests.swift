@@ -48,6 +48,33 @@ final class AgentActivityTests {
         a.setEnabled(false)
     }
 
+    /// Un programme lancé au même instant hérite un moment du verrou : sans le rendre explicitement, le redémarrage était refusé.
+    @Test("Arrêter puis redémarrer pendant que l'app lance des programmes : jamais « déjà ouvert ailleurs »")
+    func restartWhileSpawning() async throws {
+        let spawner = Task.detached { () -> Int in
+            var n = 0
+            while !Task.isCancelled {
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+                try p.run()
+                p.waitUntilExit()
+                n += 1
+            }
+            return n
+        }
+        let m = AgentMonitor(directory: directory)
+        var refused = 0
+        let end = ContinuousClock.now + .seconds(2)
+        while ContinuousClock.now < end {
+            do { try m.start() } catch { refused += 1 }
+            m.stop()
+            await Task.yield()
+        }
+        spawner.cancel()
+        #expect(try await spawner.value > 20)
+        #expect(refused == 0)
+    }
+
     @Test("Une autre copie écoute déjà : la page le dit, puis se rétablit à sa réouverture")
     func unavailable() {
         let first = AgentActivity(monitor: AgentMonitor(directory: directory)), second = AgentActivity(monitor: AgentMonitor(directory: directory))

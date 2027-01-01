@@ -86,7 +86,11 @@ final class AgentSocketServer: @unchecked Sendable {
     }
 
     private func releaseLock() {
-        if lock >= 0 { Darwin.close(lock) }
+        if lock >= 0 {
+            // Fermer ne suffit pas : un programme lancé au même instant garde un moment une copie du descripteur, donc le verrou.
+            flock(lock, LOCK_UN)
+            Darwin.close(lock)
+        }
         lock = -1
     }
 
