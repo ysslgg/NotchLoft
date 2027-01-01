@@ -56,7 +56,7 @@ fi
 for lp in "$ROOT"/Resources/*.lproj; do
     [ -d "$lp" ] && cp -R "$lp" "$APP/Contents/Resources/"
 done
-bash "$ROOT/scripts/make-icns.sh" "$APP/Contents/Resources"
+cp "$ROOT"/Resources/*.icns "$APP/Contents/Resources/"
 
 # SIGN_ID="NotchLoft Dev" ./build.sh : signe avec un certificat local, pour que macOS garde les
 # autorisations (Accessibilité…) d'une compilation à l'autre. Sans SIGN_ID : signature ad hoc.
