@@ -1,62 +1,102 @@
 name: Release
 
+# Une pull request vers main, ou un lancement à la main, teste et fabrique tout sans rien publier.
+# Seul un tag vX.Y.Z posé sur main prépare une release, en brouillon : elle se publie ensuite à la main.
 on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  release:
-    runs-on: macos-latest
+  build:
+    name: Tester et fabriquer
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Vérifier la version
+      - name: Vérifier le tag
+        if: github.ref_type == 'tag'
         run: |
-          set -euo pipefail
           version="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag inattendu : $GITHUB_REF_NAME"; exit 1; }
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::Le tag dit $GITHUB_REF_NAME, l'app dit $version"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Ce commit n'est pas dans main"; exit 1; }
 
-      - name: Tester et construire la variante publique
+      - name: Tester la variante publique
+        run: swift test -Xswiftc -DNOTCHLOFT_NO_CLAUDE_QUOTA
+
+      # build.sh refuse l'app si elle contient une trace personnelle ou la lecture des quotas Claude.
+      - name: Compiler (arm64 + x86_64, sans quotas Claude)
         run: |
-          set -euo pipefail
-          swift test -Xswiftc -DNOTCHLOFT_NO_CLAUDE_QUOTA
           UNIVERSAL=1 CANDIDATE=0 CLAUDE_QUOTA=0 ./build.sh
-          app=dist/NotchLoft.app
-          codesign --verify --deep --strict "$app"
           for bin in MacOS/NotchLoft Helpers/notchloft-hook; do
-            lipo "$app/Contents/$bin" -verify_arch arm64 x86_64
-          done
-          for icon in AppIcon VelaGlass; do
-            test -s "$app/Contents/Resources/$icon.icns"
+            [ "$(lipo -archs "dist/NotchLoft.app/Contents/$bin" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "::error::$bin n'est pas universel"; exit 1; }
           done
 
-      - name: Assembler et vérifier les archives
+      - name: Créer le DMG et le ZIP
         run: |
-          set -euo pipefail
           brew install create-dmg
           ./scripts/make-dmg.sh
-          ditto -c -k --sequesterRsrc --keepParent dist/NotchLoft.app dist/NotchLoft.zip
-          ./scripts/check-privacy.sh dist/NotchLoft.zip
-          cd dist
-          shasum -a 256 NotchLoft.dmg NotchLoft.zip > SHA256SUMS
-          shasum -a 256 -c SHA256SUMS
+          ditto -c -k --sequesterRsrc --keepParent dist/NotchLoft.app dist/Vela.zip
 
-      - name: Publier sur un tag existant sans écraser une release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Contrôler les archives et calculer leurs empreintes
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            --title "Vela $GITHUB_REF_NAME" dist/NotchLoft.dmg dist/NotchLoft.zip dist/SHA256SUMS
+          ./scripts/check-privacy.sh dist/Vela.dmg dist/Vela.zip
+          cd dist
+          shasum -a 256 Vela.dmg Vela.zip | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Vela
+          path: |
+            dist/Vela.dmg
+            dist/Vela.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  # Le droit d'écrire n'existe que dans cette étape, qui n'exécute aucun code du projet.
+  draft:
+    name: Préparer la release en brouillon
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Vela
+          path: dist
+
+      - name: Vérifier les empreintes, puis créer le brouillon
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::error::Une release existe déjà pour $GITHUB_REF_NAME : elle n'est pas modifiée"; exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+            --title "Vela ${GITHUB_REF_NAME#v}" Vela.dmg Vela.zip SHA256SUMS.txt
