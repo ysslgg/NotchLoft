@@ -2,13 +2,13 @@
 # Crée dist/Vela.dmg (create-dmg, avec repli sur un DMG simple).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP="dist/NotchLoft.app"
+APP="dist/Vela.app"
 DMG="dist/Vela.dmg"
 [ -d "$APP" ] || { echo "Lance d'abord ./build.sh"; exit 1; }
 rm -f "$DMG"
 
 # La mise en page du DMG garde le chemin du dossier où il a été fabriqué : toujours le même, sans nom de session.
-NEUTRAL="/tmp/NotchLoft-dmg"
+NEUTRAL="/tmp/Vela-dmg"
 mkdir "$NEUTRAL" || { echo "✗ $NEUTRAL existe déjà : une autre fabrication est en cours, ou s'est arrêtée en route" >&2; exit 1; }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP" "$NEUTRAL"' EXIT
@@ -27,8 +27,8 @@ if command -v create-dmg >/dev/null && create-dmg \
     --window-pos 200 120 \
     --window-size 660 400 \
     --icon-size 110 \
-    --icon "NotchLoft.app" 170 200 \
-    --hide-extension "NotchLoft.app" \
+    --icon "Vela.app" 170 200 \
+    --hide-extension "Vela.app" \
     --app-drop-link 490 200 \
     --no-internet-enable \
     "$OUT" "$STAGE"; then

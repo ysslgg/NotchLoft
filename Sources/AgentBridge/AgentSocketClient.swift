@@ -21,7 +21,7 @@ package enum AgentSocketPath {
     }
 }
 
-/// L'autre bout : dépose un message et s'en va. Si NotchLoft n'écoute pas, l'agent n'attend pas.
+/// L'autre bout : dépose un message et s'en va. Si Vela n'écoute pas, l'agent n'attend pas.
 package enum AgentSocketClient {
     @discardableResult
     package static func send(_ data: Data, to directory: URL = AgentSocketPath.defaultDirectory) -> Bool {

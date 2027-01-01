@@ -1,4 +1,3 @@
-/* Le fichier reste NotchLoft.app pour remplacer la version installée : ce nom-ci est celui que montre le Finder. */
 "CFBundleDisplayName" = "Vela";
 "CFBundleName" = "Vela";
 "NSDesktopFolderUsageDescription" = "Vela watches your screenshots folder to hang them on the shelf. Nothing is sent or copied.";

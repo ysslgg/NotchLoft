@@ -43,21 +43,21 @@ jobs:
 
       # Un test à la fois : sur ces machines lentes, tout lancer ensemble dépassait les délais de certains tests.
       - name: Tester la variante publique
-        run: swift test --no-parallel -Xswiftc -DNOTCHLOFT_NO_CLAUDE_QUOTA
+        run: swift test --no-parallel -Xswiftc -DVELA_NO_CLAUDE_QUOTA
 
       # build.sh refuse l'app si elle contient une trace personnelle ou la lecture des quotas Claude.
       - name: Compiler (arm64 + x86_64, sans quotas Claude)
         run: |
           UNIVERSAL=1 CANDIDATE=0 CLAUDE_QUOTA=0 ./build.sh
-          for bin in MacOS/NotchLoft Helpers/notchloft-hook; do
-            [ "$(lipo -archs "dist/NotchLoft.app/Contents/$bin" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "::error::$bin n'est pas universel"; exit 1; }
+          for bin in MacOS/Vela Helpers/vela-hook; do
+            [ "$(lipo -archs "dist/Vela.app/Contents/$bin" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "::error::$bin n'est pas universel"; exit 1; }
           done
 
       - name: Créer le DMG et le ZIP
         run: |
           brew install create-dmg
           ./scripts/make-dmg.sh
-          ditto -c -k --sequesterRsrc --keepParent dist/NotchLoft.app dist/Vela.zip
+          ditto -c -k --sequesterRsrc --keepParent dist/Vela.app dist/Vela.zip
 
       - name: Contrôler les archives et calculer leurs empreintes
         run: |

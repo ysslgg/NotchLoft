@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>NotchLoft</string>
+	<string>Vela</string>
 	<key>CFBundleExecutable</key>
-	<string>NotchLoft</string>
+	<string>Vela</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.notchloft.app</string>
+	<string>io.github.ysslgg.vela</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleLocalizations</key>
@@ -29,8 +29,6 @@
 	<string>25</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
-	<key>LSHasLocalizedDisplayName</key>
-	<true/>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSDesktopFolderUsageDescription</key>
