@@ -52,11 +52,16 @@ final class UpdateChecker: ObservableObject {
         guard let data,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String,
-              let page = (json["html_url"] as? String).flatMap(URL.init(string:)) else { return nil }
+              let page = (json["html_url"] as? String).flatMap(safeURL) else { return nil }
         let assets = json["assets"] as? [[String: Any]] ?? []
         let dmg = assets.first { ($0["name"] as? String)?.hasSuffix(".dmg") == true }
-            .flatMap { ($0["browser_download_url"] as? String).flatMap(URL.init(string:)) }
+            .flatMap { ($0["browser_download_url"] as? String).flatMap(safeURL) }
         return Release(version: tag.hasPrefix("v") ? String(tag.dropFirst()) : tag, page: page, dmg: dmg)
+    }
+
+    /// L'app n'ouvre que GitHub, quoi que dise la réponse.
+    static func safeURL(_ s: String) -> URL? {
+        URL(string: s).flatMap { $0.scheme == "https" && $0.host == "github.com" ? $0 : nil }
     }
 
     private func finish(_ release: Release?, manual: Bool) {

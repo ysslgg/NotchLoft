@@ -315,7 +315,11 @@ private struct ShotCard: View {
     }
 
     private func copy() {
-        if let img = NSImage(contentsOf: shot.url) {
+        // Une vidéo se copie comme un fichier : elle n'a pas d'image à donner.
+        if shot.isVideo {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects([shot.url as NSURL])
+        } else if let img = NSImage(contentsOf: shot.url) {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.writeObjects([img])
             shelf.ignoreCurrentPasteboard()

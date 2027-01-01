@@ -236,7 +236,7 @@ struct MenuPanel: View {
                     .disabled(!settings.announcements)
             }
             PickerRow(tr("Announce “charged” at"), selection: $settings.fullChargeLevel) {
-                ForEach([80, 85, 90, 95, 100], id: \.self) { Text("\($0) %").tag($0) }
+                ForEach([80, 85, 90, 95, 100], id: \.self) { Text(tr("%d%%", $0)).tag($0) }
             }
             .disabled(!settings.announcements || !settings.announces(.power))
         }

@@ -70,6 +70,8 @@ final class SystemMonitor: ObservableObject {
         t.tolerance = 0.4
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        // La charge du processeur se mesure entre deux lectures : la deuxième vient vite, pour ne pas laisser un tiret.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in if self?.timer === t { self?.refresh() } }
     }
 
     func stop() {

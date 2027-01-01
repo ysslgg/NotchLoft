@@ -65,7 +65,7 @@ struct SystemPage: View {
                 .notchAppear(2)
             HStack(spacing: 8) {
                 ForEach(others) { m in
-                    MetricTile(title: m.title, symbol: symbol(m), value: m == .pressure ? pressureName : percent(fraction(m)),
+                    MetricTile(title: m.title, symbol: symbol(m), value: m == .pressure ? pressureName : m == .cpu ? cpuText : percent(fraction(m)),
                                detail: detail(m)) { show(m) } graph: {
                         if let h = history(m) {
                             Sparkline(values: h, color: color(m), lineWidth: 1.3)
@@ -102,7 +102,10 @@ struct SystemPage: View {
 
     // MARK: Valeurs
 
-    private func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
+    private func percent(_ v: Double) -> String { tr("%d%%", Int((v * 100).rounded())) }
+
+    /// Pas encore mesurée n'est pas 0 %.
+    private var cpuText: String { monitor.cpuHistory.isEmpty ? "—" : percent(monitor.cpu) }
 
     private func fraction(_ m: SystemMetric) -> Double {
         switch m {
@@ -184,7 +187,7 @@ struct SystemPage: View {
         switch hero {
         case .battery: batteryHero
         case .cpu:
-            bigNumber(percent(monitor.cpu), tr("CPU · load")) { chart(.cpu) }
+            bigNumber(cpuText, tr("CPU · load")) { chart(.cpu) }
         case .memory:
             bigNumber(percent(monitor.memoryUsed),
                       tr("%.1f of %.0f GB used", monitor.memoryUsedGB, monitor.memoryTotalGB)) { chart(.memory) }
@@ -231,7 +234,7 @@ struct SystemPage: View {
         let b = monitor.battery
         HStack(spacing: Space.l) {
             BatteryGlyph(percent: b.percent, charging: b.isCharging || b.isPluggedIn, color: batteryColor)
-            HeroText(value: "\(b.percent) %", caption: batteryStatus)
+            HeroText(value: tr("%d%%", b.percent), caption: batteryStatus)
             Spacer(minLength: 0)
             if b.isPluggedIn, b.chargeWatts != nil || b.adapterWatts != nil { chargePower(b) }
             VStack(alignment: .trailing, spacing: 4) {
@@ -254,7 +257,7 @@ struct SystemPage: View {
                 .foregroundStyle(Palette.mint)
                 .help(tr("Power going into the battery"))
             }
-            Text([b.chargeRate.map { tr("+%d %%/h", $0) }, b.adapterWatts.map { tr("%d W charger", $0) }]
+            Text([b.chargeRate.map { tr("+%d%%/h", $0) }, b.adapterWatts.map { tr("%d W charger", $0) }]
                     .compactMap { $0 }.joined(separator: " · "))
                 .font(.nlMeta).foregroundStyle(theme.textSecondary).lineLimit(1)
         }

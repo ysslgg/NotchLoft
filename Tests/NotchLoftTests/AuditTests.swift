@@ -132,6 +132,14 @@ final class AuditClipTests {
     }
 }
 
+@Suite("Audit : mises à jour")
+struct AuditUpdateTests {
+    @Test("Seule une adresse GitHub peut être ouverte", arguments: [
+        ("https://github.com/ysslgg/NotchLoft/releases/tag/v4", true), ("http://github.com/x", false), ("https://github.com.exemple.test/x", false),
+        ("file:///Applications/Utilities/Terminal.app", false), ("https://exemple.test/NotchLoft.dmg", false)])
+    func onlyGitHub(_ address: String, _ allowed: Bool) { #expect((UpdateChecker.safeURL(address) != nil) == allowed) }
+}
+
 @MainActor
 @Suite("Audit : réglages et dates")
 struct AuditSettingsTests {
@@ -162,5 +170,16 @@ struct AuditSettingsTests {
         let s = Settings(d)
         #expect(s.pomodoroFocus == 50 && s.clipMaxMB == 0 && s.language == .fr && s.accent == .pink && s.fullChargeLevel == 80)
         #expect(s.quickPasteShortcut == .optCmdV && !s.enableShelf && s.enableClipboard)
+    }
+
+    @Test("Les sept derniers jours restent sept jours différents au changement d'heure",
+          arguments: ["2026-10-25T22:30:00Z", "2026-10-26T22:30:00Z", "2026-03-29T22:30:00Z", "2026-03-30T22:15:00Z"])
+    func clockChange(_ iso: String) throws {
+        var paris = Calendar(identifier: .gregorian)
+        paris.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        let now = try #require(ISO8601DateFormatter().date(from: iso))
+        let days = (0..<7).map { paris.startOfDay(for: PomodoroTimer.day($0, before: now, calendar: paris)) }
+        #expect(Set(days).count == 7)
+        #expect(paris.dateComponents([.day], from: days[6], to: days[0]).day == 6)
     }
 }

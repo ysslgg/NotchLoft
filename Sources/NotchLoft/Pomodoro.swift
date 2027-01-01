@@ -360,17 +360,23 @@ final class PomodoroTimer: ObservableObject {
     private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .autoupdatingCurrent
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
 
     static func dayKey(_ date: Date) -> String { dayFormatter.string(from: date) }
 
+    static func day(_ back: Int, before now: Date = Date(), calendar: Calendar = .current) -> Date {
+        // En jours de calendrier : aux changements d'heure, un jour dure 23 ou 25 heures.
+        calendar.date(byAdding: .day, value: -back, to: now) ?? now.addingTimeInterval(-Double(back) * 86400)
+    }
+
     private func record(minutes: Int) {
         let key = Self.dayKey(Date())
         history[key, default: 0] += minutes
         // On garde 60 jours.
-        let cutoff = Self.dayKey(Date().addingTimeInterval(-60 * 86400))
+        let cutoff = Self.dayKey(Self.day(60))
         history = history.filter { $0.key >= cutoff }
         d.set(history, forKey: "pomodoroHistory")
     }
@@ -380,11 +386,10 @@ final class PomodoroTimer: ObservableObject {
     /// Jours consécutifs avec au moins une session (aujourd'hui compris s'il y en a une, sinon jusqu'à hier).
     var streak: Int {
         var n = 0
-        var day = Date()
-        if history[Self.dayKey(day)] == nil { day = day.addingTimeInterval(-86400) }
-        while (history[Self.dayKey(day)] ?? 0) > 0 {
+        var back = history[Self.dayKey(Date())] == nil ? 1 : 0
+        while (history[Self.dayKey(Self.day(back))] ?? 0) > 0 {
             n += 1
-            day = day.addingTimeInterval(-86400)
+            back += 1
         }
         return n
     }
@@ -405,7 +410,7 @@ final class PomodoroTimer: ObservableObject {
             f.setLocalizedDateFormatFromTemplate(format)
         }
         return (0..<7).reversed().map { back in
-            let day = Date().addingTimeInterval(-Double(back) * 86400), key = Self.dayKey(day)
+            let day = Self.day(back), key = Self.dayKey(day)
             return Day(id: key, label: short.string(from: day).capitalized, name: long.string(from: day),
                        minutes: history[key] ?? 0, today: back == 0)
         }

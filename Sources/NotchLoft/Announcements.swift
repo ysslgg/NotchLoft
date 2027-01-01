@@ -655,14 +655,14 @@ extension Announcement {
         let time = b.minutes.map(minutesText)
         let plugged = b.isPluggedIn
         return Announcement(kind: .power, icon: .symbol(plugged ? "bolt.fill" : "bolt.slash.fill"), tone: plugged ? .good : .neutral,
-                            title: plugged ? tr("Charging · %d %%", b.percent) : tr("On battery · %d %%", b.percent),
+                            title: plugged ? tr("Charging · %d%%", b.percent) : tr("On battery · %d%%", b.percent),
                             subtitle: time.map { plugged ? tr("%@ until full", $0) : tr("%@ left", $0) },
                             duration: plugged ? 4.5 : 3.5, maxWait: 60, isValid: { AnnouncementSources.shared.pluggedIn == plugged },
                             level: Double(b.percent) / 100)
     }
 
     static func lowBattery(_ b: BatteryInfo, level: Int) -> Announcement {
-        Announcement(kind: .power, icon: .symbol("bolt.fill"), tone: .alert, title: tr("Low battery · %d %%", b.percent),
+        Announcement(kind: .power, icon: .symbol("bolt.fill"), tone: .alert, title: tr("Low battery · %d%%", b.percent),
                      subtitle: level == 10 ? tr("Plug in your Mac soon") : b.minutes.map { tr("%@ left", minutesText($0)) },
                      duration: 5, urgent: true, isValid: { AnnouncementSources.shared.pluggedIn == false },
                      level: Double(b.percent) / 100)
@@ -670,7 +670,7 @@ extension Announcement {
 
     static func charged(_ b: BatteryInfo, target: Int) -> Announcement {
         Announcement(kind: .power, icon: .symbol("bolt.fill"), tone: .good,
-                     title: target >= 100 ? tr("Fully charged") : tr("Charged to %d %%", b.percent),
+                     title: target >= 100 ? tr("Fully charged") : tr("Charged to %d%%", b.percent),
                      subtitle: tr("You can unplug your Mac"), duration: 4.5,
                      isValid: { AnnouncementSources.shared.pluggedIn == true }, level: Double(b.percent) / 100)
     }
