@@ -34,7 +34,7 @@ final class MenuPanelController: NSObject {
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
-        item.button?.setAccessibilityTitle("Vela")
+        item.button?.setAccessibilityTitle(AppIdentity.name)
         self.item = item
         refreshIcon()
         // `state` prévient avant de changer : on relit au tour suivant.

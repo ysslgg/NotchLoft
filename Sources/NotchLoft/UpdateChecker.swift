@@ -49,7 +49,7 @@ final class UpdateChecker: ObservableObject {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!)
         request.timeoutInterval = 10
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("NotchLoft/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("\(AppIdentity.name)/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         Task {
             let answer = try? await URLSession.shared.data(for: request)
             // L'alerte attend une réponse : par la boucle d'événements, pour ne pas bloquer la file principale.
@@ -57,9 +57,9 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
-    private struct Release: Sendable { let version: String; let page: URL; let dmg: URL? }
+    struct Release: Sendable { let version: String; let page: URL; let dmg: URL? }
 
-    private nonisolated static func parse(_ data: Data?) -> Release? {
+    nonisolated static func parse(_ data: Data?) -> Release? {
         guard let data,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String,

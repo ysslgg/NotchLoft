@@ -132,7 +132,7 @@ struct AgentQuotaStore: Sendable {
             try d.write(to: file, options: .atomic)
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         } catch {
-            NSLog("NotchLoft: could not save quotas")
+            NSLog("Vela: could not save quotas")
         }
     }
 

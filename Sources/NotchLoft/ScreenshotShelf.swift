@@ -236,7 +236,7 @@ final class ScreenshotShelf: ObservableObject {
             } else {
                 try JSONEncoder().encode(hidden).write(to: hiddenFile, options: .atomic)
             }
-        } catch { NSLog("NotchLoft: could not save the shelf") }
+        } catch { NSLog("Vela: could not save the shelf") }
     }
 
     func release(_ url: URL) {
@@ -392,7 +392,7 @@ actor ShelfScanner {
         var url = dir.appendingPathComponent(name + ".png"), n = 1
         // Deux copies dans la même seconde : la seconde n'écrase pas la première.
         while FileManager.default.fileExists(atPath: url.path) { n += 1; url = dir.appendingPathComponent("\(name) \(n).png") }
-        do { try png.write(to: url, options: .atomic) } catch { NSLog("NotchLoft: could not save a copied screenshot"); return false }
+        do { try png.write(to: url, options: .atomic) } catch { NSLog("Vela: could not save a copied screenshot"); return false }
         return true
     }
 

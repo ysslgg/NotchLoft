@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Vela</string>
+	<string>NotchLoft</string>
 	<key>CFBundleExecutable</key>
 	<string>NotchLoft</string>
 	<key>CFBundleIconFile</key>
@@ -29,6 +29,8 @@
 	<string>25</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSDesktopFolderUsageDescription</key>
@@ -40,6 +42,6 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>© NotchLoft. All rights reserved.</string>
+	<string>© Vela. All rights reserved.</string>
 </dict>
 </plist>

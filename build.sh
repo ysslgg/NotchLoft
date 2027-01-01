@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Compile l'app Swift et assemble NotchLoft.app.
+# Compile l'app Swift et assemble Vela. Le fichier s'appelle toujours NotchLoft.app, pour remplacer la version installée ;
+# le Finder l'affiche sous le nom de Vela (voir Resources/*/InfoPlist.strings).
 # UNIVERSAL=1 ./build.sh     -> binaire arm64 + x86_64
 # CANDIDATE=1 ./build.sh     -> dist/Vela V4 Candidate.app, à côté de la version installée
 # CLAUDE_QUOTA=1 ./build.sh  -> avec la lecture des quotas Claude. Réservée à l'essai personnel (elle y est d'office) : la
@@ -57,6 +58,11 @@ for lp in "$ROOT"/Resources/*.lproj; do
     [ -d "$lp" ] && cp -R "$lp" "$APP/Contents/Resources/"
 done
 cp "$ROOT"/Resources/*.icns "$APP/Contents/Resources/"
+if [ "${CANDIDATE:-0}" = "1" ]; then
+    # La version d'essai garde son propre nom, pour ne pas la confondre avec l'autre.
+    /usr/libexec/PlistBuddy -c "Delete :LSHasLocalizedDisplayName" "$APP/Contents/Info.plist"
+    sed -i '' '/^"CFBundle/d' "$APP"/Contents/Resources/*.lproj/InfoPlist.strings
+fi
 
 # SIGN_ID="NotchLoft Dev" ./build.sh : signe avec un certificat local, pour que macOS garde les
 # autorisations (Accessibilité…) d'une compilation à l'autre. Sans SIGN_ID : signature ad hoc.

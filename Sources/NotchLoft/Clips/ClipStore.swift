@@ -101,6 +101,7 @@ final class ClipboardStore: ObservableObject {
     private func load(legacy: URL) {
         if let saved: [ClipItem] = SavedList.read(indexURL) {
             items = saved
+            renameOwnClips()
             flagOldCombos()
         } else if let data = try? Data(contentsOf: legacy) {
             // Ancien format (texte épinglé seulement).
@@ -120,6 +121,11 @@ final class ClipboardStore: ObservableObject {
             }
             if collections.count != saved.count { save() }
         }
+    }
+
+    /// Les couleurs et textes prélevés par l'app portent son nom : celui d'aujourd'hui, même s'ils datent de NotchLoft.
+    private func renameOwnClips() {
+        for i in items.indices where items[i].appName == "NotchLoft" { items[i].appName = AppIdentity.name }
     }
 
     /// Jusqu'à la 3.3.2, combiner un clip sensible enregistrait son texte sans le signaler. Ces multi-clips sont
@@ -156,7 +162,7 @@ final class ClipboardStore: ObservableObject {
             let enc = JSONEncoder()
             do { try enc.encode(snapshot).write(to: index, options: .atomic) } catch {
                 // Le code seul : le message de macOS contient le chemin du dossier personnel.
-                NSLog("NotchLoft: could not save the clipboard history (\((error as NSError).domain) \((error as NSError).code))")
+                NSLog("Vela: could not save the clipboard history (\((error as NSError).domain) \((error as NSError).code))")
             }
             if let d = try? enc.encode(cols) { try? d.write(to: colURL, options: .atomic) }
         }
@@ -626,8 +632,8 @@ final class ClipboardStore: ObservableObject {
     func addCaptured(text: String, kind: ClipKind) {
         var item = ClipItem(kind: kind, text: text)
         item.sensitive = ClipDetect.isSensitive(text)
-        item.appName = "Vela"
-        add(item, bundle: Bundle.main.bundleIdentifier, app: "Vela")
+        item.appName = AppIdentity.name
+        add(item, bundle: Bundle.main.bundleIdentifier, app: AppIdentity.name)
         item = items[0]
         write(item)
         flash(kind == .color ? tr("Color copied: %@", text) : tr("Text copied"))

@@ -146,6 +146,21 @@ final class AgentConnectionTests {
         }
     }
 
+    @Test("Branché sous l'ancien nom, NotchLoft : toujours connecté, rien à réparer", arguments: [
+        (AgentProviderID.claudeCode, "\(plugin)/.claude-plugin/plugin.json"),
+        (.codex, ".codex/plugins/cache/notchloft/notchloft/1.0.0/.codex-plugin/plugin.json")])
+    func connectedUnderTheOldName(p: AgentProviderID, manifest: String) async throws {
+        try await connection.connect(p)
+        let now = try #require(read(manifest))
+        // Le texte exact écrit par la 4.0.0.
+        let old = now.replacingOccurrences(of: "Tells Vela,", with: "Tells NotchLoft,").replacingOccurrences(of: "from Vela's settings", with: "from NotchLoft's settings")
+        #expect(now.contains("Tells Vela") && old.contains("Tells NotchLoft") && old.contains(#""name" : "NotchLoft""#))
+        try write(manifest, old)
+        #expect(connection.state(of: p) == .connected)
+        try await connection.disconnect(p)
+        #expect(connection.state(of: p) == .disconnected)
+    }
+
     @Test("Mise à jour de NotchLoft : le programme suit, les plugins ne bougent pas")
     func update() async throws {
         connection.refreshHelper()

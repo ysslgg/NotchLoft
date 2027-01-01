@@ -61,7 +61,7 @@ final class AgentActivity: ObservableObject {
             #endif
         } catch {
             // Seule la nature de l'erreur : son texte pourrait contenir un chemin.
-            NSLog("NotchLoft: could not listen to AI agents (%@)", "\(error)")
+            NSLog("Vela: could not listen to AI agents (%@)", "\(error)")
             if !isUnavailable { isUnavailable = true }
         }
     }

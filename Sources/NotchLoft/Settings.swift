@@ -210,7 +210,7 @@ final class Settings: ObservableObject {
             do {
                 try loginItem.set(launchAtLogin)
             } catch {
-                NSLog("NotchLoft: could not change launch at login: \(error)")
+                NSLog("Vela: could not change launch at login: \(error)")
                 launchAtLogin = loginItem.isOn()
             }
         }
@@ -304,7 +304,7 @@ enum ScreenCapturePrefs {
             CFPreferencesSetAppValue(thumbnailKey, newValue as CFBoolean, domain)
             guard !CFPreferencesAppSynchronize(domain) else { return }
             // Refusée, la valeur resterait pourtant lisible dans ce processus : on y remet l'ancienne.
-            NSLog("NotchLoft: could not save the screenshot thumbnail setting")
+            NSLog("Vela: could not save the screenshot thumbnail setting")
             CFPreferencesSetAppValue(thumbnailKey, previous, domain)
             CFPreferencesAppSynchronize(domain)
         }

@@ -222,6 +222,7 @@ struct AgentConnection: Sendable {
         })]
     }
 
+    // L'auteur reste « NotchLoft » : c'est à lui que l'app reconnaît ses plugins, y compris ceux des versions précédentes.
     private var claudeFolder: PluginFolder {
         PluginFolder(root: claude, manifest: ".claude-plugin/plugin.json", files: [
             "hooks/hooks.json": hooks(.claudeCode),
@@ -337,7 +338,16 @@ private struct PluginFolder {
         return fm.enumerator(atPath: root.path)?.allSatisfy { f in (f as? String).map { files[$0] != nil || folders.contains($0) } ?? false } ?? false
     }
 
-    var isIntact: Bool { files.allSatisfy { f, want in json(f).map { NSDictionary(dictionary: $0).isEqual(to: want) } ?? false } }
+    /// La description n'est qu'un texte : celle écrite sous l'ancien nom de l'app, NotchLoft, ne demande aucune réparation.
+    var isIntact: Bool {
+        files.allSatisfy { f, want in
+            guard var found = json(f) else { return false }
+            var want = want
+            found["description"] = nil
+            want["description"] = nil
+            return NSDictionary(dictionary: found).isEqual(to: want)
+        }
+    }
 
     /// Le manifeste en dernier : tant qu'il manque, l'agent ignore le dossier.
     func write() throws {
