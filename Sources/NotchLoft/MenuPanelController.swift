@@ -74,6 +74,11 @@ final class MenuPanelController: NSObject {
 
         model.shown = false
         model.section = section
+        model.maxHeight = top - Self.topMargin - visible.minY - 8
+        #if DEBUG
+        // Aide aux essais : NOTCHLOFT_MENU_HEIGHT=780 imite un écran plus petit.
+        if let h = ProcessInfo.processInfo.environment["NOTCHLOFT_MENU_HEIGHT"].flatMap(Double.init) { model.maxHeight = h }
+        #endif
         model.mounted = true
         panel.alphaValue = 1
         panel.orderFrontRegardless()
@@ -246,6 +251,8 @@ private final class MenuPanelModel: ObservableObject {
     /// Contenu présent seulement panneau affiché : caché, il suivait encore le Pomodoro à chaque seconde.
     @Published var mounted = false
     var section: MenuSection?
+    /// Du bas de la barre des menus au bas de l'écran (ou au Dock).
+    var maxHeight = CGFloat.infinity
 }
 
 /// Le panneau sur son fond (mat ou vitré), avec son ombre et son apparition : il se déplie depuis l'icône.
@@ -264,7 +271,7 @@ private struct MenuPanelRoot: View {
     }
 
     private var panel: some View {
-        MenuPanel(section: model.section)
+        MenuPanel(section: model.section, maxHeight: model.maxHeight)
             .background(PanelSurface(shape: shape))
             .clipShape(shape)
             .shadow(color: .black.opacity(0.22), radius: 16, y: 8)

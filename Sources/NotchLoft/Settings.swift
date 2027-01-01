@@ -80,7 +80,7 @@ let clipSizeLimits: [Int] = [1, 5, 10, 25, 50, 100, 250, 0]
 /// Réglages personnalisables, enregistrés dans UserDefaults.
 final class Settings: ObservableObject {
     static let shared = Settings()
-    private let d = UserDefaults.standard
+    private let d: UserDefaults
 
     @Published var enableClipboard: Bool { didSet { d.set(enableClipboard, forKey: "enableClipboard") } }
     @Published var enableShelf: Bool { didSet { d.set(enableShelf, forKey: "enableShelf") } }
@@ -128,6 +128,9 @@ final class Settings: ObservableObject {
     func refreshSystemSettings() {
         let v = !ScreenCapturePrefs.showsThumbnail
         if instantScreenshots != v { instantScreenshots = v }
+        // Modifiable aussi dans Réglages Système › Ouverture.
+        let login = SMAppService.mainApp.status == .enabled
+        if launchAtLogin != login { launchAtLogin = login }
     }
     /// Annonces dans l'encoche (interrupteur général) et niveau de charge annoncé comme « chargé ».
     @Published var announcements: Bool { didSet { d.set(announcements, forKey: "announcements") } }
@@ -161,7 +164,7 @@ final class Settings: ObservableObject {
 
     @Published var launchAtLogin: Bool {
         didSet {
-            guard launchAtLogin != oldValue else { return }
+            guard launchAtLogin != (SMAppService.mainApp.status == .enabled) else { return }
             do {
                 if launchAtLogin { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
@@ -183,8 +186,13 @@ final class Settings: ObservableObject {
         }
     }
 
-    private init() {
-        let d = UserDefaults.standard
+    /// `d` : préférences de l'app, sauf dans les tests.
+    init(_ d: UserDefaults = .standard) {
+        self.d = d
+        // Une valeur hors limites (fichier abîmé, commande `defaults`) est ramenée dans ce que l'app sait faire.
+        func int(_ key: String, _ def: Int, _ range: ClosedRange<Int>) -> Int {
+            min(max(d.object(forKey: key) as? Int ?? def, range.lowerBound), range.upperBound)
+        }
         func bool(_ key: String, _ def: Bool = true) -> Bool { d.object(forKey: key) as? Bool ?? def }
         haptics = bool("haptics")
         enableClipboard = bool("enableClipboard")
@@ -193,7 +201,7 @@ final class Settings: ObservableObject {
         instantScreenshots = !ScreenCapturePrefs.showsThumbnail
         animateCopies = bool("animateCopies")
         announcements = bool("announcements")
-        fullChargeLevel = d.object(forKey: "fullChargeLevel") as? Int ?? 100
+        fullChargeLevel = int("fullChargeLevel", 100, 50...100)
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .en
         openPage = d.string(forKey: "openPage") ?? "last"
         systemHero = d.string(forKey: "systemHero") ?? "battery"
@@ -202,10 +210,10 @@ final class Settings: ObservableObject {
         enablePomodoro = bool("enablePomodoro")
         enableAgents = bool("enableAgents")
         agentsInNotch = bool("agentsInNotch")
-        pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
-        pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
-        pomodoroLongBreak = d.object(forKey: "pomodoroLongBreak") as? Int ?? 15
-        pomodoroLongEvery = d.object(forKey: "pomodoroLongEvery") as? Int ?? 4
+        pomodoroFocus = int("pomodoroFocus", 25, 1...600)
+        pomodoroShortBreak = int("pomodoroShortBreak", 5, 1...600)
+        pomodoroLongBreak = int("pomodoroLongBreak", 15, 1...600)
+        pomodoroLongEvery = int("pomodoroLongEvery", 4, 1...100)
         pomodoroAutoStart = bool("pomodoroAutoStart", false)
         pomodoroSound = bool("pomodoroSound")
         enableConverter = bool("enableConverter")
@@ -221,7 +229,7 @@ final class Settings: ObservableObject {
         clipOCR = bool("clipOCR")
         skipImages = bool("skipImages", false)
         skipFiles = bool("skipFiles", false)
-        clipMaxMB = d.object(forKey: "clipMaxMB") as? Int ?? 25
+        clipMaxMB = int("clipMaxMB", 25, 0...100_000)
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 }

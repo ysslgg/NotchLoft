@@ -11,13 +11,43 @@ struct MenuPanel: View {
     @State private var section: MenuSection?
     @Environment(\.theme) private var theme
 
+    private let maxHeight: CGFloat
+    private static let padding: CGFloat = 8
+
     /// `section` : dépliée dès l'ouverture, quand le panneau est appelé depuis une page.
-    init(section: MenuSection? = nil) { _section = State(initialValue: section) }
+    /// `maxHeight` : place sous la barre des menus. Au-delà, la liste défile ; l'en-tête et « Quitter » restent à l'écran.
+    init(section: MenuSection? = nil, maxHeight: CGFloat = .infinity) {
+        _section = State(initialValue: section)
+        self.maxHeight = maxHeight
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             MenuSeparator()
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) { list }
+                    .scrollBounceBehavior(.basedOnSize)
+                    // Sans hauteur proposée, la liste prend celle de son contenu : rien ne défile tant que tout tient.
+                    .frame(maxHeight: max(200, maxHeight - 2 * Self.padding - 42 - MenuSeparator.height * 2 - FooterButton.height))
+                    .onAppear { if let section { proxy.scrollTo(section, anchor: .top) } }
+                    .onChange(of: section) { _, s in
+                        // Ce qui vient de se déplier sous le bord devient visible. Sans effet quand tout tient.
+                        if let s { withAnimation(theme.motion.resize) { proxy.scrollTo(s) } }
+                    }
+            }
+            MenuSeparator()
+            footer
+        }
+        .padding(Self.padding)
+        .frame(width: MenuPanelController.width)
+        .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(theme.text)
+        .id(settings.language.rawValue)
+    }
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 0) {
             if settings.enableClipboard { quickActions }
             ReviewRow(store: ToolsHub.shared.clipboard) { run { ClipLibrary.shared.show(review: true) } }
             if settings.enablePomodoro {
@@ -33,16 +63,9 @@ struct MenuPanel: View {
             }
             MenuSeparator()
             ForEach(MenuSection.allCases.filter { ($0 != .pomodoro || settings.enablePomodoro) && ($0 != .agents || settings.enableAgents) }) { s in
-                MenuSectionView(section: s, open: $section) { content(for: s) }
+                MenuSectionView(section: s, open: $section) { content(for: s) }.id(s)
             }
-            MenuSeparator()
-            footer
         }
-        .padding(8)
-        .frame(width: MenuPanelController.width)
-        .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(theme.text)
-        .id(settings.language.rawValue)
     }
 
     /// Referme le panneau puis ouvre une autre fenêtre (collage rapide, bibliothèque, accueil…), une fois le
@@ -414,6 +437,7 @@ private struct MenuPomodoroRow: View {
 // MARK: - Éléments
 
 private struct MenuSeparator: View {
+    static let height: CGFloat = 13
     @Environment(\.theme) private var theme
     var body: some View {
         Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, MenuRow.inset).padding(.vertical, 6)
@@ -631,6 +655,7 @@ struct RowDivider: View {
 }
 
 private struct FooterButton: View {
+    static let height: CGFloat = 28
     let title: String
     var detail: String?
     let action: () -> Void
@@ -644,7 +669,7 @@ private struct FooterButton: View {
                 if let detail { Text(detail).foregroundStyle(theme.textSecondary) }
             }
             .font(.nlBody)
-            .frame(height: 28)
+            .frame(height: Self.height)
             .contentShape(Rectangle())
         }
         .buttonStyle(ThemedPressStyle())

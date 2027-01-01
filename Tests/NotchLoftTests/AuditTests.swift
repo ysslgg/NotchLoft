@@ -131,3 +131,36 @@ final class AuditClipTests {
         #expect(pb.data(forType: .png) != nil && !ScreenshotShelf.looksLikeCapture(pb), "contenu remis après un raccourci de texte")
     }
 }
+
+@MainActor
+@Suite("Audit : réglages et dates")
+struct AuditSettingsTests {
+    @Test("Des préférences abîmées retombent sur des valeurs utilisables")
+    func damagedPreferences() throws {
+        let name = "notchloft-audit-\(UUID().uuidString)"
+        let d = try #require(UserDefaults(suiteName: name))
+        defer { d.removePersistentDomain(forName: name) }
+        for k in ["pomodoroFocus", "pomodoroShortBreak", "pomodoroLongBreak", "pomodoroLongEvery"] { d.set(-3, forKey: k) }
+        d.set(Int.max, forKey: "clipMaxMB")
+        d.set(900, forKey: "fullChargeLevel")
+        for k in ["accent", "language", "clipCardSize", "clipClick", "quickPasteShortcut"] { d.set("???", forKey: k) }
+        d.set("oui", forKey: "enableClipboard")
+        let s = Settings(d)
+        #expect([s.pomodoroFocus, s.pomodoroShortBreak, s.pomodoroLongBreak, s.pomodoroLongEvery].allSatisfy { $0 >= 1 })
+        #expect(s.clipMaxMB.multipliedReportingOverflow(by: 1_000_000).overflow == false)
+        #expect((1...100).contains(s.fullChargeLevel))
+        #expect(s.accent == .blue && s.language == .en && s.clipCardSize == .medium && s.enableClipboard)
+    }
+
+    @Test("Les préférences de la 3.3.3 sont reprises telles quelles")
+    func oldPreferences() throws {
+        let name = "notchloft-audit-\(UUID().uuidString)"
+        let d = try #require(UserDefaults(suiteName: name))
+        defer { d.removePersistentDomain(forName: name) }
+        d.set(50, forKey: "pomodoroFocus"); d.set(0, forKey: "clipMaxMB"); d.set("fr", forKey: "language"); d.set("pink", forKey: "accent")
+        d.set("optCmdV", forKey: "quickPasteShortcut"); d.set(false, forKey: "enableShelf"); d.set(80, forKey: "fullChargeLevel")
+        let s = Settings(d)
+        #expect(s.pomodoroFocus == 50 && s.clipMaxMB == 0 && s.language == .fr && s.accent == .pink && s.fullChargeLevel == 80)
+        #expect(s.quickPasteShortcut == .optCmdV && !s.enableShelf && s.enableClipboard)
+    }
+}
