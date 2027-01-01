@@ -1,4 +1,4 @@
-// Fond du DMG (clair, violet, flèche). Usage : swift make-dmg-background.swift <sortie.png> <échelle>
+// Fond du DMG (argenté clair, flèche). Usage : swift make-dmg-background.swift <sortie.png> <échelle>
 import AppKit
 import CoreGraphics
 
@@ -10,9 +10,9 @@ let ctx = CGContext(data: nil, width: Int(W * scale), height: Int(H * scale), bi
                     space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 ctx.scaleBy(x: scale, y: scale)
 func col(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(colorSpace: cs, components: [r, g, b, a])! }
-let g = CGGradient(colorsSpace: cs, colors: [col(0.97, 0.94, 1.0), col(0.90, 0.84, 0.99)] as CFArray, locations: [0, 1])!
+let g = CGGradient(colorsSpace: cs, colors: [col(0.97, 0.97, 0.98), col(0.84, 0.85, 0.88)] as CFArray, locations: [0, 1])!
 ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: H), end: CGPoint(x: W, y: 0), options: [])
-let glow = CGGradient(colorsSpace: cs, colors: [col(0.8, 0.6, 1, 0.45), col(0.8, 0.6, 1, 0)] as CFArray, locations: [0, 1])!
+let glow = CGGradient(colorsSpace: cs, colors: [col(1, 1, 1, 0.8), col(1, 1, 1, 0)] as CFArray, locations: [0, 1])!
 ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 560, y: 340), startRadius: 0, endCenter: CGPoint(x: 560, y: 340), endRadius: 260, options: [])
 
 // Flèche entre l'app (x=170) et Applications (x=490), à y=200 (repère haut-gauche => y' = H-200)
@@ -21,7 +21,7 @@ let a = CGMutablePath()
 a.move(to: CGPoint(x: 252, y: y))
 a.addLine(to: CGPoint(x: 392, y: y))
 ctx.setLineWidth(7); ctx.setLineCap(.round)
-ctx.setStrokeColor(col(0.55, 0.28, 0.85, 0.9))
+ctx.setStrokeColor(col(0.16, 0.17, 0.2, 0.85))
 ctx.addPath(a); ctx.strokePath()
 let head = CGMutablePath()
 head.move(to: CGPoint(x: 372, y: y + 20)); head.addLine(to: CGPoint(x: 400, y: y)); head.addLine(to: CGPoint(x: 372, y: y - 20))
@@ -30,7 +30,7 @@ ctx.addPath(head); ctx.strokePath()
 
 let attrs: [NSAttributedString.Key: Any] = [
     .font: NSFont.systemFont(ofSize: 15, weight: .medium),
-    .foregroundColor: NSColor(calibratedRed: 0.35, green: 0.15, blue: 0.6, alpha: 0.9)]
+    .foregroundColor: NSColor(calibratedRed: 0.16, green: 0.17, blue: 0.2, alpha: 0.9)]
 let text = "Drag Vela into Applications" as NSString
 NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)

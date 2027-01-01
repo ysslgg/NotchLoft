@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Refuse une app, un ZIP, un DMG ou un dossier qui contient des traces du Mac qui l'a fabriqué :
 # chemins personnels, nom de session, adresse e-mail, secrets, fichiers inattendus.
-# Usage : scripts/check-privacy.sh dist/NotchLoft.app [dist/NotchLoft.dmg dist/NotchLoft.zip …]
+# Usage : scripts/check-privacy.sh dist/NotchLoft.app [dist/Vela.dmg dist/Vela.zip …]
 set -euo pipefail
 export LC_ALL=C
 
