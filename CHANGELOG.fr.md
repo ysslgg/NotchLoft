@@ -2,13 +2,13 @@
 
 [English](CHANGELOG.md) · **Français**
 
-## 4.0 (pas encore publiée)
+## 4.0.0 (1er janvier 2027)
 
 ### Nouveautés
 
 - **Deux styles visuels** : Premium Minimal et Liquid Glass, pour l’encoche, la bibliothèque, le menu et le tutoriel. Les deux suivent les réglages de macOS pour les animations, la transparence et le contraste.
 - **Agents IA** : vois à côté de l’encoche quand Claude Code ou Codex travaille, a besoin de toi, a fini ou a échoué. Une page montre toutes les sessions. C’est facultatif, et tu connectes ou déconnectes chaque agent depuis NotchLoft.
-- **Quotas** : vois ce qu’il te reste sur tes quotas Claude et Codex, quand ils repartent, et reçois des alertes à 20 %, 10 %, 5 % et 0 %. Désactivé par défaut.
+- **Quotas Codex** : vois ce qu’il te reste, quand ils repartent, et reçois des alertes à 20 %, 10 %, 5 % et 0 %. Désactivé par défaut.
 - **Effacement au choix** : l’historique du presse-papiers, l’étendoir, ou les deux. NotchLoft dit ce qui part et ce qui reste avant que tu confirmes.
 - Nouvelles icônes, annonces plus claires et carte Pomodoro redessinée.
 
@@ -22,6 +22,11 @@
 
 - Si un fichier enregistré est abîmé, NotchLoft garde les éléments lisibles et met l’original de côté au lieu de repartir de zéro.
 - Davantage de clés, de jetons et de mots de passe sont reconnus et masqués.
+- Les clics à côté de l’encoche atteignent l’app en dessous, même quand l’encoche reste ouverte d’elle-même pour montrer quelque chose.
+- Copier une grande image ne fait plus saccader l’encoche.
+- Deux captures copiées dans la même seconde sont gardées toutes les deux.
+- Convertir un fichier CSV ou TSV en un autre tableau garde l’ordre des colonnes et les valeurs telles quelles.
+- « Connexion rétablie » n’apparaît que si la coupure a été annoncée, et une annonce ne reste plus à l’écran avec VoiceOver.
 - **Mettre en pause** empêche aussi l’étendoir de garder les captures copiées dans le presse-papiers.
 - Copier un enregistrement d’écran depuis l’étendoir copie le fichier.
 - Annuler un rappel ne demande plus d’autorisation, et **Ce soir** et **Demain matin** gardent la bonne heure lors du passage à l’heure d’été ou d’hiver.
@@ -34,7 +39,7 @@
 
 - Plus aucun avertissement du compilateur avec les vérifications strictes de Swift sur les tâches simultanées.
 - Les captures sont lues et converties en arrière-plan.
-- Les options d’essai ne font plus partie de l’app publiée.
+- L’app publiée ne contient plus ni options d’essai, ni chemins de dossiers du Mac qui l’a construite.
 
 ## Versions précédentes
 

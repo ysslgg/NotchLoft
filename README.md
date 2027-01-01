@@ -22,6 +22,19 @@ Move the pointer away, and it’s just a notch again.
 
 </div>
 
+## At a glance
+
+| Feature | What it gives you |
+| --- | --- |
+| **[Clipboard history](#clipboard-history)** | Everything you copy, as cards you can search, paste, and organize |
+| **[Library](#library)** | The whole history in a window, with collections and filters |
+| **[Shelf, tray, and converter](#screenshot-shelf)** | Screenshots and files to drag wherever you need them |
+| **[Battery and system](#battery-and-system)** | Battery, charging speed, CPU, memory, and disk |
+| **[Pomodoro timer](#pomodoro-timer)** | Focus sessions, breaks, and a record of your week |
+| **[AI agents](#ai-agents)** | What Claude Code and Codex are doing, and what’s left of your Codex limits |
+| **[Two looks](#make-it-yours)** | Premium Minimal or Liquid Glass |
+| **[Private](#privacy)** | No account, no analytics, and your clips stay on your Mac |
+
 ## Installation
 
 **Requirements:** macOS 14 Sonoma or later, on Apple silicon or Intel. On a Mac without a notch, move the pointer to the top center of the screen: NotchLoft draws one there, and hides it again when it has nothing to show.
@@ -104,6 +117,8 @@ Browse your whole history in a window, sorted by day, with collections, types, a
 
 Keep your 30 most recent screenshots and screen recordings ready to drag into any app. The shelf also picks up screenshots copied to the clipboard (⌃⇧⌘3 and ⌃⇧⌘4).
 
+<img src="docs/shelf.png" width="640" alt="The screenshot shelf with today’s captures shown as cards">
+
 - New captures fly into the notch, which opens briefly to show them.
 - Click a capture to open it. Right-click to copy the image, show the file in Finder, or remove it from the shelf only.
 - The trash button on a capture moves the file itself to the Trash, so it also leaves its original folder.
@@ -156,11 +171,15 @@ With [ffmpeg](https://ffmpeg.org) installed (`brew install ffmpeg`), NotchLoft c
 
 See your battery’s level, time remaining, health, and cycle count, along with CPU, memory, memory pressure, and disk usage. Choose which one to show large. CPU and memory have a live graph covering about 80 seconds.
 
+<img src="docs/system.png" width="640" alt="Battery shown large, above CPU, memory, memory pressure, and disk tiles">
+
 When your Mac is plugged in, NotchLoft shows the charger’s wattage. While the battery charges, you also see the power going into it, in watts, and the charging speed, in percent per hour.
 
 ### Pomodoro timer
 
 Focus for 25 minutes, then take a 5-minute break, with a 15-minute break every four sessions. You can change all these durations and turn the sound off.
+
+<img src="docs/pomodoro.png" width="640" alt="The Pomodoro timer, ready to start a 25-minute focus session">
 
 - **When a session ends**, a card offers the next step: start the break, take 5 more minutes, or skip the break. If you ignore it, it shrinks to a small **Ready** pill beside the notch, if the menu bar has room.
 - **Sessions can start automatically**, after a 5-second countdown that you can stop with **Not now**.
@@ -178,6 +197,8 @@ NotchLoft measures this space with the Accessibility permission. Without it, the
 
 See what [Claude Code](https://claude.com/product/claude-code) and [Codex](https://openai.com/codex/) are doing without switching windows. Everything here is optional, and off until you turn it on.
 
+<img src="docs/agents.png" width="640" alt="The AI agents page: Claude Code is working, and Codex needs permission. The Codex card also shows its remaining limits and when they reset">
+
 #### Activity
 
 While an agent works, a small ring turns beside the closed notch. It changes shape when the agent needs your approval or an answer, when it finishes, and when it runs into an error. The **AI agents** page shows each session and how long it has been running or waiting. If your menu bar has no room, the indicator stays hidden.
@@ -191,14 +212,15 @@ To disconnect, go back to the same place and click **Disconnect**. NotchLoft rem
 
 #### Usage limits
 
-NotchLoft can show how much of your Claude and Codex limits you have left, and when they reset. No agent needs to be connected or running.
+NotchLoft can show how much of your Codex limits you have left, and when they reset. Codex doesn’t need to be connected or running.
 
-- Turn on **Claude quota** or **ChatGPT quota (Codex)** in **AI agents**. You need [Claude Code](https://code.claude.com/docs/en/overview) or Codex on your Mac, signed in with your subscription.
-- NotchLoft shows the periods the provider returns, whatever they are. If a figure is missing or out of date, it says so instead of guessing.
-- The Claude figures cover all your Claude usage. For Codex, OpenAI doesn’t confirm how the limit is shared with the rest of ChatGPT, so NotchLoft presents it as a Codex limit only.
+- Turn on **ChatGPT quota (Codex)** in **AI agents**. You need Codex on your Mac, signed in with your ChatGPT subscription.
+- NotchLoft shows the periods Codex returns, whatever they are. If a figure is missing or out of date, it says so instead of guessing.
+- OpenAI doesn’t confirm how this limit is shared with the rest of ChatGPT, so NotchLoft presents it as a Codex limit only.
 - It can refresh every 15, 30, or 60 minutes, and alert you at 20%, 10%, 5%, and 0% left, in the notch or with a macOS notification. Each level is announced once per period.
+- NotchLoft doesn’t show Claude limits. Following Claude Code’s activity works without them.
 
-The provider’s own usage page is always the reference. You can open it from the **AI agents** page.
+OpenAI’s own usage page is always the reference. You can open it from the **AI agents** page.
 
 ### Notch announcements
 
@@ -211,13 +233,15 @@ The notch expands briefly when:
 - Caps Lock is turned on or off;
 - your connection drops or is restored;
 - a Pomodoro session ends;
-- one of your AI usage limits is running low, if you turned on these alerts.
+- one of your Codex limits is running low, if you turned on these alerts.
 
 Hover over an announcement to keep it on screen. In full-screen apps, only low battery and Pomodoro announcements appear; usage limit alerts wait until you leave full screen. You can turn off each type separately.
 
 ### Make it yours
 
-Choose between two visual styles: **Premium Minimal**, with matte surfaces and fine lines, and **Liquid Glass**, with translucent controls and subtle highlights. Both follow the macOS settings to reduce motion, reduce transparency, and increase contrast.
+NotchLoft starts in **Premium Minimal**, with matte surfaces and fine lines, as in the pictures on this page. If you prefer translucent controls and subtle highlights, switch to **Liquid Glass** in **Opening & appearance**. Both follow the macOS settings to reduce motion, reduce transparency, and increase contrast.
+
+<img src="docs/styles.png" width="640" alt="The same Battery &amp; system page in both styles: Premium Minimal on top, Liquid Glass below">
 
 From the menu bar icon, you can also choose which tools to use, the page shown when the notch opens, the card size, the selection color, animations, haptic feedback, and whether NotchLoft opens at login. The interface is in English by default. To switch to French, go to **Opening & appearance → Language**.
 
@@ -245,14 +269,10 @@ From the menu bar icon, you can also choose which tools to use, the page shown w
 </details>
 
 <details>
-<summary><strong>Screenshots and files</strong>: shelf, tray, converter</summary>
+<summary><strong>Files</strong>: tray, converter</summary>
 
 <div align="center">
 <br>
-
-<img src="docs/shelf.png" width="640" alt="The screenshot shelf with today’s captures shown as cards">
-
-<sub>Screenshot shelf</sub>
 
 <img src="docs/files.png" width="640" alt="The file tray holding a PDF, two images, and a text file">
 
@@ -266,18 +286,10 @@ From the menu bar icon, you can also choose which tools to use, the page shown w
 </details>
 
 <details>
-<summary><strong>Mac and focus</strong>: system, Pomodoro, announcements</summary>
+<summary><strong>Announcements</strong>: charging</summary>
 
 <div align="center">
 <br>
-
-<img src="docs/system.png" width="640" alt="Battery shown large, above CPU, memory, memory pressure, and disk tiles">
-
-<sub>Battery and system</sub>
-
-<img src="docs/pomodoro.png" width="640" alt="The Pomodoro timer, ready to start a 25-minute focus session">
-
-<sub>Pomodoro timer</sub>
 
 <img src="docs/announcements.png" width="640" alt="An announcement below the notch: the Mac is charging, at 54 percent">
 
@@ -354,7 +366,7 @@ The only network request NotchLoft makes itself is the update check:
 
 NotchLoft doesn’t install updates itself: the download opens in your browser.
 
-**If you follow your usage limits**, NotchLoft briefly opens the official program, Claude Code or Codex, each time it refreshes them. That program uses its own sign-in and contacts its provider over the Internet, as it does when you use it yourself. NotchLoft first checks that it is signed by Anthropic or OpenAI, asks only for your limits, and closes it. It never reads your passwords, cookies, tokens, or Keychain, starts no conversation, and uses none of your limits on purpose. These programs may keep their own logs.
+**If you follow your Codex limits**, NotchLoft briefly opens OpenAI’s official Codex program each time it refreshes them. Codex uses its own sign-in and contacts OpenAI over the Internet, as it does when you use it yourself. NotchLoft first checks that the program is signed by OpenAI, asks only for your limits, and closes it. It never reads your passwords, cookies, tokens, or Keychain, starts no conversation, and uses none of your limits on purpose. Codex may keep its own logs.
 
 This section doesn’t cover connections made by macOS, your browser, or tools such as ffmpeg.
 
@@ -368,7 +380,7 @@ This section doesn’t cover connections made by macOS, your browser, or tools s
 | Recognizing text in copied images | Turn off **Clipboard → Recognize text in images (OCR)** |
 | Accessing the Downloads folder | Remove the access in **System Settings → Privacy & Security → Files & Folders**. Turning off announcements only hides them |
 | Following an agent’s activity | Turn off **AI agents → Follow activity**, or disconnect the agent |
-| Opening Claude Code or Codex to read your limits | Turn off **AI agents → Claude quota** and **ChatGPT quota (Codex)**. To erase the saved figures, click **Erase saved quota data** first |
+| Opening Codex to read your limits | Turn off **AI agents → ChatGPT quota (Codex)**. To erase the saved figures, click **Erase saved quota data** first |
 | Checking for updates automatically | Turn off **Behavior → Check for updates automatically** |
 | Hiding the macOS screenshot thumbnail | Turn off [Instant screenshots](#instant-screenshots) |
 
@@ -388,7 +400,7 @@ These steps don’t remove the permissions listed in System Settings, notificati
 
 ## Updating from 3.3.3
 
-Replace the app: NotchLoft keeps your history, favorites, collections, reminders, shortcuts, files, statistics, and settings. Nothing needs converting. After the update:
+Quit NotchLoft, then drag the new version into **Applications** and choose **Replace**. NotchLoft keeps your history, favorites, collections, reminders, shortcuts, files, statistics, and settings. Nothing needs converting. After the update:
 
 - the look is new, in the **Premium Minimal** style. To change it, go to **Opening & appearance**;
 - everything about AI agents is off;
@@ -402,7 +414,7 @@ Before updating, you can copy `~/Library/Application Support/NotchLoft` somewher
 - **macOS only:** NotchLoft is currently available on macOS and doesn’t support iCloud sync.
 - **Accessibility required** for automatic pasting and text shortcuts.
 - **AI agents:** only Claude Code and Codex. Sessions that were already open when you connected, or that run on another computer, may not appear. An agent that is stopped abruptly can stay marked as active for a while.
-- **Usage limits depend on the providers:** a change to Claude Code or Codex can make them unavailable until NotchLoft is updated.
+- **Usage limits are for Codex only, and depend on OpenAI:** a change to Codex can make them unavailable until NotchLoft is updated.
 - **Some screenshots can’t reach the shelf:** those sent straight to an app such as Mail or Messages are neither saved as a file nor copied to the clipboard.
 - **The shelf recognizes screenshots by file name:** the macOS default names in English, French, German, Spanish, and Italian, and those of CleanShot.
 

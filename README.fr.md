@@ -22,6 +22,19 @@ Survole l’encoche pour retrouver tes copies récentes, tes dernières captures
 
 </div>
 
+## En bref
+
+| Fonction | Ce qu’elle apporte |
+| --- | --- |
+| **[Historique du presse-papiers](#historique-du-presse-papiers)** | Tout ce que tu copies, en cartes à chercher, coller et ranger |
+| **[Bibliothèque](#bibliothèque)** | Tout l’historique dans une fenêtre, avec des collections et des filtres |
+| **[Étendoir, dépôt et convertisseur](#étendoir-à-captures)** | Des captures et des fichiers à glisser où tu en as besoin |
+| **[Batterie et système](#batterie-et-système)** | Batterie, vitesse de charge, processeur, mémoire et disque |
+| **[Minuteur Pomodoro](#minuteur-pomodoro)** | Des sessions de concentration, des pauses et le bilan de ta semaine |
+| **[Agents IA](#agents-ia)** | Ce que font Claude Code et Codex, et ce qu’il reste de ton quota Codex |
+| **[Deux apparences](#à-ta-façon)** | Premium Minimal ou Liquid Glass |
+| **[Confidentialité](#confidentialité)** | Ni compte ni mesure d’audience, et tes clips restent sur ton Mac |
+
 ## Installation
 
 **Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, place le pointeur en haut de l’écran, au centre : NotchLoft en dessine une, puis la masque quand il n’a rien à montrer.
@@ -104,6 +117,8 @@ Parcours tout ton historique dans une fenêtre, classé par jour, avec les colle
 
 Garde tes 30 captures et enregistrements d’écran les plus récents prêts à être glissés dans n’importe quelle app. L’étendoir récupère aussi les captures copiées dans le presse-papiers (⌃⇧⌘3 et ⌃⇧⌘4).
 
+<img src="docs/fr/shelf.png" width="640" alt="L’étendoir à captures, avec les captures du jour sous forme de cartes">
+
 - Les nouvelles captures s’envolent vers l’encoche, qui s’ouvre un instant pour les montrer.
 - Clique sur une capture pour l’ouvrir. Fais un clic droit pour copier l’image, afficher le fichier dans le Finder ou le retirer de l’étendoir seulement.
 - Le bouton corbeille d’une capture met le fichier lui-même à la corbeille : il disparaît donc aussi de son dossier d’origine.
@@ -156,11 +171,15 @@ Avec [ffmpeg](https://ffmpeg.org) installé (`brew install ffmpeg`), NotchLoft p
 
 Consulte le niveau de la batterie, le temps restant, sa santé et son nombre de cycles, ainsi que l’utilisation du processeur, de la mémoire et du disque, et la pression mémoire. Choisis ce qui s’affiche en grand. Le processeur et la mémoire ont une courbe en direct sur environ 80 secondes.
 
+<img src="docs/fr/system.png" width="640" alt="La batterie en grand, au-dessus des tuiles processeur, mémoire, pression mémoire et disque">
+
 Quand ton Mac est branché, NotchLoft affiche la puissance du chargeur. Pendant la charge, tu vois aussi la puissance qui entre dans la batterie, en watts, et la vitesse de charge, en pour cent par heure.
 
 ### Minuteur Pomodoro
 
 Concentre-toi 25 minutes, puis fais une pause de 5 minutes, avec une pause de 15 minutes toutes les quatre sessions. Tu peux changer toutes ces durées et couper le son.
+
+<img src="docs/fr/pomodoro.png" width="640" alt="Le minuteur Pomodoro, prêt à démarrer une session de concentration de 25 minutes">
 
 - **À la fin d’une session**, une carte propose la suite : lancer la pause, prolonger de 5 minutes ou passer la pause. Si tu l’ignores, elle se réduit à une petite pastille **Prête** à côté de l’encoche, si la barre des menus a de la place.
 - **Les sessions peuvent s’enchaîner automatiquement**, après un compte à rebours de 5 secondes que tu peux arrêter avec **Pas maintenant**.
@@ -178,6 +197,8 @@ NotchLoft mesure cette place grâce à l’autorisation Accessibilité. Sans ell
 
 Vois où en sont [Claude Code](https://claude.com/product/claude-code) et [Codex](https://openai.com/codex/) sans changer de fenêtre. Tout est facultatif, et rien n’est actif tant que tu ne l’as pas choisi.
 
+<img src="docs/fr/agents.png" width="640" alt="La page Agents IA : Claude Code travaille, et Codex attend un accord. La carte de Codex montre aussi ses limites restantes et leur heure de remise à zéro">
+
 #### Activité
 
 Pendant qu’un agent travaille, un petit anneau tourne à côté de l’encoche fermée. Il change de forme quand l’agent attend ton accord ou une réponse, quand il a fini et quand il rencontre une erreur. La page **Agents IA** montre chaque session et depuis combien de temps elle travaille ou t’attend. Si la barre des menus n’a pas de place, l’indicateur reste masqué.
@@ -191,14 +212,15 @@ Pour déconnecter un agent, retourne au même endroit et clique sur **Déconnect
 
 #### Quotas
 
-NotchLoft peut montrer ce qu’il te reste sur tes quotas Claude et Codex, et quand ils repartent. Aucun agent n’a besoin d’être connecté ni ouvert.
+NotchLoft peut montrer ce qu’il te reste sur tes quotas Codex, et quand ils repartent. Codex n’a pas besoin d’être connecté ni ouvert.
 
-- Active **Quota Claude** ou **Quota ChatGPT (Codex)** dans **Agents IA**. Il te faut [Claude Code](https://code.claude.com/docs/en/overview) ou Codex sur ton Mac, connecté à ton abonnement.
-- NotchLoft affiche les périodes que le fournisseur renvoie, quelles qu’elles soient. Si un chiffre manque ou date, il le dit au lieu de deviner.
-- Les chiffres de Claude couvrent tous tes usages de Claude. Pour Codex, OpenAI ne confirme pas comment la limite est partagée avec le reste de ChatGPT : NotchLoft la présente donc comme une limite Codex seulement.
+- Active **Quota ChatGPT (Codex)** dans **Agents IA**. Il te faut Codex sur ton Mac, connecté à ton abonnement ChatGPT.
+- NotchLoft affiche les périodes que Codex renvoie, quelles qu’elles soient. Si un chiffre manque ou date, il le dit au lieu de deviner.
+- OpenAI ne confirme pas comment cette limite est partagée avec le reste de ChatGPT : NotchLoft la présente donc comme une limite Codex seulement.
 - Il peut actualiser les chiffres toutes les 15, 30 ou 60 minutes, et te prévenir quand il reste 20 %, 10 %, 5 % et 0 %, dans l’encoche ou par une notification macOS. Chaque niveau est annoncé une seule fois par période.
+- NotchLoft n’affiche pas les quotas Claude. Le suivi de l’activité de Claude Code fonctionne sans eux.
 
-La page d’utilisation du fournisseur fait toujours foi. Tu peux l’ouvrir depuis la page **Agents IA**.
+La page d’utilisation d’OpenAI fait toujours foi. Tu peux l’ouvrir depuis la page **Agents IA**.
 
 ### Annonces dans l’encoche
 
@@ -211,19 +233,19 @@ L’encoche s’agrandit un instant quand :
 - Verr. Maj est activé ou désactivé ;
 - ta connexion est perdue ou rétablie ;
 - une session Pomodoro se termine ;
-- un de tes quotas IA est bientôt épuisé, si tu as activé ces alertes.
+- un de tes quotas Codex est bientôt épuisé, si tu as activé ces alertes.
 
 Survole une annonce pour la garder à l’écran. Dans les apps en plein écran, seules les annonces de batterie faible et du Pomodoro apparaissent ; les alertes de quota attendent que tu en sortes. Tu peux désactiver chaque type séparément.
 
 ### À ta façon
 
-Choisis entre deux styles visuels : **Premium Minimal**, aux surfaces mates et aux lignes fines, et **Liquid Glass**, aux commandes translucides et aux reflets discrets. Les deux suivent les réglages de macOS qui réduisent les animations, réduisent la transparence et augmentent le contraste.
+NotchLoft démarre en **Premium Minimal**, aux surfaces mates et aux lignes fines, comme sur les images de cette page. Si tu préfères des commandes translucides et des reflets discrets, passe à **Liquid Glass** dans **Ouverture et apparence**. Les deux suivent les réglages de macOS qui réduisent les animations, réduisent la transparence et augmentent le contraste.
+
+<img src="docs/fr/styles.png" width="640" alt="La même page Batterie et système dans les deux styles : Premium Minimal en haut, Liquid Glass en bas">
 
 Depuis l’icône de la barre des menus, choisis aussi les outils à utiliser, la page affichée à l’ouverture de l’encoche, la taille des cartes, la couleur de sélection, les animations, le retour haptique et le lancement de NotchLoft au démarrage. L’interface est disponible en anglais et en français.
 
 ## Galerie
-
-Certaines captures montrent l’interface en anglais.
 
 <details>
 <summary><strong>Presse-papiers</strong> : collage rapide, aperçu, bibliothèque</summary>
@@ -247,14 +269,10 @@ Certaines captures montrent l’interface en anglais.
 </details>
 
 <details>
-<summary><strong>Captures et fichiers</strong> : étendoir, dépôt, convertisseur</summary>
+<summary><strong>Fichiers</strong> : dépôt, convertisseur</summary>
 
 <div align="center">
 <br>
-
-<img src="docs/fr/shelf.png" width="640" alt="L’étendoir à captures, avec les captures du jour sous forme de cartes">
-
-<sub>Étendoir à captures</sub>
 
 <img src="docs/fr/files.png" width="640" alt="Le dépôt de fichiers contenant un PDF, deux images et un fichier texte">
 
@@ -268,18 +286,10 @@ Certaines captures montrent l’interface en anglais.
 </details>
 
 <details>
-<summary><strong>Mac et concentration</strong> : système, Pomodoro, annonces</summary>
+<summary><strong>Annonces</strong> : mise en charge</summary>
 
 <div align="center">
 <br>
-
-<img src="docs/fr/system.png" width="640" alt="La batterie en grand, au-dessus des tuiles processeur, mémoire, pression mémoire et disque">
-
-<sub>Batterie et système</sub>
-
-<img src="docs/fr/pomodoro.png" width="640" alt="Le minuteur Pomodoro, prêt à démarrer une session de concentration de 25 minutes">
-
-<sub>Minuteur Pomodoro</sub>
 
 <img src="docs/fr/announcements.png" width="640" alt="Une annonce sous l’encoche : le Mac est en charge, à 54 pour cent">
 
@@ -356,7 +366,7 @@ La seule requête réseau que NotchLoft fait lui-même est la recherche de mise 
 
 NotchLoft n’installe pas lui-même les mises à jour : le téléchargement s’ouvre dans ton navigateur.
 
-**Si tu suis tes quotas**, NotchLoft ouvre un instant le programme officiel, Claude Code ou Codex, à chaque actualisation. Ce programme utilise sa propre connexion et contacte son fournisseur par Internet, comme lorsque tu l’utilises toi-même. NotchLoft vérifie d’abord qu’il est signé par Anthropic ou OpenAI, lui demande seulement tes quotas, puis le ferme. Il ne lit jamais tes mots de passe, tes cookies, tes jetons ni ton trousseau, n’ouvre aucune conversation et ne consomme pas volontairement de quota. Ces programmes peuvent tenir leurs propres journaux.
+**Si tu suis tes quotas Codex**, NotchLoft ouvre un instant le programme officiel Codex d’OpenAI à chaque actualisation. Codex utilise sa propre connexion et contacte OpenAI par Internet, comme lorsque tu l’utilises toi-même. NotchLoft vérifie d’abord que le programme est signé par OpenAI, lui demande seulement tes quotas, puis le ferme. Il ne lit jamais tes mots de passe, tes cookies, tes jetons ni ton trousseau, n’ouvre aucune conversation et ne consomme pas volontairement de quota. Codex peut tenir ses propres journaux.
 
 Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’outils comme ffmpeg.
 
@@ -370,7 +380,7 @@ Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’ou
 | La reconnaissance du texte des images copiées | Désactive **Presse-papiers → Reconnaître le texte des images (OCR)** |
 | L’accès au dossier Téléchargements | Retire l’accès dans **Réglages Système → Confidentialité et sécurité → Fichiers et dossiers**. Désactiver les annonces ne fait que les masquer |
 | Le suivi de l’activité d’un agent | Désactive **Agents IA → Suivre l’activité**, ou déconnecte l’agent |
-| L’ouverture de Claude Code ou de Codex pour lire tes quotas | Désactive **Agents IA → Quota Claude** et **Quota ChatGPT (Codex)**. Pour effacer les chiffres enregistrés, clique d’abord sur **Effacer les données de quotas** |
+| L’ouverture de Codex pour lire tes quotas | Désactive **Agents IA → Quota ChatGPT (Codex)**. Pour effacer les chiffres enregistrés, clique d’abord sur **Effacer les données de quotas** |
 | La recherche automatique de mises à jour | Désactive **Comportement → Rechercher les mises à jour automatiquement** |
 | Le masquage de la vignette de capture de macOS | Désactive les [captures instantanées](#captures-instantanées) |
 
@@ -390,7 +400,7 @@ Ces étapes ne suppriment pas les autorisations listées dans les Réglages Syst
 
 ## Passer de la 3.3.3 à cette version
 
-Remplace l’app : NotchLoft garde ton historique, tes favoris, tes collections, tes rappels, tes raccourcis, tes fichiers, tes statistiques et tes réglages. Il n’y a rien à convertir. Après la mise à jour :
+Quitte NotchLoft, puis glisse la nouvelle version dans **Applications** et choisis **Remplacer**. NotchLoft garde ton historique, tes favoris, tes collections, tes rappels, tes raccourcis, tes fichiers, tes statistiques et tes réglages. Il n’y a rien à convertir. Après la mise à jour :
 
 - l’apparence est nouvelle, dans le style **Premium Minimal**. Pour en changer, va dans **Ouverture et apparence** ;
 - tout ce qui concerne les agents IA est désactivé ;
@@ -404,7 +414,7 @@ Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` 
 - **macOS uniquement :** NotchLoft est actuellement disponible sur macOS et ne prend pas en charge la synchronisation iCloud.
 - **Accessibilité nécessaire** pour le collage automatique et les raccourcis de texte.
 - **Agents IA :** seulement Claude Code et Codex. Les sessions déjà ouvertes au moment de la connexion, ou qui tournent sur un autre ordinateur, peuvent ne pas apparaître. Un agent arrêté brutalement peut rester indiqué comme actif un moment.
-- **Les quotas dépendent des fournisseurs :** un changement dans Claude Code ou Codex peut les rendre indisponibles jusqu’à une mise à jour de NotchLoft.
+- **Les quotas concernent seulement Codex et dépendent d’OpenAI :** un changement dans Codex peut les rendre indisponibles jusqu’à une mise à jour de NotchLoft.
 - **Certaines captures ne peuvent pas arriver dans l’étendoir :** celles envoyées directement à une app comme Mail ou Messages ne sont ni enregistrées dans un fichier, ni copiées dans le presse-papiers.
 - **L’étendoir reconnaît les captures à leur nom de fichier :** les noms par défaut de macOS en français, anglais, allemand, espagnol et italien, et ceux de CleanShot.
 

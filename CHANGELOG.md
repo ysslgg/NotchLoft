@@ -2,13 +2,13 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
-## 4.0 (not released yet)
+## 4.0.0 (January 1, 2027)
 
 ### New
 
 - **Two visual styles**: Premium Minimal and Liquid Glass, for the notch, the library, the menu, and the tutorial. Both follow the macOS settings for motion, transparency, and contrast.
 - **AI agents**: see beside the notch when Claude Code or Codex is working, needs you, has finished, or has failed. A page lists every session. Optional; you connect and disconnect each agent from NotchLoft.
-- **Usage limits**: see what’s left of your Claude and Codex limits, when they reset, and get alerts at 20%, 10%, 5%, and 0%. Off by default.
+- **Codex limits**: see what’s left, when they reset, and get alerts at 20%, 10%, 5%, and 0%. Off by default.
 - **Clearing, your way**: clear the clipboard history, the screenshot shelf, or both. NotchLoft says what will go and what will stay before you confirm.
 - New icons, clearer announcements, and a redesigned Pomodoro card.
 
@@ -22,6 +22,11 @@
 
 - If a saved file is damaged, NotchLoft keeps the readable items and sets the original aside instead of starting over.
 - More types of keys, tokens, and passwords are recognized and masked.
+- Clicks beside the notch reach the app underneath, even while the notch stays open on its own to show something.
+- Copying a large image no longer makes the notch stutter.
+- Two screenshots copied within the same second are both kept.
+- Converting a CSV or TSV file to another table keeps the order of the columns and the values as written.
+- “Connection restored” only appears if the outage was announced, and an announcement no longer stays on screen with VoiceOver.
 - **Pause** now also stops the shelf from keeping screenshots copied to the clipboard.
 - Copying a screen recording from the shelf copies the file.
 - Canceling a reminder no longer asks for permission, and **This evening** and **Tomorrow morning** keep the right time when the clocks change.
@@ -34,7 +39,7 @@
 
 - No remaining compiler warnings with Swift’s strict concurrency checks.
 - Captures are read and converted in the background.
-- Test options are no longer part of the published app.
+- The published app no longer contains test options or the folder paths of the Mac that built it.
 
 ## Earlier versions
 
