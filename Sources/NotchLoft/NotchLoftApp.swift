@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if NOTCHLOFT_CANDIDATE
         guard Candidate.prepare() else { exit(0) }
         #endif
-        VelaIcon.apply()
+        Settings.shared.appIcon.apply()
         MenuPanelController.shared.install()
         controller = NotchWindowController(tools: ToolsHub.shared)
         controller?.start()

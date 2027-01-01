@@ -30,7 +30,6 @@ enum Localization {
     static func use(_ l: AppLanguage) { current.withLock { $0 = l } }
 
     static let fr: [String: String] = [
-        "App icon": "Icône de Vela",
         // Tutoriel
         "Look it up": "Cherche",
         "Close the notch": "Fermer l'encoche",
@@ -200,6 +199,9 @@ enum Localization {
         "Lavender": "Lavande",
         "Expanded": "Dépliée",
         "Collapsed": "Repliée",
+        "Vela icon": "Icône de Vela",
+        "%@ icon": "Icône %@",
+        "For the menu and the Dock. The Finder always shows Premium Minimal.": "Pour le menu et le Dock. Le Finder montre toujours Premium Minimal.",
         "Visual style": "Style visuel",
         "Matte surfaces, thin lines and crisp contrast.": "Des surfaces mates, des lignes fines et un contraste net.",
         "Translucent controls with subtle highlights on active items.": "Des commandes translucides et des reflets discrets sur les éléments actifs.",

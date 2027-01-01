@@ -189,6 +189,8 @@ final class Settings: ObservableObject {
     @Published var animateCopies: Bool { didSet { d.set(animateCopies, forKey: "animateCopies") } }
     @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
     @Published var accent: AccentChoice { didSet { d.set(accent.rawValue, forKey: "accent") } }
+    /// Indépendante du style visuel.
+    @Published var appIcon: AppIcon { didSet { d.set(appIcon.rawValue, forKey: "appIcon") } }
 
     // Presse-papiers
     @Published var pauseCapture: Bool { didSet { d.set(pauseCapture, forKey: "pauseCapture") } }
@@ -270,6 +272,7 @@ final class Settings: ObservableObject {
         enableConverter = bool("enableConverter")
         autoUpdateCheck = bool("autoUpdateCheck")
         accent = AccentChoice(rawValue: d.string(forKey: "accent") ?? "") ?? .blue
+        appIcon = AppIcon(rawValue: d.string(forKey: "appIcon") ?? "") ?? .minimal
         pauseCapture = bool("pauseCapture", false)
         clipCardSize = ClipCardSize(rawValue: d.string(forKey: "clipCardSize") ?? "") ?? .medium
         clipClick = ClipClickAction(rawValue: d.string(forKey: "clipClick") ?? "") ?? .paste

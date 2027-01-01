@@ -8,7 +8,6 @@ import SwiftUI
 struct MenuPanel: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var updates = UpdateChecker.shared
-    @AppStorage(VelaIcon.key) private var glassIcon = false
     @State private var section: MenuSection?
     @Environment(\.theme) private var theme
 
@@ -80,8 +79,8 @@ struct MenuPanel: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: VelaIcon.image(glassIcon) ?? NSApp.applicationIconImage).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
-            Text("Vela").font(.nlSection)
+            Image(nsImage: settings.appIcon.image).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
+            Text(AppIdentity.name).font(.nlSection)
             Spacer(minLength: 0)
             if case .available(let version, let url) = updates.state {
                 Button { run { NSWorkspace.shared.open(url) } } label: {
@@ -158,11 +157,12 @@ struct MenuPanel: View {
         VStack(spacing: 0) {
             Text(tr("Visual style")).font(.nlBody).frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
             StylePicker().padding(.bottom, Space.s)
-            PickerRow(tr("App icon"), selection: $glassIcon) {
-                Text("Premium Minimal").tag(false)
-                Text("Liquid Glass").tag(true)
-            }
-            .onChange(of: glassIcon) { _, _ in VelaIcon.apply() }
+            Text(tr("Vela icon")).font(.nlBody).frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+            AppIconPicker()
+            Text(tr("For the menu and the Dock. The Finder always shows Premium Minimal."))
+                .font(.nlMeta).foregroundStyle(theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4).padding(.bottom, Space.s)
             accentPicker
             RowDivider()
             PickerRow(tr("Page on open"), selection: $settings.openPage) {

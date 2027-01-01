@@ -329,11 +329,20 @@ struct StylePicker: View {
     /// Dans le tutoriel : aperçus deux fois plus grands, chaque style décrit en une ligne.
     var large = false
     @ObservedObject private var store = ThemeStore.shared
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: Space.m) {
             ForEach(VisualStyle.allCases) { s in
-                StyleOption(style: s, on: store.theme.style == s, large: large) { store.select(s) }
+                let scale: CGFloat = large ? 2 : 1
+                PreviewOption(title: s.title, detail: s.detail, on: store.theme.style == s, large: large) { store.select(s) } preview: {
+                    GeometryReader { g in
+                        StylePreview()
+                            .frame(width: g.size.width / scale, height: g.size.height / scale)
+                            .scaleEffect(scale, anchor: .topLeading)
+                    }
+                    .environment(\.theme, Theme(style: s, accent: theme.accent, accessibility: theme.accessibility, hasNativeGlass: false))
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -341,46 +350,68 @@ struct StylePicker: View {
     }
 }
 
-private struct StyleOption: View {
-    let style: VisualStyle
+/// Le choix de l'icône de l'app, avec les vraies icônes.
+struct AppIconPicker: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        HStack(spacing: Space.m) {
+            ForEach(AppIcon.allCases) { i in
+                PreviewOption(title: i.title, spoken: tr("%@ icon", i.title), on: settings.appIcon == i) {
+                    settings.appIcon = i
+                    i.apply()
+                } preview: {
+                    Image(nsImage: i.image).resizable().frame(width: 58, height: 58)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.white.opacity(0.06))
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(tr("Vela icon"))
+    }
+}
+
+/// Une option montrée par un aperçu : cadre et coche quand elle est choisie.
+private struct PreviewOption<Preview: View>: View {
+    let title: String
+    /// Pour VoiceOver, quand le titre seul prête à confusion.
+    var spoken: String?
+    var detail: String?
     let on: Bool
-    let large: Bool
+    var large = false
     let action: () -> Void
+    @ViewBuilder let preview: Preview
     @State private var hover = false
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let frame = RoundedRectangle(cornerRadius: large ? Radius.card : Radius.control, style: .continuous)
-        let scale: CGFloat = large ? 2 : 1
+        let radius = large ? Radius.card : Radius.control
+        let frame = RoundedRectangle(cornerRadius: radius, style: .continuous)
         Button(action: action) {
             VStack(spacing: 6) {
-                GeometryReader { g in
-                    StylePreview()
-                        .frame(width: g.size.width / scale, height: g.size.height / scale)
-                        .scaleEffect(scale, anchor: .topLeading)
-                }
-                    .environment(\.theme, Theme(style: style, accent: theme.accent, accessibility: theme.accessibility, hasNativeGlass: false))
-                    .frame(height: 62 * scale)
+                preview
+                    .frame(height: large ? 124 : 62)
                     .clipShape(frame)
                     .overlay(frame.strokeBorder(.white.opacity(hover && !on ? 0.3 : 0.1), lineWidth: 1))
                     .padding(3)
-                    .overlay(RoundedRectangle(cornerRadius: (large ? Radius.card : Radius.control) + 3, style: .continuous)
+                    .overlay(RoundedRectangle(cornerRadius: radius + 3, style: .continuous)
                         .strokeBorder(on ? theme.accent : .clear, lineWidth: theme.selectionWidth))
                 HStack(spacing: 4) {
                     if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(theme.accent) }
-                    Text(style.title).font(large ? .nlSection : .nlBody).foregroundStyle(on || large ? theme.text : theme.textSecondary)
+                    Text(title).font(large ? .nlSection : .nlBody).foregroundStyle(on || large ? theme.text : theme.textSecondary)
                 }
-                if large { Text(style.detail).font(.nlBody).foregroundStyle(theme.textSecondary).multilineTextAlignment(.center) }
+                if large, let detail { Text(detail).font(.nlBody).foregroundStyle(theme.textSecondary).multilineTextAlignment(.center) }
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(ThemedPressStyle())
         .onHover { hover = $0 }
-        .help(style.detail)
+        .help(detail ?? title)
         .animation(theme.motion.hover, value: hover)
-        .accessibilityLabel(style.title)
-        .accessibilityHint(style.detail)
+        .accessibilityLabel(spoken ?? title)
+        .accessibilityHint(detail ?? "")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

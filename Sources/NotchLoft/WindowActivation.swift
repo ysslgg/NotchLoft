@@ -8,9 +8,16 @@ import AppKit
 enum WindowActivation {
     private static var open = Set<ObjectIdentifier>()
 
+    /// macOS remet l'icône du fichier chaque fois que l'app entre dans le Dock : celle choisie se repose après.
+    private static func showInDock() {
+        guard NSApp.activationPolicy() != .regular else { return }
+        NSApp.setActivationPolicy(.regular)
+        Settings.shared.appIcon.apply()
+    }
+
     static func bringForward(_ window: NSWindow) {
         open.insert(ObjectIdentifier(window))
-        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        showInDock()
         window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
@@ -28,8 +35,7 @@ enum WindowActivation {
 
     /// Fenêtre « Ouvrir » au premier plan, puis retour au mode discret.
     static func runOpenPanel(_ panel: NSOpenPanel) -> [URL]? {
-        let wasRegular = NSApp.activationPolicy() == .regular
-        if !wasRegular { NSApp.setActivationPolicy(.regular) }
+        showInDock()
         NSApp.activate()
         let ok = panel.runModal() == .OK
         if open.isEmpty { NSApp.setActivationPolicy(.accessory) }
@@ -38,7 +44,7 @@ enum WindowActivation {
 
     /// Alerte au premier plan, puis retour au mode discret.
     static func runAlert(_ alert: NSAlert) -> NSApplication.ModalResponse {
-        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        showInDock()
         NSApp.activate()
         let r = alert.runModal()
         if open.isEmpty { NSApp.setActivationPolicy(.accessory) }
