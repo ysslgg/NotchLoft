@@ -417,8 +417,11 @@ final class AgentQuotaCenter: ObservableObject {
         #else
         let home = c.home
         #endif
-        let all: [AgentQuotaReader] = [ClaudeQuotaReader(program: AgentQuotaProgram(candidates: c.claudePrograms, team: "Q6L2SF6YDW"), home: home),
-                CodexQuotaReader(program: AgentQuotaProgram(candidates: c.codexPrograms, team: "2DC432GLL2"), home: home)]
-        return all.filter { AgentQuotaSupport.providers.contains($0.provider) }
+        let codex = CodexQuotaReader(program: AgentQuotaProgram(candidates: c.codexPrograms, team: "2DC432GLL2"), home: home)
+        #if NOTCHLOFT_NO_CLAUDE_QUOTA
+        return [codex]
+        #else
+        return [ClaudeQuotaReader(program: AgentQuotaProgram(candidates: c.claudePrograms, team: "Q6L2SF6YDW"), home: home), codex]
+        #endif
     }
 }

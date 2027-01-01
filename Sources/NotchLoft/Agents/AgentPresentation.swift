@@ -131,6 +131,8 @@ struct AgentCard: Equatable, Identifiable, Sendable {
     var isReading = false
     /// Faux : l'agent n'est pas relié. « Inactif » serait une supposition.
     var isTracked = true
+    /// Faux : cette version ne sait pas lire ses quotas. « Non suivis » laisserait croire à un réglage à activer.
+    var offersQuota = true
     var id: AgentProviderID { provider }
 
     /// Une erreur ancienne ne cache pas une session qui travaille ; si rien d'autre ne se passe, elle reste lisible.
@@ -150,6 +152,9 @@ struct AgentCard: Equatable, Identifiable, Sendable {
         }
     }
 
+    /// La ligne des quotas : les siens, ou leur absence quand l'autre agent en montre (`missing`).
+    func showsQuotaLine(_ missing: Bool) -> Bool { followsQuota || (missing && offersQuota) }
+
     var sign: AgentSign { lead.map(AgentSign.init) ?? .idle }
 
     /// Les deux premières limites générales, en grand.
@@ -159,11 +164,13 @@ struct AgentCard: Equatable, Identifiable, Sendable {
 
     /// Vide tant qu'aucun agent n'a donné signe de vie et qu'aucun quota n'est suivi : la page montre alors son état vide.
     static func all(_ o: AgentOverview, quotas: [AgentProviderID: AgentQuotaState], reading: Set<AgentProviderID> = [],
-                    tracked: Set<AgentProviderID> = Set(AgentProviderID.allCases), now: Date) -> [AgentCard] {
+                    tracked: Set<AgentProviderID> = Set(AgentProviderID.allCases),
+                    supporting: Set<AgentProviderID> = AgentQuotaSupport.providers, now: Date) -> [AgentCard] {
         let cards = AgentProviderID.allCases.map { p in
             var c = AgentCard(p, overview: o, quota: quotas[p], now: now)
             c.isReading = reading.contains(p)
             c.isTracked = tracked.contains(p) || !c.sessions.isEmpty
+            c.offersQuota = supporting.contains(p)
             return c
         }
         return cards.allSatisfy { $0.sessions.isEmpty && !$0.followsQuota } ? [] : cards

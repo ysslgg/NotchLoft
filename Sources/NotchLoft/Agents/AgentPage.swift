@@ -49,7 +49,7 @@ enum AgentPageLayout {
     /// Carte repliée. `showsMissing` : l'autre agent a des quotas, l'absence des siens doit se lire.
     static func baseHeight(_ c: AgentCard, showsMissing: Bool) -> CGFloat {
         var h = 2 * padding + head
-        if c.followsQuota || showsMissing { h += quotaTitle }
+        if c.showsQuotaLine(showsMissing) { h += quotaTitle }
         if let cell = c.mainQuotas.map(quotaHeight).max() { h += quotaTop + cell }
         let n = lines(c).shown.count + (lines(c).hidden > 0 ? 1 : 0)
         return n > 0 ? h + linesTop + CGFloat(n) * quotaLine : h
@@ -131,7 +131,7 @@ struct AgentsPageContent: View {
                     if cards.contains(where: \.followsQuota) {
                         AgentRefreshButton(center: center)
                         IconMenu(help: tr("Official usage pages")) {
-                            ForEach(AgentProviderID.allCases, id: \.self) { p in
+                            ForEach(AgentProviderID.allCases.filter(AgentQuotaSupport.providers.contains), id: \.self) { p in
                                 Button(tr("%@ usage page", p.service)) { NSWorkspace.shared.open(p.usagePage) }
                             }
                         }
@@ -284,7 +284,7 @@ struct AgentCardView: View {
     }
 
     @ViewBuilder private var quotas: some View {
-        if card.followsQuota || showsMissing {
+        if card.showsQuotaLine(showsMissing) {
             HStack(spacing: 4) {
                 if let p = problem {
                     Image(systemName: "exclamationmark.triangle").font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.amber)
@@ -328,7 +328,7 @@ struct AgentCardView: View {
         var parts = card.isTracked ? [card.lead.map { AgentText.status($0, now: now) } ?? tr("Idle"), AgentText.sessions(card.sessions.count)]
             : [tr("Activity not followed")]
         if card.isReading { parts.append(tr("Reading…")) }
-        parts.append(problem.map { AgentText.problem($0, card.provider) } ?? title)
+        if card.showsQuotaLine(true) { parts.append(problem.map { AgentText.problem($0, card.provider) } ?? title) }
         parts += card.quotas.map { AgentText.spoken($0, readAt: card.readAt, now: now) }
         if let r = card.readAt { parts.append(AgentText.readAt(r, now: now)) }
         return parts.joined(separator: ", ")
@@ -575,7 +575,7 @@ struct AgentPreview: View {
             }
             .frame(width: AgentPageLayout.previewState, alignment: .leading)
             if c.quotas.isEmpty {
-                Text(c.followsQuota ? AgentText.problem(c.quotaProblem ?? .neverRead, c.provider) : tr("Quotas not followed")).font(.nlMeta).foregroundStyle(theme.textSecondary)
+                Text(c.followsQuota ? AgentText.problem(c.quotaProblem ?? .neverRead, c.provider) : c.showsQuotaLine(true) ? tr("Quotas not followed") : "").font(.nlMeta).foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 2)
             } else {
                 ForEach((c.mainQuotas.isEmpty ? c.quotas : c.mainQuotas).prefix(2)) { AgentQuotaView(quota: $0, now: now, short: true).frame(maxWidth: .infinity) }

@@ -259,6 +259,15 @@ struct AgentPageTests {
         #expect(AgentText.window(nil) == tr("Current window") && AgentText.window(1800) == "30 min" && AgentText.window(1.5 * hour) == tr("%d h %02d", 1, 30))
     }
 
+    @Test("Version sans quotas Claude : sa carte n'en parle pas, celle de Codex ne change pas")
+    func unsupportedQuota() {
+        let o = overview(session(.claudeCode, .working), session(.codex, .working, "b")), q = [AgentProviderID.codex: report(.codex, (168, 30, 90_000))]
+        let some = AgentCard.all(o, quotas: q, supporting: [.codex], now: t0), every = AgentCard.all(o, quotas: q, supporting: Set(AgentProviderID.allCases), now: t0)
+        func h(_ c: AgentCard) -> CGFloat { AgentPageLayout.baseHeight(c, showsMissing: true) }
+        #expect(h(some[0]) == 2 * AgentPageLayout.padding + AgentPageLayout.head, "« Quotas non suivis » laisserait croire à un réglage à activer")
+        #expect(h(every[0]) > h(some[0]) && h(every[1]) == h(some[1]))
+    }
+
     @Test("Aucun agent, aucun quota : l'état vide")
     func empty() {
         #expect(AgentCard.all(.empty, quotas: [:], now: t0).isEmpty)
