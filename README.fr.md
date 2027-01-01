@@ -2,23 +2,23 @@
 
 [English](README.md) · **Français**
 
-<img src="docs/social-preview.png" width="760" alt="Vela">
-
-**Version en développement** · Le téléchargement propose toujours NotchLoft 4.0.0. Les captures illustrent cette version. Le fichier `NotchLoft.app` garde son nom pour remplacer la version précédente.
+<img src="docs/banner.png" width="760" alt="Vela">
 
 **Ton presse-papiers, tes fichiers et tes outils,<br>réunis dans l’encoche de ton Mac.**
 
 Survole l’encoche pour retrouver tes copies récentes, tes dernières captures et les fichiers mis de côté.<br>
 Éloigne le pointeur, et elle redevient une simple encoche.
 
-[![Télécharger NotchLoft 4.0.0 pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
+[![Télécharger Vela pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg)
 
 [![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?label=version&color=343943)](https://github.com/ysslgg/NotchLoft/releases/latest)
-[![Nombre de téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=t%C3%A9l%C3%A9chargements&color=555)](https://github.com/ysslgg/NotchLoft/releases)
-![Nécessite macOS 14 ou plus récent](https://img.shields.io/badge/macOS-14%2B-555)
-![Compatible avec les puces Apple et Intel](https://img.shields.io/badge/puces%20Apple%20%7C%20Intel-555)
+[![Nombre de téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=t%C3%A9l%C3%A9chargements&color=343943)](https://github.com/ysslgg/NotchLoft/releases)
+![Nécessite macOS 14 ou plus récent](https://img.shields.io/badge/macOS-14%2B-343943)
+![Compatible avec les puces Apple et Intel](https://img.shields.io/badge/puces%20Apple%20%7C%20Intel-343943)
 
 <img src="docs/fr/clipboard.png" width="700" alt="Vela ouvert sous l’encoche : un champ de recherche, des filtres, et des cartes pour une couleur, un lien, une image et un texte copiés">
+
+<sub>Vela est le nouveau nom de NotchLoft. <a href="#passer-de-notchloft-à-vela">La mise à jour garde toutes tes données</a>.</sub>
 
 </div>
 
@@ -32,19 +32,21 @@ Survole l’encoche pour retrouver tes copies récentes, tes dernières captures
 | **[Batterie et système](#batterie-et-système)** | Batterie, vitesse de charge, processeur, mémoire et disque |
 | **[Minuteur Pomodoro](#minuteur-pomodoro)** | Des sessions de concentration, des pauses et le bilan de ta semaine |
 | **[Agents IA](#agents-ia)** | Ce que font Claude Code et Codex, et ce qu’il reste de ton quota Codex |
-| **[Deux apparences](#à-ta-façon)** | Premium Minimal ou Liquid Glass |
+| **[Deux styles, deux icônes](#à-ta-façon)** | Premium Minimal ou Liquid Glass, à combiner comme tu veux |
 | **[Confidentialité](#confidentialité)** | Ni compte ni mesure d’audience, et tes clips restent sur ton Mac |
 
 ## Installation
 
 **Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, place le pointeur en haut de l’écran, au centre : Vela en dessine une, puis la masque quand il n’a rien à montrer.
 
-1. Télécharge [NotchLoft.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg).
+1. Télécharge [Vela.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg).
 2. Ouvre-le et glisse **Vela** dans **Applications**.
 3. Ouvre Vela. Si macOS le bloque, consulte [Premier lancement](#premier-lancement).
 4. Suis le tutoriel d’une minute, puis survole l’encoche.
 
-Vela n’a pas d’icône dans le Dock. Accède aux réglages depuis l’icône de Vela dans la barre des menus. L’interface est en anglais par défaut : pour la passer en français, ouvre **Opening & appearance → Language**.
+Tu utilises déjà NotchLoft ? Va à [Passer de NotchLoft à Vela](#passer-de-notchloft-à-vela).
+
+Vela n’apparaît dans le Dock que lorsqu’une de ses fenêtres est ouverte. Accède aux réglages depuis l’icône de Vela dans la barre des menus. L’interface est en anglais par défaut : pour la passer en français, ouvre **Opening & appearance → Language**.
 
 ### Premier lancement
 
@@ -239,13 +241,20 @@ Survole une annonce pour la garder à l’écran. Dans les apps en plein écran,
 
 ### À ta façon
 
-Vela démarre en **Premium Minimal**, aux surfaces mates et aux lignes fines, comme sur les images de cette page. Si tu préfères des commandes translucides et des reflets discrets, passe à **Liquid Glass** dans **Ouverture et apparence**. Les deux suivent les réglages de macOS qui réduisent les animations, réduisent la transparence et augmentent le contraste.
-
-Dans **Ouverture et apparence → Icône de Vela**, choisis **Premium Minimal** (par défaut) ou **Liquid Glass**. Ce choix reste indépendant du thème. Le menu garde ton choix après redémarrage. Le Finder conserve l’icône sombre.
-
-<img src="docs/Vela.png" width="480" alt="A · Liquid Glass / B · Premium Minimal">
+Vela démarre en **Premium Minimal**, aux surfaces mates et aux lignes fines, comme sur la plupart des images de cette page. Si tu préfères des commandes translucides et des reflets discrets, passe à **Liquid Glass** dans **Ouverture et apparence**. Les deux suivent les réglages de macOS qui réduisent les animations, réduisent la transparence et augmentent le contraste.
 
 <img src="docs/fr/styles.png" width="640" alt="La même page Batterie et système dans les deux styles : Premium Minimal en haut, Liquid Glass en bas">
+
+L’icône se choisit à part, dans **Ouverture et apparence → Icône de Vela** :
+
+<table>
+<tr>
+<td align="center"><img src="docs/icon-premium-minimal.png" width="128" alt="Icône noire avec un V argenté"><br><strong>Premium Minimal</strong><br><sub>Par défaut</sub></td>
+<td align="center"><img src="docs/icon-liquid-glass.png" width="128" alt="Icône claire et translucide avec un V en verre"><br><strong>Liquid Glass</strong></td>
+</tr>
+</table>
+
+Elle change tout de suite dans les fenêtres de Vela, et dans le Dock tant que l’une d’elles est ouverte. Le Finder montre toujours l’icône noire : la changer à cet endroit casserait la signature de l’app.
 
 Depuis l’icône de la barre des menus, choisis aussi les outils à utiliser, la page affichée à l’ouverture de l’encoche, la taille des cartes, la couleur de sélection, les animations, le retour haptique et le lancement de Vela au démarrage. L’interface est disponible en anglais et en français.
 
@@ -402,15 +411,16 @@ macOS peut garder les préférences en mémoire. Pour les effacer de façon fiab
 
 Ces étapes ne suppriment pas les autorisations listées dans les Réglages Système, les notifications déjà reçues, tes sauvegardes, ni les captures et fichiers convertis enregistrés dans tes propres dossiers.
 
-## Passer de la 3.3.3 à cette version
+## Passer de NotchLoft à Vela
 
-Quitte Vela, puis glisse la nouvelle version dans **Applications** et choisis **Remplacer**. Vela garde ton historique, tes favoris, tes collections, tes rappels, tes raccourcis, tes fichiers, tes statistiques et tes réglages. Il n’y a rien à convertir. Après la mise à jour :
+Vela, c’est NotchLoft avec un nouveau nom et une nouvelle icône. Quitte NotchLoft, ouvre `Vela.dmg`, glisse **Vela** dans **Applications** et choisis **Remplacer**. Inutile de supprimer NotchLoft avant.
 
-- l’apparence est nouvelle, dans le style **Premium Minimal**. Pour en changer, va dans **Ouverture et apparence** ;
-- tout ce qui concerne les agents IA est désactivé ;
-- macOS peut redemander ses autorisations, comme après chaque mise à jour.
+En coulisses, le fichier de l’app s’appelle toujours `NotchLoft.app`, et ses données restent dans le dossier `NotchLoft`. C’est ce qui permet à Vela de prendre la place de l’ancienne version et de tout retrouver. Il garde ton historique, tes favoris, tes collections, tes rappels, tes raccourcis, tes fichiers, tes statistiques et tes réglages. Il n’y a rien à convertir, et les agents connectés avec la 4.0.0 le restent.
 
-Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` en lieu sûr. Pour revenir en arrière, quitte Vela et réinstalle la [version 3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3) : elle lit les mêmes fichiers et ignore ce qu’elle ne connaît pas. Déconnecte d’abord tes agents, car la 3.3.3 ne sait pas le faire.
+- macOS peut redemander ses autorisations, comme après chaque mise à jour. Elles peuvent encore apparaître sous le nom NotchLoft.
+- Si tu viens de la 3.3.3 ou d’une version antérieure, l’apparence est nouvelle, dans le style **Premium Minimal**, et tout ce qui concerne les agents IA est désactivé. Tu peux changer les deux dans le menu.
+
+Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` en lieu sûr. Pour revenir en arrière, quitte Vela et réinstalle la [version 4.0.0](https://github.com/ysslgg/NotchLoft/releases/tag/v4.0.0) ou la [3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3) : les deux lisent les mêmes fichiers et ignorent ce qu’elles ne connaissent pas. Avant de revenir à la 3.3.3, déconnecte tes agents, car elle ne sait pas le faire.
 
 ## Limites
 

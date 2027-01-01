@@ -2,23 +2,23 @@
 
 **English** · [Français](README.fr.md)
 
-<img src="docs/social-preview.png" width="760" alt="Vela">
-
-**Development preview** · The download still provides NotchLoft 4.0.0. Screenshots show that release. The bundle keeps the filename `NotchLoft.app` so it can replace the previous version.
+<img src="docs/banner.png" width="760" alt="Vela">
 
 **Your clipboard, files, and everyday tools.<br>Right in your Mac’s notch.**
 
 Hover over the notch to find your recent copies, your latest screenshots, and the files you set aside.<br>
 Move the pointer away, and it’s just a notch again.
 
-[![Download NotchLoft 4.0.0 for macOS](https://img.shields.io/badge/Download%20for%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
+[![Download Vela for macOS](https://img.shields.io/badge/Download%20for%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg)
 
 [![Latest version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?label=version&color=343943)](https://github.com/ysslgg/NotchLoft/releases/latest)
-[![Total downloads](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=downloads&color=555)](https://github.com/ysslgg/NotchLoft/releases)
-![Requires macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-555)
-![Runs on Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%7C%20Intel-555)
+[![Total downloads](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=downloads&color=343943)](https://github.com/ysslgg/NotchLoft/releases)
+![Requires macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-343943)
+![Runs on Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%7C%20Intel-343943)
 
 <img src="docs/clipboard.png" width="700" alt="Vela open below the notch: a search field, filters, and cards for a copied color, link, image, and text">
+
+<sub>Vela is the new name of NotchLoft. <a href="#updating-from-notchloft">Updating keeps all your data</a>.</sub>
 
 </div>
 
@@ -32,19 +32,21 @@ Move the pointer away, and it’s just a notch again.
 | **[Battery and system](#battery-and-system)** | Battery, charging speed, CPU, memory, and disk |
 | **[Pomodoro timer](#pomodoro-timer)** | Focus sessions, breaks, and a record of your week |
 | **[AI agents](#ai-agents)** | What Claude Code and Codex are doing, and what’s left of your Codex limits |
-| **[Two looks](#make-it-yours)** | Premium Minimal or Liquid Glass |
+| **[Two looks, two icons](#make-it-yours)** | Premium Minimal or Liquid Glass, mixed as you like |
 | **[Private](#privacy)** | No account, no analytics, and your clips stay on your Mac |
 
 ## Installation
 
 **Requirements:** macOS 14 Sonoma or later, on Apple silicon or Intel. On a Mac without a notch, move the pointer to the top center of the screen: Vela draws one there, and hides it again when it has nothing to show.
 
-1. Download [NotchLoft.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg).
+1. Download [Vela.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg).
 2. Open it and drag **Vela** into **Applications**.
 3. Open Vela. If macOS blocks it, see [First launch](#first-launch).
 4. Follow the one-minute tutorial, then hover over the notch.
 
-Vela has no Dock icon. To open its settings, click the Vela icon in the menu bar.
+Already using NotchLoft? See [Updating from NotchLoft](#updating-from-notchloft).
+
+Vela stays out of the Dock, except while one of its windows is open. To open its settings, click the Vela icon in the menu bar.
 
 ### First launch
 
@@ -239,13 +241,20 @@ Hover over an announcement to keep it on screen. In full-screen apps, only low b
 
 ### Make it yours
 
-Vela starts in **Premium Minimal**, with matte surfaces and fine lines, as in the pictures on this page. If you prefer translucent controls and subtle highlights, switch to **Liquid Glass** in **Opening & appearance**. Both follow the macOS settings to reduce motion, reduce transparency, and increase contrast.
-
-In **Opening & appearance → App icon**, choose **Premium Minimal** (default) or **Liquid Glass** independently of the theme. The menu remembers your choice between launches. Finder keeps the dark icon.
-
-<img src="docs/Vela.png" width="480" alt="A · Liquid Glass / B · Premium Minimal">
+Vela starts in **Premium Minimal**, with matte surfaces and fine lines, as in most pictures on this page. If you prefer translucent controls and subtle highlights, switch to **Liquid Glass** in **Opening & appearance**. Both follow the macOS settings to reduce motion, reduce transparency, and increase contrast.
 
 <img src="docs/styles.png" width="640" alt="The same Battery &amp; system page in both styles: Premium Minimal on top, Liquid Glass below">
+
+The icon is a separate choice, in **Opening & appearance → Vela icon**:
+
+<table>
+<tr>
+<td align="center"><img src="docs/icon-premium-minimal.png" width="128" alt="Black icon with a silver V"><br><strong>Premium Minimal</strong><br><sub>Default</sub></td>
+<td align="center"><img src="docs/icon-liquid-glass.png" width="128" alt="Light, translucent icon with a glass V"><br><strong>Liquid Glass</strong></td>
+</tr>
+</table>
+
+It changes right away in Vela’s windows, and in the Dock while one of them is open. Finder always shows the black icon: changing it there would break the app’s signature.
 
 From the menu bar icon, you can also choose which tools to use, the page shown when the notch opens, the card size, the selection color, animations, haptic feedback, and whether Vela opens at login. The interface is in English by default. To switch to French, go to **Opening & appearance → Language**.
 
@@ -402,15 +411,16 @@ macOS can keep preferences in memory. To clear them reliably, run `defaults dele
 
 These steps don’t remove the permissions listed in System Settings, notifications already received, your backups, or the screenshots and converted files saved in your own folders.
 
-## Updating from 3.3.3
+## Updating from NotchLoft
 
-Quit Vela, then drag the new version into **Applications** and choose **Replace**. Vela keeps your history, favorites, collections, reminders, shortcuts, files, statistics, and settings. Nothing needs converting. After the update:
+Vela is NotchLoft with a new name and a new icon. Quit NotchLoft, open `Vela.dmg`, drag **Vela** into **Applications**, and choose **Replace**. You don’t need to remove NotchLoft first.
 
-- the look is new, in the **Premium Minimal** style. To change it, go to **Opening & appearance**;
-- everything about AI agents is off;
-- macOS may ask for its permissions again, as after every update.
+Behind the scenes, the app file is still called `NotchLoft.app`, and its data stays in the `NotchLoft` folder. That’s how Vela takes the place of the old version and finds everything again. It keeps your history, favorites, collections, reminders, shortcuts, files, statistics, and settings. Nothing needs converting, and the agents you connected with 4.0.0 stay connected.
 
-Before updating, you can copy `~/Library/Application Support/NotchLoft` somewhere safe. To go back, quit Vela and reinstall [version 3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3): it reads the same files and ignores what it doesn’t know. Disconnect your agents first, since 3.3.3 can’t do it.
+- macOS may ask for its permissions again, as after every update. They may still be listed under NotchLoft.
+- If you’re coming from 3.3.3 or earlier, the look is new, in the **Premium Minimal** style, and everything about AI agents is off. You can change both in the menu.
+
+Before updating, you can copy `~/Library/Application Support/NotchLoft` somewhere safe. To go back, quit Vela and reinstall [version 4.0.0](https://github.com/ysslgg/NotchLoft/releases/tag/v4.0.0) or [3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3): both read the same files and ignore what they don’t know. Before going back to 3.3.3, disconnect your agents, since it can’t do it.
 
 ## Limitations
 

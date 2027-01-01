@@ -2,6 +2,21 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
+## Unreleased
+
+**NotchLoft is now called Vela.** Same app, same data: install it over NotchLoft and everything is still there.
+
+### New
+
+- **A new name and a new icon**, in the app, the menu bar, Finder, the permission requests, and the disk image.
+- **A choice of two icons**, Premium Minimal or Liquid Glass, in **Opening & appearance → Vela icon**. It doesn’t depend on the visual style. Finder always shows Premium Minimal.
+
+### Good to know
+
+- The app file is still called `NotchLoft.app`, and its data stays in the `NotchLoft` folder, so that Vela replaces the previous version and finds everything again.
+- Agents connected with 4.0.0 stay connected.
+- macOS may ask for its permissions again, as after every update.
+
 ## 4.0.0 (January 1, 2027)
 
 ### New
