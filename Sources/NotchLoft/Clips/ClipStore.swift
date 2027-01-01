@@ -41,7 +41,8 @@ final class ClipboardStore: ObservableObject {
     /// Message bref affiché dans l'encoche (« Copié », « Autorise l'accessibilité »…).
     @Published var toast: String?
 
-    private var lastChange = NSPasteboard.general.changeCount
+    private let pasteboard: NSPasteboard
+    private var lastChange: Int
     private var timer: Timer?
     private let maxHistory = 500
     let dir: URL
@@ -58,9 +59,11 @@ final class ClipboardStore: ObservableObject {
     private static let imageTypes: [NSPasteboard.PasteboardType] = [.png, .tiff,
         NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic")]
 
-    /// `base` : dossier de l'app, sauf dans les tests, qui ne doivent jamais lire le vrai historique.
+    /// `base` et `pasteboard` : ceux de l'app, sauf dans les tests, qui ne doivent jamais toucher aux vrais.
     init(base: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("NotchLoft", isDirectory: true)) {
+        .appendingPathComponent("NotchLoft", isDirectory: true), pasteboard: NSPasteboard = .general) {
+        self.pasteboard = pasteboard
+        lastChange = pasteboard.changeCount
         dir = base.appendingPathComponent("Clips", isDirectory: true)
         blobs = dir.appendingPathComponent("blobs", isDirectory: true)
         try? FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
@@ -74,7 +77,7 @@ final class ClipboardStore: ObservableObject {
     private var collectionsURL: URL { dir.appendingPathComponent("collections.json") }
 
     private func load(legacy: URL) {
-        if let data = try? Data(contentsOf: indexURL), let saved = try? JSONDecoder().decode([ClipItem].self, from: data) {
+        if let saved: [ClipItem] = read(indexURL) {
             items = saved
             flagOldCombos()
         } else if let data = try? Data(contentsOf: legacy) {
@@ -87,8 +90,7 @@ final class ClipboardStore: ObservableObject {
                 save()
             }
         }
-        if let data = try? Data(contentsOf: collectionsURL),
-           let saved = try? JSONDecoder().decode([ClipCollection].self, from: data) {
+        if let saved: [ClipCollection] = read(collectionsURL) {
             // Les anciennes versions créaient trois collections d'exemple : on retire celles restées vides.
             let examples: Set<String> = ["Prompts", "Snippets", "Extraits", "Inspiration"]
             collections = saved.filter { c in
@@ -96,6 +98,26 @@ final class ClipboardStore: ObservableObject {
             }
             if collections.count != saved.count { save() }
         }
+    }
+
+    /// Un élément illisible ne fait pas perdre les autres.
+    private struct Lenient<T: Decodable>: Decodable {
+        let value: T?
+        init(from decoder: Decoder) { value = try? T(from: decoder) }
+    }
+
+    /// Fichier abîmé, ou écrit par une version plus récente : on garde ce qui se lit, et l'original est mis de côté avant
+    /// que le prochain enregistrement ne le remplace. nil : pas de fichier, ou rien de lisible.
+    private func read<T: Decodable>(_ url: URL) -> [T]? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let all = try? JSONDecoder().decode([Lenient<T>].self, from: data)
+        let good = all?.compactMap(\.value)
+        if good == nil || good!.count < all!.count { try? data.write(to: Self.aside(url), options: .atomic) }
+        return good
+    }
+
+    private static func aside(_ url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent(url.deletingPathExtension().lastPathComponent + "-unreadable.json")
     }
 
     /// Jusqu'à la 3.3.2, combiner un clip sensible enregistrait son texte sans le signaler. Ces multi-clips sont
@@ -115,20 +137,33 @@ final class ClipboardStore: ObservableObject {
     /// Faux positif : le multi-clip redevient visible et n'est plus examiné.
     func markSafe(_ item: ClipItem) { apply(item.id) { $0.toReview = false } }
 
+    /// Regroupe les changements rapprochés en une seule écriture.
     private func save() {
         saveWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.writeNow() } }
+        saveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    private func writeNow() {
+        saveWork = nil
         let snapshot = items.filter { !$0.sensitive }
         let cols = collections
         let index = indexURL, colURL = collectionsURL
-        let work = DispatchWorkItem { [ioQueue] in
-            ioQueue.async {
-                let enc = JSONEncoder()
-                do { try enc.encode(snapshot).write(to: index, options: .atomic) } catch { NSLog("NotchLoft: could not save the clipboard history: \(error)") }
-                if let d = try? enc.encode(cols) { try? d.write(to: colURL, options: .atomic) }
-            }
+        ioQueue.async {
+            let enc = JSONEncoder()
+            do { try enc.encode(snapshot).write(to: index, options: .atomic) } catch { NSLog("NotchLoft: could not save the clipboard history: \(error)") }
+            if let d = try? enc.encode(cols) { try? d.write(to: colURL, options: .atomic) }
         }
-        saveWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    /// À la fermeture de l'app : un effacement fait juste avant de quitter ne doit pas réapparaître au lancement suivant.
+    func flush() {
+        if let saveWork {
+            saveWork.cancel()
+            writeNow()
+        }
+        ioQueue.sync {}
     }
 
     func blobURL(_ id: UUID, _ ext: String) -> URL { blobs.appendingPathComponent("\(id.uuidString).\(ext)") }
@@ -139,19 +174,20 @@ final class ClipboardStore: ObservableObject {
         timer?.invalidate()
         timer = nil
         guard on else { return }
-        lastChange = NSPasteboard.general.changeCount
+        lastChange = pasteboard.changeCount
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
+        t.tolerance = 0.1
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
 
     /// La prochaine modification du presse-papiers vient de l'app : ne pas l'enregistrer.
-    func ignoreCurrentPasteboard() { lastChange = NSPasteboard.general.changeCount }
+    func ignoreCurrentPasteboard() { lastChange = pasteboard.changeCount }
 
-    private func poll() {
-        let pb = NSPasteboard.general
+    func poll() {
+        let pb = pasteboard
         guard pb.changeCount != lastChange else { return }
         lastChange = pb.changeCount
         let s = Settings.shared
@@ -230,9 +266,10 @@ final class ClipboardStore: ObservableObject {
         if item.kind != .image, let i = items.firstIndex(where: { $0.kind == item.kind && $0.text == item.text }) {
             // Même contenu : on garde ses réglages (favori, collections, raccourci) et on le remonte.
             let old = items.remove(at: i)
-            // La mise en forme suit la copie la plus récente.
+            // La mise en forme suit la copie la plus récente, l'identité reste : des multi-clips peuvent y renvoyer.
             if old.hasRich { try? FileManager.default.removeItem(at: blobURL(old.id, "rtf")) }
-            if !item.hasRich { item.id = old.id }
+            if item.hasRich { try? FileManager.default.moveItem(at: blobURL(item.id, "rtf"), to: blobURL(old.id, "rtf")) }
+            item.id = old.id
             item.pinned = old.pinned
             item.collections = old.collections
             item.trigger = old.trigger
@@ -293,13 +330,18 @@ final class ClipboardStore: ObservableObject {
             req.automaticallyDetectsLanguage = true
             try? VNImageRequestHandler(cgImage: cg).perform([req])
             let text = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
-            guard !text.isEmpty else { return }
-            DispatchQueue.main.async { [weak self] in
-                guard let self, let i = self.items.firstIndex(where: { $0.id == id }) else { return }
-                self.items[i].ocr = text
-                self.save()
-            }
+            DispatchQueue.main.async { [weak self] in self?.recognized(text, in: id) }
         }
+    }
+
+    func recognized(_ text: String, in id: UUID) {
+        guard !text.isEmpty, let i = items.firstIndex(where: { $0.id == id }) else { return }
+        // L'image reste telle quelle, mais ce qu'elle a de secret ne devient pas un texte enregistré, cherchable et annoncé.
+        let safe = text.split(separator: "\n").filter { !ClipDetect.isSensitive(String($0)) }.joined(separator: "\n")
+        // Clé privée : ses lignes, prises une à une, ne se reconnaissent pas.
+        guard !safe.isEmpty, !ClipDetect.isSensitive(safe), !text.contains("PRIVATE KEY") else { return }
+        items[i].ocr = safe
+        save()
     }
 
     // MARK: Images
@@ -355,13 +397,14 @@ final class ClipboardStore: ObservableObject {
     /// Écrit l'élément dans le presse-papiers.
     func write(_ item: ClipItem, style: CopyStyle = .original) {
         guard !item.isLocked else { return }
-        let pb = NSPasteboard.general
+        let pb = pasteboard
         pb.clearContents()
         switch item.kind {
         case .image:
             if let data = try? Data(contentsOf: blobURL(item.id, "png")) {
                 let it = NSPasteboardItem()
                 it.setData(data, forType: .png)
+                it.setData(Data(), forType: .fromNotchLoft)
                 if let tiff = NSImage(data: data)?.tiffRepresentation { it.setData(tiff, forType: .tiff) }
                 pb.writeObjects([it])
             }
@@ -370,7 +413,13 @@ final class ClipboardStore: ObservableObject {
         case .combo:
             var objects: [NSPasteboardWriting] = []
             let parts = (item.parts ?? []).compactMap(self.item)
-            let texts = parts.filter { ![.image, .file, .combo].contains($0.kind) }.map { style.apply($0.text) }
+            var texts = parts.filter { ![.image, .file, .combo].contains($0.kind) }.map { style.apply($0.text) }
+            // Un élément a quitté l'historique : le texte enregistré avec le multi-clip, lui, est complet.
+            if parts.count < item.parts?.count ?? 0 {
+                let other = Set(["[Image]", "[\(tr("Image"))]"] + parts.filter { $0.kind == .file }.map(\.text))
+                let text = item.text.components(separatedBy: "\n\n").filter { !other.contains($0) }.joined(separator: "\n\n")
+                texts = text.isEmpty ? [] : [style.apply(text)]
+            }
             if !texts.isEmpty {
                 let it = NSPasteboardItem()
                 it.setString(texts.joined(separator: "\n\n"), forType: .string)
@@ -380,6 +429,7 @@ final class ClipboardStore: ObservableObject {
                 if p.kind == .image, let data = try? Data(contentsOf: blobURL(p.id, "png")) {
                     let it = NSPasteboardItem()
                     it.setData(data, forType: .png)
+                    it.setData(Data(), forType: .fromNotchLoft)
                     objects.append(it)
                 } else if p.kind == .file {
                     objects.append(contentsOf: p.fileURLs as [NSURL])
@@ -497,6 +547,8 @@ final class ClipboardStore: ObservableObject {
         items.removeAll { plan.ids.contains($0.id) }
         comboDraft.removeAll { plan.ids.contains($0) }
         drop.forEach(deleteBlobs)
+        // Un ancien historique illisible fait partie de ce qu'on demande d'effacer.
+        try? FileManager.default.removeItem(at: Self.aside(indexURL))
         save()
         flash(plan.keepFavorites ? tr("Clipboard cleared (favorites kept)") : tr("Clipboard cleared"))
     }
@@ -548,6 +600,7 @@ final class ClipboardStore: ObservableObject {
     /// Ajoute une couleur (pipette) ou un texte reconnu (capture de texte) à l'historique.
     func addCaptured(text: String, kind: ClipKind) {
         var item = ClipItem(kind: kind, text: text)
+        item.sensitive = ClipDetect.isSensitive(text)
         item.appName = "NotchLoft"
         add(item, bundle: Bundle.main.bundleIdentifier, app: "NotchLoft")
         item = items[0]

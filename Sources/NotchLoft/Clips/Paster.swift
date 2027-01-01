@@ -50,6 +50,11 @@ enum Paster {
     }
 }
 
+extension NSPasteboard.PasteboardType {
+    /// Marque vide posée sur ce que l'app remet elle-même : l'étendoir n'y voit pas une nouvelle capture.
+    static let fromNotchLoft = Self("com.notchloft.clip")
+}
+
 /// Copie complète du presse-papiers, pour le remettre en place après un collage automatique.
 struct PasteboardSnapshot {
     private var items: [[NSPasteboard.PasteboardType: Data]] = []
@@ -67,6 +72,7 @@ struct PasteboardSnapshot {
         let objs: [NSPasteboardItem] = items.map { dict in
             let it = NSPasteboardItem()
             for (t, data) in dict { it.setData(data, forType: t) }
+            it.setData(Data(), forType: .fromNotchLoft)
             return it
         }
         if !objs.isEmpty { pb.writeObjects(objs) }

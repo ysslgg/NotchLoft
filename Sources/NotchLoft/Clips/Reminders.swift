@@ -30,6 +30,7 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
         let t = Timer(timeInterval: 15, repeats: true) { _ in
             MainActor.assumeIsolated { ClipReminders.shared.checkDue() }
         }
+        t.tolerance = 5   // laisse macOS grouper ce réveil avec d'autres
         RunLoop.main.add(t, forMode: .common)
         timer = t
         checkDue()
@@ -52,29 +53,29 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
         }
         var date: Date {
             let cal = Calendar.current, now = Date()
+            let tomorrow = cal.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86400)
             switch self {
             case .min15: return now.addingTimeInterval(15 * 60)
             case .hour1: return now.addingTimeInterval(3600)
             case .evening:
                 let d = cal.date(bySettingHour: 18, minute: 0, second: 0, of: now) ?? now
-                return d > now ? d : d.addingTimeInterval(86400)
+                return d > now ? d : cal.date(bySettingHour: 18, minute: 0, second: 0, of: tomorrow) ?? tomorrow
             case .tomorrow:
-                let d = cal.date(bySettingHour: 9, minute: 0, second: 0, of: now.addingTimeInterval(86400)) ?? now
-                return d
+                return cal.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
             }
         }
     }
 
     func set(_ item: ClipItem, at date: Date?) {
         guard store?.item(item.id)?.isLocked == false else { return }
-        requestAuth()
+        if date != nil { requestAuth() }
         store?.update(item.id) { $0.reminder = date }
         if let date { store?.flash(tr("Reminder set: %@", Self.format(date))) }
     }
 
     func setOnReturn(_ item: ClipItem, _ on: Bool) {
         guard store?.item(item.id)?.isLocked == false else { return }
-        requestAuth()
+        if on { requestAuth() }
         store?.update(item.id) { $0.remindOnReturn = on }
         if on { store?.flash(tr("Reminder when you return to %@", item.appName ?? "")) }
     }
@@ -117,8 +118,8 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
         c.categoryIdentifier = "clipReminder"
         c.userInfo = ["clip": item.id.uuidString]
         // Image : miniature jointe à la notification (copie temporaire, macOS déplace le fichier).
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("notchloft-\(UUID().uuidString).png")
         if item.kind == .image, let store {
-            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("notchloft-\(UUID().uuidString).png")
             if (try? FileManager.default.copyItem(at: store.blobURL(item.id, "png"), to: tmp)) != nil,
                let att = try? UNNotificationAttachment(identifier: "image", url: tmp) {
                 c.attachments = [att]
@@ -126,7 +127,8 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
         }
         let req = UNNotificationRequest(identifier: "clip-\(item.id.uuidString)-\(Date().timeIntervalSince1970)",
                                         content: c, trigger: nil)
-        UNUserNotificationCenter.current().add(req)
+        // Notification refusée : la copie temporaire de l'image ne doit pas rester.
+        UNUserNotificationCenter.current().add(req) { _ in try? FileManager.default.removeItem(at: tmp) }
     }
 
     private static func preview(_ item: ClipItem) -> String {

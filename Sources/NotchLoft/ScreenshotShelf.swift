@@ -85,10 +85,12 @@ final class ScreenshotShelf: ObservableObject {
             self?.watch(Self.directory())
             self?.scan()
         }
+        t.tolerance = 0.5
         RunLoop.main.add(t, forMode: .common)
         timer = t
         lastPasteCount = NSPasteboard.general.changeCount
         let p = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.pollPasteboard() }
+        p.tolerance = 0.1
         RunLoop.main.add(p, forMode: .common)
         pasteTimer = p
     }
@@ -122,8 +124,8 @@ final class ScreenshotShelf: ObservableObject {
         guard pb.changeCount != lastPasteCount else { return }
         lastPasteCount = pb.changeCount
         guard lastPasteCount != ignoredPasteCount else { return }
-        let types = Set((pb.types ?? []).map(\.rawValue))
-        guard !types.isEmpty, types.isSubset(of: Self.imageOnlyTypes),
+        // « Mettre en pause » vaut aussi ici : rien de ce qui est copié n'est enregistré.
+        guard !(Settings.shared.enableClipboard && Settings.shared.pauseCapture), Self.looksLikeCapture(pb),
               let data = pb.data(forType: .png) ?? pb.data(forType: .tiff),
               let rep = NSBitmapImageRep(data: data), rep.pixelsWide >= 200, rep.pixelsHigh >= 120,
               let png = rep.representation(using: .png, properties: [:]) else { return }
@@ -133,6 +135,11 @@ final class ScreenshotShelf: ObservableObject {
         let url = Self.captureDirectory.appendingPathComponent("Clipboard capture \(f.string(from: Date())).png")
         try? png.write(to: url)
         scan()
+    }
+
+    static func looksLikeCapture(_ pb: NSPasteboard) -> Bool {
+        let types = Set((pb.types ?? []).map(\.rawValue))
+        return !types.isEmpty && types.isSubset(of: imageOnlyTypes)
     }
 
     /// À appeler après une copie d'image faite par l'app elle-même.
@@ -229,10 +236,12 @@ final class ScreenshotShelf: ObservableObject {
             ? result.filter { !known.contains($0.url) && -$0.date.timeIntervalSinceNow < 30 }
             : []
         known.formUnion(result.map(\.url))
-        // Aide aux tests : NOTCHLOFT_TRASH_FIRST=1 met la première capture à la corbeille au premier balayage.
+        #if DEBUG
+        // Aide aux tests, absente de la version distribuée : NOTCHLOFT_TRASH_FIRST=1 met la première capture à la corbeille au premier balayage.
         if !firstScanDone, ProcessInfo.processInfo.environment["NOTCHLOFT_TRASH_FIRST"] == "1", let first = result.first {
             trash(first)
         }
+        #endif
         firstScanDone = true
         latest = result
         if Settings.shared.animateArrivals, let handler = arrivalHandler, let newest = fresh.max(by: { $0.date < $1.date }) {
