@@ -9,7 +9,7 @@
 Survole l’encoche pour retrouver tes copies récentes, tes dernières captures et les fichiers mis de côté.<br>
 Éloigne le pointeur, et elle redevient une simple encoche.
 
-[![Télécharger Vela pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg)
+[![Dernière version pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/Vela/releases/latest)
 
 [![Dernière version](https://img.shields.io/github/v/release/ysslgg/Vela?label=version&color=343943)](https://github.com/ysslgg/Vela/releases/latest)
 [![Nombre de téléchargements](https://img.shields.io/github/downloads/ysslgg/Vela/total?label=t%C3%A9l%C3%A9chargements&color=343943)](https://github.com/ysslgg/Vela/releases)
@@ -37,9 +37,11 @@ Survole l’encoche pour retrouver tes copies récentes, tes dernières captures
 
 ## Installation
 
+> Ce guide présente Vela. Si tu télécharges **NotchLoft 4.0.0**, suis le [guide de cette version](https://github.com/ysslgg/Vela/blob/v4.0.0/README.fr.md#installation).
+
 **Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, place le pointeur en haut de l’écran, au centre : Vela en dessine une, puis la masque quand il n’a rien à montrer.
 
-1. Télécharge [Vela.dmg](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg).
+1. Télécharge [le DMG de la dernière version publiée](https://github.com/ysslgg/Vela/releases/latest).
 2. Ouvre-le et glisse **Vela** dans **Applications**.
 3. Ouvre Vela. Si macOS le bloque, consulte [Premier lancement](#premier-lancement).
 4. Suis le tutoriel d’une minute, puis survole l’encoche.

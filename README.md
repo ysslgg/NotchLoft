@@ -9,7 +9,7 @@
 Hover over the notch to find your recent copies, your latest screenshots, and the files you set aside.<br>
 Move the pointer away, and it’s just a notch again.
 
-[![Download Vela for macOS](https://img.shields.io/badge/Download%20for%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg)
+[![Latest macOS release](https://img.shields.io/badge/Download%20for%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/Vela/releases/latest)
 
 [![Latest version](https://img.shields.io/github/v/release/ysslgg/Vela?label=version&color=343943)](https://github.com/ysslgg/Vela/releases/latest)
 [![Total downloads](https://img.shields.io/github/downloads/ysslgg/Vela/total?label=downloads&color=343943)](https://github.com/ysslgg/Vela/releases)
@@ -37,9 +37,11 @@ Move the pointer away, and it’s just a notch again.
 
 ## Installation
 
+> This guide covers Vela. If you download **NotchLoft 4.0.0**, follow the [installation guide for that version](https://github.com/ysslgg/Vela/blob/v4.0.0/README.md#installation).
+
 **Requirements:** macOS 14 Sonoma or later, on Apple silicon or Intel. On a Mac without a notch, move the pointer to the top center of the screen: Vela draws one there, and hides it again when it has nothing to show.
 
-1. Download [Vela.dmg](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg).
+1. Download [the latest published DMG](https://github.com/ysslgg/Vela/releases/latest).
 2. Open it and drag **Vela** into **Applications**.
 3. Open Vela. If macOS blocks it, see [First launch](#first-launch).
 4. Follow the one-minute tutorial, then hover over the notch.
