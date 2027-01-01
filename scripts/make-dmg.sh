@@ -21,8 +21,8 @@ STAGE="$TMP/stage"; mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 
 if command -v create-dmg >/dev/null && create-dmg \
-    --volname "NotchLoft" \
-    --volicon "Resources/AppIcon.icns" \
+    --volname "Vela" \
+    --volicon "$APP/Contents/Resources/AppIcon.icns" \
     --background "$TMP/background.tiff" \
     --window-pos 200 120 \
     --window-size 660 400 \
@@ -37,7 +37,7 @@ else
     echo "⚠︎ create-dmg a échoué : DMG simple"
     rm -f "$OUT"
     ln -s /Applications "$STAGE/Applications"
-    hdiutil create -volname "NotchLoft" -srcfolder "$STAGE" -ov -format UDZO "$OUT"
+    hdiutil create -volname "Vela" -srcfolder "$STAGE" -ov -format UDZO "$OUT"
     KIND="simple"
 fi
 mv "$OUT" "$DMG"

@@ -9,7 +9,7 @@ struct NotchLoftApp: App {
     var body: some Scene {
         // L'icône de la barre des menus et son panneau sont gérés par MenuPanelController. SwiftUI exige une
         // scène : celle-ci n'est jamais insérée. Une scène Settings vide s'ouvrait toute seule au lancement.
-        MenuBarExtra("NotchLoft", isInserted: .constant(false)) { EmptyView() }
+        MenuBarExtra("Vela", isInserted: .constant(false)) { EmptyView() }
     }
 }
 
@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if NOTCHLOFT_CANDIDATE
         guard Candidate.prepare() else { exit(0) }
         #endif
+        VelaIcon.apply()
         MenuPanelController.shared.install()
         controller = NotchWindowController(tools: ToolsHub.shared)
         controller?.start()

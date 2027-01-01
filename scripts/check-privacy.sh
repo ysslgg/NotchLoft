@@ -17,7 +17,7 @@ BAD=0
 fail() { echo "  ✗ $*" >&2; BAD=1; }
 
 # Tout ce que l'app a le droit de contenir. Un fichier de plus arrête la fabrication.
-ALLOWED='^Contents/(Info\.plist|MacOS/NotchLoft|Helpers/notchloft-hook|Resources/AppIcon\.icns|Resources/(en|fr)\.lproj/InfoPlist\.strings|_CodeSignature/CodeResources)$'
+ALLOWED='^Contents/(Info\.plist|MacOS/NotchLoft|Helpers/notchloft-hook|Resources/(AppIcon|VelaGlass)\.icns|Resources/(en|fr)\.lproj/InfoPlist\.strings|_CodeSignature/CodeResources)$'
 
 # Ce qui ne doit apparaître dans aucun fichier, programmes compris.
 PATTERNS=(

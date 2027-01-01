@@ -2,23 +2,23 @@
 
 [English](README.md) · **Français**
 
-<img src="Resources/AppIcon-1024.png" width="112" alt="Icône de l’app NotchLoft">
+<img src="docs/social-preview.png" width="760" alt="Vela">
 
-# NotchLoft
+**Version en développement** · Le téléchargement propose toujours NotchLoft 4.0.0. Les captures illustrent cette version. Le fichier `NotchLoft.app` garde son nom pour remplacer la version précédente.
 
 **Ton presse-papiers, tes fichiers et tes outils,<br>réunis dans l’encoche de ton Mac.**
 
 Survole l’encoche pour retrouver tes copies récentes, tes dernières captures et les fichiers mis de côté.<br>
 Éloigne le pointeur, et elle redevient une simple encoche.
 
-[![Télécharger NotchLoft pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-2F6BF2?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
+[![Télécharger NotchLoft 4.0.0 pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg)
 
-[![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?label=version&color=2F6BF2)](https://github.com/ysslgg/NotchLoft/releases/latest)
+[![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?label=version&color=343943)](https://github.com/ysslgg/NotchLoft/releases/latest)
 [![Nombre de téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=t%C3%A9l%C3%A9chargements&color=555)](https://github.com/ysslgg/NotchLoft/releases)
 ![Nécessite macOS 14 ou plus récent](https://img.shields.io/badge/macOS-14%2B-555)
 ![Compatible avec les puces Apple et Intel](https://img.shields.io/badge/puces%20Apple%20%7C%20Intel-555)
 
-<img src="docs/fr/clipboard.png" width="700" alt="NotchLoft ouvert sous l’encoche : un champ de recherche, des filtres, et des cartes pour une couleur, un lien, une image et un texte copiés">
+<img src="docs/fr/clipboard.png" width="700" alt="Vela ouvert sous l’encoche : un champ de recherche, des filtres, et des cartes pour une couleur, un lien, une image et un texte copiés">
 
 </div>
 
@@ -37,24 +37,24 @@ Survole l’encoche pour retrouver tes copies récentes, tes dernières captures
 
 ## Installation
 
-**Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, place le pointeur en haut de l’écran, au centre : NotchLoft en dessine une, puis la masque quand il n’a rien à montrer.
+**Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, place le pointeur en haut de l’écran, au centre : Vela en dessine une, puis la masque quand il n’a rien à montrer.
 
 1. Télécharge [NotchLoft.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg).
-2. Ouvre-le et glisse **NotchLoft** dans **Applications**.
-3. Ouvre NotchLoft. Si macOS le bloque, consulte [Premier lancement](#premier-lancement).
+2. Ouvre-le et glisse **Vela** dans **Applications**.
+3. Ouvre Vela. Si macOS le bloque, consulte [Premier lancement](#premier-lancement).
 4. Suis le tutoriel d’une minute, puis survole l’encoche.
 
-NotchLoft n’a pas d’icône dans le Dock. Accède aux réglages depuis l’icône de NotchLoft dans la barre des menus. L’interface est en anglais par défaut : pour la passer en français, ouvre **Opening & appearance → Language**.
+Vela n’a pas d’icône dans le Dock. Accède aux réglages depuis l’icône de Vela dans la barre des menus. L’interface est en anglais par défaut : pour la passer en français, ouvre **Opening & appearance → Language**.
 
 ### Premier lancement
 
-NotchLoft n’est pas notarisé : Apple n’a pas soumis l’app à ses contrôles automatiques contre les logiciels malveillants. Les versions publiées ont une signature ad hoc, qui permet à l’app de s’exécuter, mais n’identifie pas son développeur.
+Vela n’est pas notarisé : Apple n’a pas soumis l’app à ses contrôles automatiques contre les logiciels malveillants. Les versions publiées ont une signature ad hoc, qui permet à l’app de s’exécuter, mais n’identifie pas son développeur.
 
-macOS peut donc bloquer NotchLoft à la première ouverture. Télécharge-le uniquement depuis ce dépôt, et ne l’ouvre que si tu lui fais confiance. Pour l’autoriser sans rien changer pour les autres apps :
+macOS peut donc bloquer Vela à la première ouverture. Télécharge-le uniquement depuis ce dépôt, et ne l’ouvre que si tu lui fais confiance. Pour l’autoriser sans rien changer pour les autres apps :
 
-1. Essaie d’ouvrir NotchLoft une fois, puis ferme l’avertissement.
+1. Essaie d’ouvrir Vela une fois, puis ferme l’avertissement.
 2. Va dans **Réglages Système → Confidentialité et sécurité** et descends jusqu’à **Sécurité**.
-3. À côté du message sur NotchLoft, clique sur **Ouvrir quand même**, puis confirme.
+3. À côté du message sur Vela, clique sur **Ouvrir quand même**, puis confirme.
 
 Tu n’as pas besoin de désactiver Gatekeeper ni une autre protection de macOS.
 
@@ -71,7 +71,7 @@ Accorde uniquement les autorisations nécessaires aux fonctionnalités que tu ut
 | **Dossier des captures** (Bureau par défaut) | Afficher tes captures et enregistrements d’écran dans l’étendoir. |
 | **Dossier Téléchargements** | Annoncer la fin des téléchargements. |
 
-Si NotchLoft n’apparaît pas dans la liste Accessibilité, Surveillance de la saisie ou Enregistrement de l’écran, clique sur la loupe dans sa fenêtre **Autorisations** pour afficher l’app dans le Finder, puis glisse-la dans la liste. Certaines listes ont aussi un bouton **+**.
+Si Vela n’apparaît pas dans la liste Accessibilité, Surveillance de la saisie ou Enregistrement de l’écran, clique sur la loupe dans sa fenêtre **Autorisations** pour afficher l’app dans le Finder, puis glisse-la dans la liste. Certaines listes ont aussi un bouton **+**.
 
 Une signature ad hoc change à chaque version : macOS peut donc considérer une mise à jour comme une autre app et redemander ces autorisations.
 
@@ -79,7 +79,7 @@ Une signature ad hoc change à chaque version : macOS peut donc considérer une
 
 ### Historique du presse-papiers
 
-NotchLoft transforme en cartes le texte, les liens, le code, les couleurs, les images et les fichiers que tu copies, avec l’heure et l’app d’origine. [Certains contenus sont exclus](#contenus-sensibles), et tu peux fixer tes propres limites.
+Vela transforme en cartes le texte, les liens, le code, les couleurs, les images et les fichiers que tu copies, avec l’heure et l’app d’origine. [Certains contenus sont exclus](#contenus-sensibles), et tu peux fixer tes propres limites.
 
 - **Colle en un clic** dans l’app en cours, ou glisse la carte où tu veux. Si tu préfères, le clic peut seulement copier.
 - **Recherche dans ton historique**, y compris dans le nom des apps et le texte trouvé dans les images.
@@ -89,7 +89,7 @@ NotchLoft transforme en cartes le texte, les liens, le code, les couleurs, les i
 - **Change le format** en copiant : texte brut, MAJUSCULES, minuscules ou Majuscule À Chaque Mot.
 - **Crée de nouveaux clips** : prends une couleur à l’écran, copie le texte d’une zone de l’écran ou écris une note rapide.
 - **Programme un rappel** sur un clip, à une heure précise ou à ton retour dans son app d’origine.
-- **Fais le ménage** clip par clip, ou efface tout l’historique, avec ou sans tes favoris. NotchLoft te dit d’abord ce qui part et ce qui reste.
+- **Fais le ménage** clip par clip, ou efface tout l’historique, avec ou sans tes favoris. Vela te dit d’abord ce qui part et ce qui reste.
 
 L’historique garde tes 500 clips les plus récents. Les favoris et les clips qui ont une collection, un raccourci de texte ou un rappel ne comptent pas dans cette limite. Tu peux aussi fixer une taille maximale pour les images et les fichiers, ou les ignorer complètement.
 
@@ -122,7 +122,7 @@ Garde tes 30 captures et enregistrements d’écran les plus récents prêts à
 - Les nouvelles captures s’envolent vers l’encoche, qui s’ouvre un instant pour les montrer.
 - Clique sur une capture pour l’ouvrir. Fais un clic droit pour copier l’image, afficher le fichier dans le Finder ou le retirer de l’étendoir seulement.
 - Le bouton corbeille d’une capture met le fichier lui-même à la corbeille : il disparaît donc aussi de son dossier d’origine.
-- Le bouton corbeille en haut vide l’étendoir. Tes captures restent dans leur dossier ; seules les copies faites par NotchLoft des captures copiées dans le presse-papiers vont à la corbeille.
+- Le bouton corbeille en haut vide l’étendoir. Tes captures restent dans leur dossier ; seules les copies faites par Vela des captures copiées dans le presse-papiers vont à la corbeille.
 
 Effacer l’historique du presse-papiers ne touche pas à l’étendoir, et inversement. Pour effacer les deux d’un coup, utilise **Presse-papiers → Effacer l’historique et l’étendoir…**, qui garde tes favoris.
 
@@ -131,7 +131,7 @@ Effacer l’historique du presse-papiers ne touche pas à l’étendoir, et inve
 Normalement, macOS affiche une vignette flottante pendant quelques secondes avant d’enregistrer une capture, et l’étendoir doit attendre. Active **Captures instantanées** (icône de la barre des menus → **Outils**) pour te passer de la vignette et envoyer chaque capture directement dans l’étendoir.
 
 > [!IMPORTANT]
-> Cette option modifie un réglage global de macOS. La vignette est masquée pour toutes tes captures, et peut le rester après la fermeture ou la suppression de NotchLoft.
+> Cette option modifie un réglage global de macOS. La vignette est masquée pour toutes tes captures, et peut le rester après la fermeture ou la suppression de Vela.
 
 L’étendoir doit être activé pour activer les **captures instantanées**. Tu peux toutefois les désactiver à tout moment, même lorsque l’étendoir est désactivé.
 
@@ -143,7 +143,7 @@ Glisse des fichiers ou des dossiers sur l’encoche pour les garder sous la main
 
 ### Convertisseur de fichiers
 
-Dépose des fichiers sur l’encoche, choisis **Convertir**, puis sélectionne un format. Survole un format pour savoir à quoi il convient le mieux. Le résultat est enregistré à côté de l’original, ou dans Téléchargements si ce dossier est en lecture seule. Si le nom est déjà pris, NotchLoft en choisit un autre.
+Dépose des fichiers sur l’encoche, choisis **Convertir**, puis sélectionne un format. Survole un format pour savoir à quoi il convient le mieux. Le résultat est enregistré à côté de l’original, ou dans Téléchargements si ce dossier est en lecture seule. Si le nom est déjà pris, Vela en choisit un autre.
 
 <details>
 <summary><strong>Formats pris en charge</strong></summary>
@@ -163,7 +163,7 @@ Dépose des fichiers sur l’encoche, choisis **Convertir**, puis sélectionne u
 
 Les formats proposés dépendent du fichier et de ta version de macOS.
 
-Avec [ffmpeg](https://ffmpeg.org) installé (`brew install ffmpeg`), NotchLoft peut aussi créer des fichiers MP3, OGG, OPUS, WMA, AC3, MKV, AVI, WebM, WMV, FLV, MPEG-2 et WebP. Il a également besoin de ffmpeg pour lire les fichiers OGG, MKV, AVI et WebM.
+Avec [ffmpeg](https://ffmpeg.org) installé (`brew install ffmpeg`), Vela peut aussi créer des fichiers MP3, OGG, OPUS, WMA, AC3, MKV, AVI, WebM, WMV, FLV, MPEG-2 et WebP. Il a également besoin de ffmpeg pour lire les fichiers OGG, MKV, AVI et WebM.
 
 </details>
 
@@ -173,7 +173,7 @@ Consulte le niveau de la batterie, le temps restant, sa santé et son nombre de 
 
 <img src="docs/fr/system.png" width="640" alt="La batterie en grand, au-dessus des tuiles processeur, mémoire, pression mémoire et disque">
 
-Quand ton Mac est branché, NotchLoft affiche la puissance du chargeur. Pendant la charge, tu vois aussi la puissance qui entre dans la batterie, en watts, et la vitesse de charge, en pour cent par heure.
+Quand ton Mac est branché, Vela affiche la puissance du chargeur. Pendant la charge, tu vois aussi la puissance qui entre dans la batterie, en watts, et la vitesse de charge, en pour cent par heure.
 
 ### Minuteur Pomodoro
 
@@ -191,7 +191,7 @@ Pendant une session, l’encoche fermée s’adapte à la place disponible dans 
 - **De la place d’un seul côté :** les deux passent de ce côté.
 - **Pas assez de place :** le minuteur reste masqué, mais continue. Ouvre l’encoche ou le menu pour le voir.
 
-NotchLoft mesure cette place grâce à l’autorisation Accessibilité. Sans elle, le minuteur peut cacher des icônes.
+Vela mesure cette place grâce à l’autorisation Accessibilité. Sans elle, le minuteur peut cacher des icônes.
 
 ### Agents IA
 
@@ -205,20 +205,20 @@ Pendant qu’un agent travaille, un petit anneau tourne à côté de l’encoche
 
 Pour connecter un agent, clique sur l’icône de la barre des menus, puis sur **Agents IA → Claude Code** ou **Codex → Connecter** :
 
-- **Claude Code :** NotchLoft ajoute un petit plugin dans `~/.claude/skills/notchloft`. Il ne change pas tes réglages. Ouvre une nouvelle session pour qu’il prenne effet.
-- **Codex :** NotchLoft ajoute un plugin avec la commande `codex plugin` de Codex, qui l’inscrit dans `~/.codex/config.toml`. Relance Codex, puis approuve NotchLoft quand il propose de vérifier ses hooks.
+- **Claude Code :** Vela ajoute un petit plugin dans `~/.claude/skills/notchloft`. Il ne change pas tes réglages. Ouvre une nouvelle session pour qu’il prenne effet.
+- **Codex :** Vela ajoute un plugin avec la commande `codex plugin` de Codex, qui l’inscrit dans `~/.codex/config.toml`. Relance Codex, puis approuve le plugin `notchloft` quand il propose de vérifier ses hooks.
 
-Pour déconnecter un agent, retourne au même endroit et clique sur **Déconnecter**. NotchLoft retire ses propres fichiers et laisse le reste en place. **Réparer** apparaît si certains de ses fichiers manquent ou ont changé.
+Pour déconnecter un agent, retourne au même endroit et clique sur **Déconnecter**. Vela retire ses propres fichiers et laisse le reste en place. **Réparer** apparaît si certains de ses fichiers manquent ou ont changé.
 
 #### Quotas
 
-NotchLoft peut montrer ce qu’il te reste sur tes quotas Codex, et quand ils repartent. Codex n’a pas besoin d’être connecté ni ouvert.
+Vela peut montrer ce qu’il te reste sur tes quotas Codex, et quand ils repartent. Codex n’a pas besoin d’être connecté ni ouvert.
 
 - Active **Quota ChatGPT (Codex)** dans **Agents IA**. Il te faut Codex sur ton Mac, connecté à ton abonnement ChatGPT.
-- NotchLoft affiche les périodes que Codex renvoie, quelles qu’elles soient. Si un chiffre manque ou date, il le dit au lieu de deviner.
-- OpenAI ne confirme pas comment cette limite est partagée avec le reste de ChatGPT : NotchLoft la présente donc comme une limite Codex seulement.
+- Vela affiche les périodes que Codex renvoie, quelles qu’elles soient. Si un chiffre manque ou date, il le dit au lieu de deviner.
+- OpenAI ne confirme pas comment cette limite est partagée avec le reste de ChatGPT : Vela la présente donc comme une limite Codex seulement.
 - Il peut actualiser les chiffres toutes les 15, 30 ou 60 minutes, et te prévenir quand il reste 20 %, 10 %, 5 % et 0 %, dans l’encoche ou par une notification macOS. Chaque niveau est annoncé une seule fois par période.
-- NotchLoft n’affiche pas les quotas Claude. Le suivi de l’activité de Claude Code fonctionne sans eux.
+- Vela n’affiche pas les quotas Claude. Le suivi de l’activité de Claude Code fonctionne sans eux.
 
 La page d’utilisation d’OpenAI fait toujours foi. Tu peux l’ouvrir depuis la page **Agents IA**.
 
@@ -239,11 +239,15 @@ Survole une annonce pour la garder à l’écran. Dans les apps en plein écran,
 
 ### À ta façon
 
-NotchLoft démarre en **Premium Minimal**, aux surfaces mates et aux lignes fines, comme sur les images de cette page. Si tu préfères des commandes translucides et des reflets discrets, passe à **Liquid Glass** dans **Ouverture et apparence**. Les deux suivent les réglages de macOS qui réduisent les animations, réduisent la transparence et augmentent le contraste.
+Vela démarre en **Premium Minimal**, aux surfaces mates et aux lignes fines, comme sur les images de cette page. Si tu préfères des commandes translucides et des reflets discrets, passe à **Liquid Glass** dans **Ouverture et apparence**. Les deux suivent les réglages de macOS qui réduisent les animations, réduisent la transparence et augmentent le contraste.
+
+Dans **Ouverture et apparence → Icône de Vela**, choisis **Premium Minimal** (par défaut) ou **Liquid Glass**. Ce choix reste indépendant du thème. Le menu garde ton choix après redémarrage. Le Finder conserve l’icône sombre.
+
+<img src="docs/Vela.png" width="480" alt="A · Liquid Glass / B · Premium Minimal">
 
 <img src="docs/fr/styles.png" width="640" alt="La même page Batterie et système dans les deux styles : Premium Minimal en haut, Liquid Glass en bas">
 
-Depuis l’icône de la barre des menus, choisis aussi les outils à utiliser, la page affichée à l’ouverture de l’encoche, la taille des cartes, la couleur de sélection, les animations, le retour haptique et le lancement de NotchLoft au démarrage. L’interface est disponible en anglais et en français.
+Depuis l’icône de la barre des menus, choisis aussi les outils à utiliser, la page affichée à l’ouverture de l’encoche, la taille des cartes, la couleur de sélection, les animations, le retour haptique et le lancement de Vela au démarrage. L’interface est disponible en anglais et en français.
 
 ## Galerie
 
@@ -317,35 +321,35 @@ Depuis l’icône de la barre des menus, choisis aussi les outils à utiliser, l
 
 ## Confidentialité
 
-NotchLoft ne demande pas de compte, et son code source n’intègre aucun service de mesure d’audience. La reconnaissance de texte et les conversions de fichiers s’effectuent sur ton Mac.
+Vela ne demande pas de compte, et son code source n’intègre aucun service de mesure d’audience. La reconnaissance de texte et les conversions de fichiers s’effectuent sur ton Mac.
 
 ### Ce qu’il enregistre
 
-NotchLoft garde ses données dans `~/Library/Application Support/NotchLoft` :
+Vela garde ses données dans `~/Library/Application Support/NotchLoft` :
 
 - ton historique du presse-papiers, avec la date et l’app d’origine de chaque clip, le texte trouvé dans les images, et les noms et rappels que tu ajoutes. Pour les fichiers copiés, seul leur emplacement est enregistré ;
 - jusqu’à 30 images copiées dans le presse-papiers que l’étendoir a reconnues comme des captures. Elles peuvent aussi être dans l’historique : supprimer un exemplaire ne supprime pas l’autre ;
 - l’emplacement des fichiers du dépôt, et celui des captures que tu as retirées de l’étendoir ;
 - si tu suis tes quotas : des pourcentages, des périodes, des heures de remise à zéro et les alertes déjà affichées. Ni compte, ni adresse mail, ni réponse brute ;
-- si tu connectes un agent : le petit programme qu’il lance et, pour Codex, une copie privée de ton `config.toml` d’avant la modification. NotchLoft la supprime quand tu déconnectes Codex.
+- si tu connectes un agent : le petit programme qu’il lance et, pour Codex, une copie privée de ton `config.toml` d’avant la modification. Vela la supprime quand tu déconnectes Codex.
 
-L’activité des agents reste en mémoire : NotchLoft reçoit le type d’événement, son heure et un numéro de session qu’il remplace par le sien. Il ne reçoit jamais tes messages, ton code, tes commandes ni tes noms de fichiers. Si son historique ou sa liste de fichiers est abîmé, NotchLoft garde ce qu’il peut lire et met l’original de côté, dans un fichier dont le nom finit par `-unreadable.json`.
+L’activité des agents reste en mémoire : Vela reçoit le type d’événement, son heure et un numéro de session qu’il remplace par le sien. Il ne reçoit jamais tes messages, ton code, tes commandes ni tes noms de fichiers. Si son historique ou sa liste de fichiers est abîmé, Vela garde ce qu’il peut lire et met l’original de côté, dans un fichier dont le nom finit par `-unreadable.json`.
 
-Les réglages et les statistiques Pomodoro sont dans les préférences macOS de l’app. NotchLoft ne chiffre pas lui-même ces données.
+Les réglages et les statistiques Pomodoro sont dans les préférences macOS de l’app. Vela ne chiffre pas lui-même ces données.
 
 ### Contenus sensibles
 
-NotchLoft essaie de ne pas enregistrer les contenus sensibles dans ton historique. C’est une précaution, pas une garantie.
+Vela essaie de ne pas enregistrer les contenus sensibles dans ton historique. C’est une précaution, pas une garantie.
 
 - **Les contenus marqués comme confidentiels** par l’app d’où tu copies, comme le font de nombreux gestionnaires de mots de passe, ne sont pas enregistrés.
-- **Un texte copié qui semble sensible**, comme un numéro de carte, un IBAN, une clé d’API ou un mot de passe, est masqué sur sa carte et exclu de l’historique enregistré sur le disque. NotchLoft l’oublie au bout de deux minutes.
+- **Un texte copié qui semble sensible**, comme un numéro de carte, un IBAN, une clé d’API ou un mot de passe, est masqué sur sa carte et exclu de l’historique enregistré sur le disque. Vela l’oublie au bout de deux minutes.
 - **Un clip combiné qui contient un élément détecté comme sensible** est lui aussi considéré comme sensible. Il est masqué, n’est pas ajouté automatiquement aux favoris, est exclu de l’historique enregistré sur le disque et est oublié au bout de deux minutes au maximum.
-- **Si tu mets un contenu sensible en favori**, il n’est pas oublié au bout de deux minutes, mais il n’est toujours pas enregistré : il disparaît quand tu quittes NotchLoft.
+- **Si tu mets un contenu sensible en favori**, il n’est pas oublié au bout de deux minutes, mais il n’est toujours pas enregistré : il disparaît quand tu quittes Vela.
 
 Cette détection repose sur des motifs courants et peut laisser passer un texte sensible. Elle ne vérifie pas les images ni le texte qu’elles contiennent, le texte capturé à l’écran, les notes et les textes que tu modifies.
 
 > [!WARNING]
-> **Les clips combinés créés avec la version 3.3.2 ou une version antérieure peuvent contenir un texte sensible enregistré sur le disque.** NotchLoft les recherche désormais, avec la même détection. Il masque ceux qu’il trouve, nom compris, et tu ne peux ni les copier ni les coller tant que tu ne les as pas vérifiés. Il ne les supprime jamais automatiquement : leur texte reste sur le disque jusqu’à ce que tu supprimes le clip.
+> **Les clips combinés créés avec la version 3.3.2 ou une version antérieure peuvent contenir un texte sensible enregistré sur le disque.** Vela les recherche désormais, avec la même détection. Il masque ceux qu’il trouve, nom compris, et tu ne peux ni les copier ni les coller tant que tu ne les as pas vérifiés. Il ne les supprime jamais automatiquement : leur texte reste sur le disque jusqu’à ce que tu supprimes le clip.
 >
 > Pour les vérifier, clique sur l’icône de la barre des menus, puis sur **Multi-clips sensibles à vérifier**. Cette ligne n’apparaît que s’il y en a. Pour chacun, choisis **Supprimer…** ou, si c’est une fausse alerte, **Pas sensible…** pour l’afficher de nouveau.
 >
@@ -353,20 +357,20 @@ Cette détection repose sur des motifs courants et peut laisser passer un texte 
 
 Deux autres points à connaître :
 
-- Retirer un clip de NotchLoft ne vide pas le presse-papiers de macOS. Le contenu peut encore être collé tant que tu n’as rien copié d’autre.
+- Retirer un clip de Vela ne vide pas le presse-papiers de macOS. Le contenu peut encore être collé tant que tu n’as rien copié d’autre.
 - Un rappel peut afficher le début d’un clip, ou son image, dans une notification que macOS peut garder dans le Centre de notifications.
 
 ### Réseau
 
-La seule requête réseau que NotchLoft fait lui-même est la recherche de mise à jour :
+La seule requête réseau que Vela fait lui-même est la recherche de mise à jour :
 
 - **Quand :** au lancement, puis toutes les 24 heures tant que l’app reste ouverte, si **Comportement → Rechercher les mises à jour automatiquement** est activé, comme c’est le cas par défaut. Tu peux aussi lancer la recherche toi-même.
 - **Où :** l’API publique de GitHub, pour lire la dernière version de ce dépôt.
-- **Ce qui est envoyé :** la version de NotchLoft que tu utilises et les informations habituelles d’une requête web. GitHub voit aussi ton adresse IP. NotchLoft n’ajoute ni tes clips ni tes fichiers à cette requête.
+- **Ce qui est envoyé :** la version de Vela que tu utilises et les informations habituelles d’une requête web. GitHub voit aussi ton adresse IP. Vela n’ajoute ni tes clips ni tes fichiers à cette requête.
 
-NotchLoft n’installe pas lui-même les mises à jour : le téléchargement s’ouvre dans ton navigateur.
+Vela n’installe pas lui-même les mises à jour : le téléchargement s’ouvre dans ton navigateur.
 
-**Si tu suis tes quotas Codex**, NotchLoft ouvre un instant le programme officiel Codex d’OpenAI à chaque actualisation. Codex utilise sa propre connexion et contacte OpenAI par Internet, comme lorsque tu l’utilises toi-même. NotchLoft vérifie d’abord que le programme est signé par OpenAI, lui demande seulement tes quotas, puis le ferme. Il ne lit jamais tes mots de passe, tes cookies, tes jetons ni ton trousseau, n’ouvre aucune conversation et ne consomme pas volontairement de quota. Codex peut tenir ses propres journaux.
+**Si tu suis tes quotas Codex**, Vela ouvre un instant le programme officiel Codex d’OpenAI à chaque actualisation. Codex utilise sa propre connexion et contacte OpenAI par Internet, comme lorsque tu l’utilises toi-même. Vela vérifie d’abord que le programme est signé par OpenAI, lui demande seulement tes quotas, puis le ferme. Il ne lit jamais tes mots de passe, tes cookies, tes jetons ni ton trousseau, n’ouvre aucune conversation et ne consomme pas volontairement de quota. Codex peut tenir ses propres journaux.
 
 Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’outils comme ffmpeg.
 
@@ -387,37 +391,37 @@ Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’ou
 ### Désinstallation
 
 1. Si tu les utilises, désactive **Captures instantanées** et **Comportement → Lancer au démarrage**, et déconnecte tes agents dans **Agents IA**. Sinon, leur plugin reste en place, sans effet.
-2. Quitte NotchLoft et mets-le à la corbeille. Ses données restent sur ton Mac.
+2. Quitte Vela et mets-le à la corbeille. Ses données restent sur ton Mac.
 3. Pour les effacer aussi, supprime ces éléments de ton dossier Bibliothèque :
 
    - `~/Library/Application Support/NotchLoft` : historique du presse-papiers, captures copiées dans le presse-papiers, dépôt de fichiers et quotas ;
    - `~/Library/Preferences/com.notchloft.app.plist` : réglages et statistiques Pomodoro ;
    - `~/Library/Caches/com.notchloft.app` et `~/Library/HTTPStorages/com.notchloft.app` : fichiers que macOS peut créer pour la recherche de mise à jour.
 
-macOS peut garder les préférences en mémoire. Pour les effacer de façon fiable, exécute `defaults delete com.notchloft.app` dans le Terminal après avoir quitté NotchLoft.
+macOS peut garder les préférences en mémoire. Pour les effacer de façon fiable, exécute `defaults delete com.notchloft.app` dans le Terminal après avoir quitté Vela.
 
 Ces étapes ne suppriment pas les autorisations listées dans les Réglages Système, les notifications déjà reçues, tes sauvegardes, ni les captures et fichiers convertis enregistrés dans tes propres dossiers.
 
 ## Passer de la 3.3.3 à cette version
 
-Quitte NotchLoft, puis glisse la nouvelle version dans **Applications** et choisis **Remplacer**. NotchLoft garde ton historique, tes favoris, tes collections, tes rappels, tes raccourcis, tes fichiers, tes statistiques et tes réglages. Il n’y a rien à convertir. Après la mise à jour :
+Quitte Vela, puis glisse la nouvelle version dans **Applications** et choisis **Remplacer**. Vela garde ton historique, tes favoris, tes collections, tes rappels, tes raccourcis, tes fichiers, tes statistiques et tes réglages. Il n’y a rien à convertir. Après la mise à jour :
 
 - l’apparence est nouvelle, dans le style **Premium Minimal**. Pour en changer, va dans **Ouverture et apparence** ;
 - tout ce qui concerne les agents IA est désactivé ;
 - macOS peut redemander ses autorisations, comme après chaque mise à jour.
 
-Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` en lieu sûr. Pour revenir en arrière, quitte NotchLoft et réinstalle la [version 3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3) : elle lit les mêmes fichiers et ignore ce qu’elle ne connaît pas. Déconnecte d’abord tes agents, car la 3.3.3 ne sait pas le faire.
+Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` en lieu sûr. Pour revenir en arrière, quitte Vela et réinstalle la [version 3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3) : elle lit les mêmes fichiers et ignore ce qu’elle ne connaît pas. Déconnecte d’abord tes agents, car la 3.3.3 ne sait pas le faire.
 
 ## Limites
 
 - **Pas de notarisation par Apple :** macOS peut bloquer le [premier lancement](#premier-lancement), et redemander les autorisations après une mise à jour.
-- **macOS uniquement :** NotchLoft est actuellement disponible sur macOS et ne prend pas en charge la synchronisation iCloud.
+- **macOS uniquement :** Vela est actuellement disponible sur macOS et ne prend pas en charge la synchronisation iCloud.
 - **Accessibilité nécessaire** pour le collage automatique et les raccourcis de texte.
 - **Agents IA :** seulement Claude Code et Codex. Les sessions déjà ouvertes au moment de la connexion, ou qui tournent sur un autre ordinateur, peuvent ne pas apparaître. Un agent arrêté brutalement peut rester indiqué comme actif un moment.
-- **Les quotas concernent seulement Codex et dépendent d’OpenAI :** un changement dans Codex peut les rendre indisponibles jusqu’à une mise à jour de NotchLoft.
+- **Les quotas concernent seulement Codex et dépendent d’OpenAI :** un changement dans Codex peut les rendre indisponibles jusqu’à une mise à jour de Vela.
 - **Certaines captures ne peuvent pas arriver dans l’étendoir :** celles envoyées directement à une app comme Mail ou Messages ne sont ni enregistrées dans un fichier, ni copiées dans le presse-papiers.
 - **L’étendoir reconnaît les captures à leur nom de fichier :** les noms par défaut de macOS en français, anglais, allemand, espagnol et italien, et ceux de CleanShot.
 
 ## Licence
 
-NotchLoft est un logiciel propriétaire, gratuit pour un usage personnel et non commercial. Son code source est public, mais pas open source : redistribuer, modifier ou vendre NotchLoft demande l’autorisation écrite de l’auteur. Voir la [licence](LICENSE).
+Vela est un logiciel propriétaire, gratuit pour un usage personnel et non commercial. Son code source est public, mais pas open source : redistribuer, modifier ou vendre Vela demande l’autorisation écrite de l’auteur. Voir la [licence](LICENSE).

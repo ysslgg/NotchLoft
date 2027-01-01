@@ -193,7 +193,7 @@ struct AgentConnection: Sendable {
     // MARK: Contenu des plugins
 
     private static let pluginID = "\(name)@\(name)"
-    private static let about = "Tells NotchLoft, on this Mac only, when the agent works, waits for you or finishes. Remove it from NotchLoft's settings."
+    private static let about = "Tells Vela, on this Mac only, when the agent works, waits for you or finishes. Remove it from Vela's settings."
 
     /// Quoi qu'il arrive au programme (absent, bloqué, en panne), la commande réussit et n'affiche rien : l'agent n'en sait rien.
     private func command(_ p: AgentProviderID) -> String {

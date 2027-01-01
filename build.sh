@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compile l'app Swift et assemble NotchLoft.app.
 # UNIVERSAL=1 ./build.sh     -> binaire arm64 + x86_64
-# CANDIDATE=1 ./build.sh     -> dist/NotchLoft V4 Candidate.app, à côté de la version installée
+# CANDIDATE=1 ./build.sh     -> dist/Vela V4 Candidate.app, à côté de la version installée
 # CLAUDE_QUOTA=1 ./build.sh  -> avec la lecture des quotas Claude. Réservée à l'essai personnel (elle y est d'office) : la
 #                               version publique s'en passe tant qu'Anthropic ne l'a pas confirmée. Codex reste dans les deux.
 # Les symboles de débogage vont dans dist/symboles/ : ils servent à lire un rapport de plantage, et ne sont pas distribués.
@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 ROOT="$PWD"
 APP="$ROOT/dist/NotchLoft.app"
 # Version d'essai personnelle : autre app, autres données, autres réglages, aucune mise à jour.
-if [ "${CANDIDATE:-0}" = "1" ]; then APP="$ROOT/dist/NotchLoft V4 Candidate.app"; fi
+if [ "${CANDIDATE:-0}" = "1" ]; then APP="$ROOT/dist/Vela V4 Candidate.app"; fi
 
 echo "▸ Compilation Swift"
 ARCHS=()
@@ -48,17 +48,15 @@ done
 
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 if [ "${CANDIDATE:-0}" = "1" ]; then
-    for kv in "CFBundleIdentifier com.notchloft.candidate" "CFBundleName NotchLoft V4 Candidate" \
-              "CFBundleDisplayName NotchLoft V4 Candidate" "CFBundleShortVersionString 4.0" "CFBundleVersion 2"; do
+    for kv in "CFBundleIdentifier com.notchloft.candidate" "CFBundleName Vela V4 Candidate" \
+              "CFBundleDisplayName Vela V4 Candidate" "CFBundleShortVersionString 4.0" "CFBundleVersion 2"; do
         /usr/libexec/PlistBuddy -c "Set :${kv%% *} ${kv#* }" "$APP/Contents/Info.plist"
     done
 fi
 for lp in "$ROOT"/Resources/*.lproj; do
     [ -d "$lp" ] && cp -R "$lp" "$APP/Contents/Resources/"
 done
-if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
-    cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
-fi
+bash "$ROOT/scripts/make-icns.sh" "$APP/Contents/Resources"
 
 # SIGN_ID="NotchLoft Dev" ./build.sh : signe avec un certificat local, pour que macOS garde les
 # autorisations (Accessibilité…) d'une compilation à l'autre. Sans SIGN_ID : signature ad hoc.

@@ -5,7 +5,7 @@ import UserNotifications
 
 // MARK: - Autorisations
 
-/// Accès macOS utiles à NotchLoft : ce qu'ils permettent, leur état et comment les accorder.
+/// Accès macOS utiles à Vela : ce qu'ils permettent, leur état et comment les accorder.
 enum Permission: String, CaseIterable, Identifiable {
     case accessibility, inputMonitoring, screenRecording, notifications, screenshots
     var id: String { rawValue }
@@ -210,7 +210,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
             w.center()
             window = w
         }
-        window?.title = state.permissionsOnly ? tr("Permissions") : tr("Welcome to NotchLoft")
+        window?.title = state.permissionsOnly ? tr("Permissions") : tr("Welcome to Vela")
         let view = NSHostingView(rootView: ThemeRoot {
             OnboardingView(state: state) { [weak self] in self?.finish() }.environment(\.inWindow, true)
         })
@@ -261,7 +261,7 @@ private struct OnboardingView: View {
             ZStack {
                 Group {
                     switch state.page {
-                    case .welcome: page(tr("Welcome to NotchLoft"), tr("Everything you copy, and your tools, live in the notch. Hover it to open it.")) { NotchDemo() }
+                    case .welcome: page(tr("Welcome to Vela"), tr("Everything you copy, and your tools, live in the notch. Hover it to open it.")) { NotchDemo() }
                     case .paste: page(tr("Find it, paste it"), tr("Three ways to use a clip, from any app.")) { PasteGuide(shortcut: settings.quickPasteShortcut.label) }
                     case .style: page(tr("Pick your style"), tr("Optional. You can change it anytime from the menu bar.")) { StylePicker(large: true).frame(width: 560) }
                     case .permissions: page(tr("Allow access"), tr("macOS asks for your consent. Only allow what you use.")) { permissions }
@@ -304,7 +304,7 @@ private struct OnboardingView: View {
         VStack(spacing: Space.m) {
             PermissionsList().frame(width: 600)
             HStack(spacing: Space.m) {
-                Text(tr("NotchLoft missing from the list? Drag the app into it. macOS may ask again after an update."))
+                Text(tr("Vela missing from the list? Drag the app into it. macOS may ask again after an update."))
                     .font(.nlBody).foregroundStyle(theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 ActionButton(title: tr("Show the app in the Finder")) { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
@@ -324,7 +324,7 @@ private struct OnboardingView: View {
                 }
                 Spacer()
                 let last = state.page == .permissions
-                ActionButton(title: !last ? tr("Next") : state.permissionsOnly ? tr("Done") : tr("Start using NotchLoft"), primary: true, strong: true) {
+                ActionButton(title: !last ? tr("Next") : state.permissionsOnly ? tr("Done") : tr("Start using Vela"), primary: true, strong: true) {
                     if last { done() } else { state.go(1) }
                 }
                 .keyboardShortcut(.defaultAction)

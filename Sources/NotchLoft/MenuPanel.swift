@@ -8,6 +8,7 @@ import SwiftUI
 struct MenuPanel: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var updates = UpdateChecker.shared
+    @AppStorage(VelaIcon.key) private var glassIcon = false
     @State private var section: MenuSection?
     @Environment(\.theme) private var theme
 
@@ -79,8 +80,8 @@ struct MenuPanel: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
-            Text("NotchLoft").font(.nlSection)
+            Image(nsImage: VelaIcon.image(glassIcon) ?? NSApp.applicationIconImage).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
+            Text("Vela").font(.nlSection)
             Spacer(minLength: 0)
             if case .available(let version, let url) = updates.state {
                 Button { run { NSWorkspace.shared.open(url) } } label: {
@@ -157,6 +158,11 @@ struct MenuPanel: View {
         VStack(spacing: 0) {
             Text(tr("Visual style")).font(.nlBody).frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
             StylePicker().padding(.bottom, Space.s)
+            PickerRow(tr("App icon"), selection: $glassIcon) {
+                Text("Premium Minimal").tag(false)
+                Text("Liquid Glass").tag(true)
+            }
+            .onChange(of: glassIcon) { _, _ in VelaIcon.apply() }
             accentPicker
             RowDivider()
             PickerRow(tr("Page on open"), selection: $settings.openPage) {

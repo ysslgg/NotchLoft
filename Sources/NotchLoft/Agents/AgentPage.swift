@@ -153,7 +153,7 @@ struct AgentsPageContent: View {
     @ViewBuilder private var empty: some View {
         if activity.isUnavailable {
             EmptyNote(symbol: "exclamationmark.triangle", title: tr("Activity can't be followed"),
-                      detail: tr("Another copy of NotchLoft may be open. Reopen this page to try again."))
+                      detail: tr("Another copy of Vela may be open. Reopen this page to try again."))
                 .frame(height: AgentPageLayout.emptyHeight)
         } else if activity.offersConnection {
             EmptyNote(symbol: "sparkle", title: tr("No agent connected"),

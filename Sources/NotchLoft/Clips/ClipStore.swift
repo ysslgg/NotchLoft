@@ -626,8 +626,8 @@ final class ClipboardStore: ObservableObject {
     func addCaptured(text: String, kind: ClipKind) {
         var item = ClipItem(kind: kind, text: text)
         item.sensitive = ClipDetect.isSensitive(text)
-        item.appName = "NotchLoft"
-        add(item, bundle: Bundle.main.bundleIdentifier, app: "NotchLoft")
+        item.appName = "Vela"
+        add(item, bundle: Bundle.main.bundleIdentifier, app: "Vela")
         item = items[0]
         write(item)
         flash(kind == .color ? tr("Color copied: %@", text) : tr("Text copied"))

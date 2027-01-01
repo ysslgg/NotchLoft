@@ -25,12 +25,12 @@ enum Candidate {
         return true
     }
 
-    /// Deux NotchLoft se disputeraient l'encoche, les captures et les raccourcis.
+    /// Deux Vela se disputeraient l'encoche, les captures et les raccourcis.
     private static func leaveNotchFree() -> Bool {
         let running = { NSRunningApplication.runningApplications(withBundleIdentifier: publicID).filter { !$0.isTerminated } }
         guard !running().isEmpty else { return true }
         let a = NSAlert()
-        a.messageText = tr("NotchLoft is already open")
+        a.messageText = tr("Vela is already open")
         a.informativeText = tr("Only one of them can use the notch. Your usual version will quit; open it again at any time, and this one will quit in turn.")
         a.addButton(withTitle: tr("Quit it and continue"))
         a.addButton(withTitle: tr("Cancel"))
@@ -40,7 +40,7 @@ enum Candidate {
         let deadline = Date() + 8
         while !running().isEmpty, Date() < deadline { RunLoop.current.run(until: Date() + 0.05) }
         guard !running().isEmpty else { return true }
-        fail(tr("NotchLoft didn't quit"), tr("Quit it from its menu, then open this version again."))
+        fail(tr("Vela didn't quit"), tr("Quit it from its menu, then open this version again."))
         return false
     }
 

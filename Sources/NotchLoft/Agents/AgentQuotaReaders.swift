@@ -158,7 +158,7 @@ struct CodexQuotaDialogue: AgentQuotaDialogue {
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
 
     var opening: [String] {
-        [#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"notchloft","title":"NotchLoft","version":"\#(Self.version)"}}}"#]
+        [#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"notchloft","title":"Vela","version":"\#(Self.version)"}}}"#]
     }
     static let question = [#"{"method":"initialized"}"#, #"{"id":2,"method":"account/rateLimits/read"}"#]
 

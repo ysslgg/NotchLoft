@@ -5,29 +5,58 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Installer les outils
-        run: brew install create-dmg
-
-      - name: Compiler (universel arm64 + x86_64)
-        run: UNIVERSAL=1 ./build.sh
-
-      - name: Créer le DMG
-        run: ./scripts/make-dmg.sh
-
-      - name: Créer le ZIP
-        run: ditto -c -k --sequesterRsrc --keepParent dist/NotchLoft.app dist/NotchLoft.zip
-
-      - name: Publier la release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          files: |
-            dist/NotchLoft.dmg
-            dist/NotchLoft.zip
+          persist-credentials: false
+
+      - name: Vérifier la version
+        run: |
+          set -euo pipefail
+          version="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_REF_NAME" == "v$version" ]]
+
+      - name: Tester et construire la variante publique
+        run: |
+          set -euo pipefail
+          swift test -Xswiftc -DNOTCHLOFT_NO_CLAUDE_QUOTA
+          UNIVERSAL=1 CANDIDATE=0 CLAUDE_QUOTA=0 ./build.sh
+          app=dist/NotchLoft.app
+          codesign --verify --deep --strict "$app"
+          for bin in MacOS/NotchLoft Helpers/notchloft-hook; do
+            lipo "$app/Contents/$bin" -verify_arch arm64 x86_64
+          done
+          for icon in AppIcon VelaGlass; do
+            test -s "$app/Contents/Resources/$icon.icns"
+          done
+
+      - name: Assembler et vérifier les archives
+        run: |
+          set -euo pipefail
+          brew install create-dmg
+          ./scripts/make-dmg.sh
+          ditto -c -k --sequesterRsrc --keepParent dist/NotchLoft.app dist/NotchLoft.zip
+          ./scripts/check-privacy.sh dist/NotchLoft.zip
+          cd dist
+          shasum -a 256 NotchLoft.dmg NotchLoft.zip > SHA256SUMS
+          shasum -a 256 -c SHA256SUMS
+
+      - name: Publier sur un tag existant sans écraser une release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "Vela $GITHUB_REF_NAME" dist/NotchLoft.dmg dist/NotchLoft.zip dist/SHA256SUMS

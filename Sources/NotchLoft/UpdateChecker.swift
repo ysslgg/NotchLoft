@@ -86,7 +86,7 @@ final class UpdateChecker: ObservableObject {
             state = .available(version: release.version, url: url)
             if manual {
                 let a = NSAlert()
-                a.messageText = tr("NotchLoft %@ is available", release.version)
+                a.messageText = tr("Vela %@ is available", release.version)
                 a.informativeText = tr("You are using version %@.", currentVersion)
                 a.addButton(withTitle: tr("Download"))
                 a.addButton(withTitle: tr("Later"))
@@ -94,7 +94,7 @@ final class UpdateChecker: ObservableObject {
             }
         } else {
             state = .upToDate
-            if manual { alert(tr("NotchLoft is up to date"), tr("You are using the latest version (%@).", currentVersion)) }
+            if manual { alert(tr("Vela is up to date"), tr("You are using the latest version (%@).", currentVersion)) }
         }
     }
 

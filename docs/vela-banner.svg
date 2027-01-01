@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<defs>
+<radialGradient id="sky" cx="30%" cy="20%" r="92%"><stop stop-color="#343943"/><stop offset="1" stop-color="#090a0d"/></radialGradient>
+<linearGradient id="pearl" x2=".95" y2=".6"><stop stop-color="#fff"/><stop offset=".52" stop-color="#e7e8eb"/><stop offset="1" stop-color="#757883"/></linearGradient>
+<linearGradient id="silver" x2=".55" y2="1"><stop stop-color="#aaaeb6"/><stop offset=".24" stop-color="#fff"/><stop offset=".55" stop-color="#a8aab1"/><stop offset=".75" stop-color="#e5e5e9"/><stop offset="1" stop-color="#61636b"/></linearGradient>
+</defs>
+<rect width="1280" height="640" fill="url(#sky)"/>
+<path d="M470 0h340c-40 0-18 50-70 50H540c-52 0-30-50-70-50" fill="#030305"/>
+<g transform="translate(165 208) scale(.67)">
+<path d="M10 0H120C165 0 150 66 190 66H309C351 66 333 0 380 0H490L307 354Q252 410 197 352L0 19Q-7 0 10 0" fill="url(#pearl)"/>
+<path d="M166 300Q196 355 227 301L353 20Q361 0 385 0H490Q509 0 499 20L312 352Q250 425 188 340Z" fill="url(#silver)"/>
+</g>
+<text x="566" y="376" font-family="DejaVu Sans" font-size="190" font-weight="bold" letter-spacing="-11" fill="#fafafa">Vela</text>
+<text x="581" y="449" font-family="DejaVu Sans" font-size="29" fill="#c7cbd4">Clipboard, files &amp; tools for macOS</text>
+</svg>

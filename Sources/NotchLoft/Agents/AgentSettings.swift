@@ -51,8 +51,8 @@ struct AgentQuotaSettings: View {
             if supported.contains(.claudeCode) { SwitchRow(tr("Claude quota"), isOn: $settings.quotaClaude) }
             SwitchRow(tr("ChatGPT quota (Codex)"), isOn: $settings.quotaCodex)
             note(!supported.contains(.claudeCode)
-                ? tr("To read it, NotchLoft briefly opens Codex, which uses its own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times.")
-                : tr("To read them, NotchLoft briefly opens Claude Code or Codex, which use their own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times."))
+                ? tr("To read it, Vela briefly opens Codex, which uses its own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times.")
+                : tr("To read them, Vela briefly opens Claude Code or Codex, which use their own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times."))
             if on {
                 Group {
                     RowDivider()
@@ -69,7 +69,7 @@ struct AgentQuotaSettings: View {
                     SwitchRow(tr("macOS notifications"), isOn: Binding(get: { settings.quotaNotifications }, set: { setNotifications($0) }))
                     if refused {
                         HStack(spacing: Space.s) {
-                            note(tr("macOS doesn't allow NotchLoft to send notifications."))
+                            note(tr("macOS doesn't allow Vela to send notifications."))
                             ActionButton(title: tr("Allow…")) {
                                 if let u = Permission.notifications.settingsURL { NSWorkspace.shared.open(u) }
                             }
@@ -247,32 +247,32 @@ enum AgentLinkText {
         case .disconnected:
             [p == .codex ? tr("Adds a small plugin to Codex, with its own command. It will be listed in its settings, and Codex will ask you to approve it.")
                 : tr("Adds a small plugin to Claude Code. None of your settings are changed."),
-             tr("NotchLoft only learns when it works, waits for you or finishes. Never your messages, your code or your files."),
+             tr("Vela only learns when it works, waits for you or finishes. Never your messages, your code or your files."),
              tr("Everything stays on this Mac, and can be removed here at any time.")]
         case .waiting:
-            [p == .codex ? tr("Restart Codex, then approve NotchLoft when it offers to review its hooks. Until then, it sends nothing.")
+            [p == .codex ? tr("Restart Codex, then approve the notchloft plugin when it offers to review its hooks. Until then, it sends nothing.")
                 : tr("Open a new Claude Code session: the ones already open may not send anything.")]
-        case .connected: [tr("NotchLoft only learns when it works, waits for you or finishes. Never your messages, your code or your files.")]
-        case .damaged: [tr("Some of NotchLoft's files are missing or have changed. Repairing puts them back, and nothing else.")]
-        case .occupied: [tr("Something else named “notchloft” is already in the plugins of %@. NotchLoft leaves it alone.", p.name)]
+        case .connected: [tr("Vela only learns when it works, waits for you or finishes. Never your messages, your code or your files.")]
+        case .damaged: [tr("Some of Vela's files are missing or have changed. Repairing puts them back, and nothing else.")]
+        case .occupied: [tr("Something else named “notchloft” is already in the plugins of %@. Vela leaves it alone.", p.name)]
         }
     }
 
     static func error(_ e: AgentLinkError, _ p: AgentProviderID) -> String {
         switch e {
         case .agentMissing: tr("%@ was not found on this Mac.", p.name)
-        case .occupied: tr("Something else named “notchloft” is already in the plugins of %@. NotchLoft leaves it alone.", p.name)
-        case .helperMissing: tr("This copy of NotchLoft is incomplete. Download it again.")
+        case .occupied: tr("Something else named “notchloft” is already in the plugins of %@. Vela leaves it alone.", p.name)
+        case .helperMissing: tr("This copy of Vela is incomplete. Download it again.")
         case .refused: tr("Codex refused the plugin. Update Codex, then try again.")
-        case .system: tr("NotchLoft couldn't write its files. Nothing else was changed.")
+        case .system: tr("Vela couldn't write its files. Nothing else was changed.")
         }
     }
 
     static func check(_ c: AgentConnection.Check) -> String {
         switch c {
-        case .ok: tr("Everything is in place, and NotchLoft is listening.")
-        case .notListening: tr("NotchLoft isn't listening. Quit it and open it again.")
-        case .helperFails: tr("NotchLoft's helper doesn't start. Disconnect, then connect again.")
+        case .ok: tr("Everything is in place, and Vela is listening.")
+        case .notListening: tr("Vela isn't listening. Quit it and open it again.")
+        case .helperFails: tr("Vela's helper doesn't start. Disconnect, then connect again.")
         }
     }
 }

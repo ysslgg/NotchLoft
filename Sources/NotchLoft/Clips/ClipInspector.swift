@@ -50,7 +50,7 @@ struct ClipInspector: View {
             }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { d in
-            Text(d == .delete ? tr("Its text will be erased from NotchLoft's history. This can't be undone. Your backups may still contain it.")
+            Text(d == .delete ? tr("Its text will be erased from Vela's history. This can't be undone. Your backups may still contain it.")
                               : tr("Its content will be visible again and stay saved on this Mac."))
         }
         .onAppear {

@@ -24,7 +24,7 @@ func text(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight, _ alpha: CGFloa
     (s as NSString).draw(at: p, withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight),
                                                   .foregroundColor: NSColor.white.withAlphaComponent(alpha)])
 }
-text("NotchLoft", 92, .heavy, 1, at: NSPoint(x: 350, y: 150))
+text("Vela", 92, .heavy, 1, at: NSPoint(x: 350, y: 150))
 text("Clipboard, screenshots, files: all in your notch.", 33, .medium, 0.9, at: NSPoint(x: 356, y: 100))
 text("macOS 14+  ·  Apple Silicon and Intel  ·  Free", 23, .regular, 0.7, at: NSPoint(x: 358, y: 58))
 NSGraphicsContext.restoreGraphicsState()

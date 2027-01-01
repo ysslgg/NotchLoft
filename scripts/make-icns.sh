@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# Génère Resources/AppIcon.icns (sips + iconutil) à partir du script Swift.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$ROOT/dist/icons}"
+mkdir -p "$OUT"
 TMP="$(mktemp -d)"
-swift scripts/make-icon.swift "$TMP/icon.png"
-SET="$TMP/AppIcon.iconset"; mkdir -p "$SET"
-for s in 16 32 128 256 512; do
-    sips -z $s $s "$TMP/icon.png" --out "$SET/icon_${s}x${s}.png" >/dev/null
-    sips -z $((s*2)) $((s*2)) "$TMP/icon.png" --out "$SET/icon_${s}x${s}@2x.png" >/dev/null
+trap 'rm -rf "$TMP"' EXIT
+cp "$ROOT/docs/Vela.png" "$TMP/Vela.png"
+(cd "$TMP" && xcrun swift "$ROOT/scripts/make-icon.swift")
+for name in AppIcon VelaGlass; do
+    iconutil -c icns "$TMP/$name.iconset" -o "$OUT/$name.icns"
+    test -s "$OUT/$name.icns"
 done
-iconutil -c icns "$SET" -o Resources/AppIcon.icns
-cp "$TMP/icon.png" Resources/AppIcon-1024.png
-rm -rf "$TMP"
-echo "✓ Resources/AppIcon.icns"
