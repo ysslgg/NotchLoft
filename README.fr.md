@@ -66,8 +66,8 @@ Choisis **Premium Minimal** ou **Liquid Glass** pour l’interface, et l’icôn
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/icon-premium-minimal.png" width="128" alt="Icône noire avec un V argenté"><br><strong>Premium Minimal</strong></td>
-<td align="center" width="50%"><img src="docs/icon-liquid-glass.png" width="128" alt="Icône claire et translucide avec un V en verre"><br><strong>Liquid Glass</strong></td>
+<td align="center"><img src="docs/icon-premium-minimal.png" width="128" alt="Icône noire avec un V argenté"><br><strong>Premium&nbsp;Minimal</strong></td>
+<td align="center"><img src="docs/icon-liquid-glass.png" width="128" alt="Icône claire et translucide avec un V en verre"><br><strong>Liquid Glass</strong></td>
 </tr>
 </table>
 

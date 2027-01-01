@@ -201,7 +201,7 @@ L’icône se choisit à part, dans **Ouverture et apparence → Icône de Vela*
 
 <table>
 <tr>
-<td align="center"><img src="icon-premium-minimal.png" width="128" alt="Icône noire avec un V argenté"><br><strong>Premium Minimal</strong><br><sub>Par défaut</sub></td>
+<td align="center"><img src="icon-premium-minimal.png" width="128" alt="Icône noire avec un V argenté"><br><strong>Premium&nbsp;Minimal</strong><br><sub>Par défaut</sub></td>
 <td align="center"><img src="icon-liquid-glass.png" width="128" alt="Icône claire et translucide avec un V en verre"><br><strong>Liquid Glass</strong></td>
 </tr>
 </table>

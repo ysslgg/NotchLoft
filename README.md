@@ -66,8 +66,8 @@ Pick **Premium Minimal** or **Liquid Glass** for the interface, and either icon 
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/icon-premium-minimal.png" width="128" alt="Black icon with a silver V"><br><strong>Premium Minimal</strong></td>
-<td align="center" width="50%"><img src="docs/icon-liquid-glass.png" width="128" alt="Light, translucent icon with a glass V"><br><strong>Liquid Glass</strong></td>
+<td align="center"><img src="docs/icon-premium-minimal.png" width="128" alt="Black icon with a silver V"><br><strong>Premium&nbsp;Minimal</strong></td>
+<td align="center"><img src="docs/icon-liquid-glass.png" width="128" alt="Light, translucent icon with a glass V"><br><strong>Liquid Glass</strong></td>
 </tr>
 </table>
 

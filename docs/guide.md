@@ -201,7 +201,7 @@ The icon is a separate choice, in **Opening & appearance → Vela icon**:
 
 <table>
 <tr>
-<td align="center"><img src="icon-premium-minimal.png" width="128" alt="Black icon with a silver V"><br><strong>Premium Minimal</strong><br><sub>Default</sub></td>
+<td align="center"><img src="icon-premium-minimal.png" width="128" alt="Black icon with a silver V"><br><strong>Premium&nbsp;Minimal</strong><br><sub>Default</sub></td>
 <td align="center"><img src="icon-liquid-glass.png" width="128" alt="Light, translucent icon with a glass V"><br><strong>Liquid Glass</strong></td>
 </tr>
 </table>
