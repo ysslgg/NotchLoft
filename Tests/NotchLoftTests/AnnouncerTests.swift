@@ -65,6 +65,34 @@ struct AnnouncerTests {
         #expect(announcer.current == nil)
     }
 
+    @Test("Encoche ouverte pendant que VoiceOver lit une annonce : de retour, elle s'efface toujours toute seule")
+    func suspendedWhileFocused() async {
+        announcer.post(item(.download, "a", duration: 0.05))
+        announcer.focused = true
+        announcer.suspend()
+        announcer.resume()
+        #expect(announcer.current?.title == "a")
+        #expect(await until { announcer.current == nil })
+    }
+
+    @Test("Coupure trop brève pour être annoncée : pas de « connexion rétablie » non plus")
+    func briefNetworkLoss() {
+        var n = NetworkNews()
+        func change(_ on: Bool) -> Bool { n.changed(to: on) }
+        func confirm(_ on: Bool) -> Bool { n.confirm(on) }
+        #expect(!change(true))
+        // Une seconde de coupure : seul le dernier état est confirmé.
+        #expect(change(false))
+        #expect(change(true))
+        #expect(!confirm(true))
+        // Vraie coupure, puis vrai retour : chacun est annoncé une fois.
+        #expect(change(false))
+        #expect(confirm(false))
+        #expect(!confirm(false))
+        #expect(change(true))
+        #expect(confirm(true))
+    }
+
     @Test("Un nouveau fichier ne change pas la cible du bouton déjà affiché")
     func stableTarget() {
         announcer.post(item(.download, "a", subject: "a"))

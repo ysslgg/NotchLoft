@@ -154,6 +154,7 @@ final class Announcer: ObservableObject {
         if let current { queue.insert((current, Date()), at: 0) }
         endTask?.cancel()
         current = nil
+        focused = false   // la carte a disparu, VoiceOver ne la lit plus
     }
 
     func resume() { showNext() }
@@ -552,7 +553,7 @@ final class AnnouncementSources {
         p.arguments = ["SPBluetoothDataType", "-json"]
         let pipe = Pipe()
         p.standardOutput = pipe
-        p.standardError = Pipe()
+        p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return nil }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
@@ -600,7 +601,7 @@ final class AnnouncementSources {
     // MARK: Wi-Fi
 
     private let pathMonitor = NWPathMonitor()
-    private var lastOnline: Bool?
+    private var news = NetworkNews()
     private var netWork: DispatchWorkItem?
 
     private func watchNetwork() {
@@ -615,22 +616,40 @@ final class AnnouncementSources {
     }
 
     private func networkChanged(online: Bool, wifi: Bool) {
-        guard let last = lastOnline else { lastOnline = online; return }
-        guard online != last else { return }
-        lastOnline = online
+        guard news.changed(to: online) else { return }
         // Attente : une coupure d'une seconde (changement de borne) n'est pas annoncée.
         netWork?.cancel()
         let w = DispatchWorkItem {
             MainActor.assumeIsolated {
                 let s = AnnouncementSources.shared
-                guard s.lastOnline == online else { return }
+                guard s.news.confirm(online) else { return }
                 var a = Announcement.network(online: online, wifi: wifi)
-                a.isValid = { s.lastOnline == online }
+                a.isValid = { s.news.online == online }
                 s.announcer.post(a)
             }
         }
         netWork = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: w)
+    }
+}
+
+/// Ce que l'utilisateur sait de sa connexion. Une coupure trop brève pour être annoncée n'a pas de « retour » à annoncer.
+struct NetworkNews {
+    private(set) var online: Bool?
+    private var told: Bool?
+
+    /// Vrai si l'état vient de changer : à confirmer un peu plus tard.
+    mutating func changed(to new: Bool) -> Bool {
+        defer { online = new }
+        if online == nil { told = new }
+        return online != nil && online != new
+    }
+
+    /// Vrai si l'état a tenu et que l'utilisateur ne le connaît pas encore.
+    mutating func confirm(_ state: Bool) -> Bool {
+        guard online == state, told != state else { return false }
+        told = state
+        return true
     }
 }
 
