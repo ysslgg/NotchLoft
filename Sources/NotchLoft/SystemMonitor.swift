@@ -176,12 +176,15 @@ final class SystemMonitor: ObservableObject {
 
     // MARK: Processeur, mémoire, disque
 
+    /// Chaque appel à `mach_host_self` prend une référence de plus : une seule suffit.
+    private static let host = mach_host_self()
+
     private func readCPU() -> Double? {
         var info = host_cpu_load_info()
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info_data_t>.size / MemoryLayout<integer_t>.size)
         let r = withUnsafeMutablePointer(to: &info) {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
+                host_statistics(Self.host, HOST_CPU_LOAD_INFO, $0, &count)
             }
         }
         guard r == KERN_SUCCESS else { return nil }
@@ -199,12 +202,12 @@ final class SystemMonitor: ObservableObject {
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
         let r = withUnsafeMutablePointer(to: &stats) {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+                host_statistics64(Self.host, HOST_VM_INFO64, $0, &count)
             }
         }
         guard r == KERN_SUCCESS else { return }
         var size = vm_size_t()
-        guard host_page_size(mach_host_self(), &size) == KERN_SUCCESS else { return }
+        guard host_page_size(Self.host, &size) == KERN_SUCCESS else { return }
         let page = Double(size)
         let used = (Double(stats.active_count) + Double(stats.wire_count) + Double(stats.compressor_page_count)) * page
         let total = Double(ProcessInfo.processInfo.physicalMemory)
