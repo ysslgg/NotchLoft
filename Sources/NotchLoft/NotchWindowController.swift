@@ -351,7 +351,7 @@ final class NotchWindowController {
             MouseHub.shared.location = CGPoint(x: m.x - f.minX, y: f.maxY - m.y)
             return
         }
-        guard Date() >= peekUntil else { return }
+        guard Date() >= peekUntil else { return catchClicks() }
         let mouse = NSEvent.mouseLocation
         // Un fichier en main passe avant tout : l'indicateur, son aperçu et les annonces s'effacent devant le dépôt.
         let fileDrag = isFileDrag
@@ -398,11 +398,10 @@ final class NotchWindowController {
         guard let rect = fileDrag && !ui.expanded ? closedDropRect : hitRect(expanded: ui.expanded) else { return }
         var inside = rect.contains(mouse)
         if inside { held = false }
-        if held { return }
+        if held { return catchClicks() }
         // Pendant un glisser (curseur, vignette), on reste ouvert.
         if !inside && ui.expanded && NSEvent.pressedMouseButtons != 0 { inside = true }
-        // La fenêtre ne capte la souris que sur l'encoche ouverte, jamais autour.
-        panel.ignoresMouseEvents = !(ui.expanded && inside)
+        catchClicks()
         // Un fichier qu'on traîne jusqu'à l'encoche ouvre le dépôt.
         if fileDrag, inside, ui.expanded, let p = dragPage, ui.effectivePage != p { ui.showTemporarily(p) }
         if inside == ui.expanded {
@@ -410,6 +409,13 @@ final class NotchWindowController {
         } else {
             schedule(open: inside, delay: inside ? 0.06 : 0.24)
         }
+    }
+
+    /// La fenêtre ne capte la souris que sur l'encoche ouverte, jamais autour : ouverte toute seule ou au clavier, elle est
+    /// plus grande que ce qu'on en voit, et avalerait les clics destinés à l'app du dessous.
+    private func catchClicks() {
+        let over = hitRect(expanded: true)?.contains(NSEvent.mouseLocation) == true || NSEvent.pressedMouseButtons != 0
+        panel.ignoresMouseEvents = !(ui.expanded && over)
     }
 
     private func schedule(open: Bool, delay: TimeInterval) {
@@ -456,7 +462,7 @@ final class NotchWindowController {
             }
         }
         MouseHub.shared.location = CGPoint(x: -10_000, y: -10_000)
-        panel.ignoresMouseEvents = !value
+        catchClicks()
         if value && Settings.shared.haptics {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
         }
