@@ -56,7 +56,13 @@ struct LiveSwitchTests {
         await settle()
         let scrolls = all(NSScrollView.self, in: window.contentView!)
         let strip = try #require(scrolls.max { $0.documentView?.frame.width ?? 0 < $1.documentView?.frame.width ?? 0 })
-        let offset = strip.contentView.bounds.origin
+        // La position de départ se relève une fois le défilement animé terminé : sur un Mac chargé, il dépasse l'attente d'avant.
+        var offset = strip.contentView.bounds.origin
+        for _ in 0..<20 {
+            await settle()
+            if strip.contentView.bounds.origin == offset { break }
+            offset = strip.contentView.bounds.origin
+        }
         #expect(offset.x > 100)
 
         for i in 0..<6 {
