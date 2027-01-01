@@ -159,8 +159,10 @@ While an agent works, a small ring turns beside the closed notch. It changes sha
 
 To connect an agent, click the menu bar icon, then **AI agents → Claude Code** or **Codex → Connect**:
 
-- **Claude Code:** Vela adds a small plugin in `~/.claude/skills/notchloft`. It doesn’t change your settings. Open a new session for it to take effect.
-- **Codex:** Vela adds a plugin with Codex’s own `codex plugin` command, which lists it in `~/.codex/config.toml`. Restart Codex, then approve the `notchloft` plugin when it offers to review its hooks.
+- **Claude Code:** Vela adds a small plugin in `~/.claude/skills/vela-notch`. It doesn’t change your settings. Open a new session for it to take effect.
+- **Codex:** Vela adds a plugin with Codex’s own `codex plugin` command, which lists it in `~/.codex/config.toml`. Restart Codex, then approve the `vela-notch` plugin when it offers to review its hooks.
+
+An agent connected with NotchLoft 4.0.0 keeps its plugin, named `notchloft`, and still works. Disconnecting it in Vela removes that plugin.
 
 To disconnect, go back to the same place and click **Disconnect**. Vela removes its own files and leaves the rest as it is. **Repair** appears if some of its files are missing or have changed.
 
@@ -286,7 +288,7 @@ Vela doesn’t require an account, and its source code includes no analytics ser
 
 ### What it stores
 
-Vela keeps its data in `~/Library/Application Support/NotchLoft`:
+Vela keeps its data in `~/Library/Application Support/Vela Notch`:
 
 - your clipboard history, with the date and source app of each clip, the text found in images, and the names and reminders you add. For copied files, only their location is saved;
 - up to 30 images copied to the clipboard that the shelf recognized as screenshots. These can also be in the history: removing one copy doesn’t remove the other;
@@ -355,11 +357,13 @@ This section doesn’t cover connections made by macOS, your browser, or tools s
 2. Quit Vela and move it to the Trash. Its data stays on your Mac.
 3. To erase that data too, delete these items from your Library folder:
 
-   - `~/Library/Application Support/NotchLoft`: clipboard history, screenshots copied to the clipboard, file tray, and usage limits;
-   - `~/Library/Preferences/com.notchloft.app.plist`: settings and Pomodoro statistics;
-   - `~/Library/Caches/com.notchloft.app` and `~/Library/HTTPStorages/com.notchloft.app`: files macOS may create for the update check.
+   - `~/Library/Application Support/Vela Notch`: clipboard history, screenshots copied to the clipboard, file tray, and usage limits;
+   - `~/Library/Preferences/io.github.ysslgg.vela.plist`: settings and Pomodoro statistics;
+   - `~/Library/Caches/io.github.ysslgg.vela` and `~/Library/HTTPStorages/io.github.ysslgg.vela`: files macOS may create for the update check.
 
-macOS can keep preferences in memory. To clear them reliably, run `defaults delete com.notchloft.app` in Terminal after quitting Vela.
+If you used NotchLoft before Vela, also delete the `NotchLoft` link next to the `Vela Notch` folder, and `~/Library/Preferences/com.notchloft.app.plist`, its old settings.
+
+macOS can keep preferences in memory. To clear them reliably, run `defaults delete io.github.ysslgg.vela` in Terminal after quitting Vela.
 
 These steps don’t remove the permissions listed in System Settings, notifications already received, your backups, or the screenshots and converted files saved in your own folders.
 

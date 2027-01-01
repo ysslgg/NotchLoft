@@ -96,14 +96,17 @@ You don’t need to turn off Gatekeeper or any other macOS protection.
 
 ## Updating from NotchLoft
 
-Vela is NotchLoft with a new name and a new icon. Quit NotchLoft, open `Vela.dmg`, drag **Vela** into **Applications**, and choose **Replace**. You don’t need to remove NotchLoft first.
+Vela is NotchLoft with a new name and a new icon. To macOS, they are two different apps, so Vela takes over by itself:
 
-Behind the scenes, the app file is still called `NotchLoft.app`, and its data stays in the `NotchLoft` folder. That’s how Vela takes the place of the old version and finds everything again. It keeps your history, favorites, collections, reminders, shortcuts, files, statistics, and settings. Nothing needs converting, and the agents you connected with 4.0.0 stay connected.
+1. Open `Vela.dmg` and drag **Vela** into **Applications**.
+2. Open Vela. It quits NotchLoft, then picks up your history, favorites, collections, reminders, shortcuts, files, statistics, and settings.
+3. Vela offers to move the NotchLoft app to the Trash. Your data stays.
 
-- macOS may ask for its permissions again, as after every update. They may still be listed under NotchLoft.
+- macOS asks for its permissions again, this time for Vela. If NotchLoft opened at login, turn on **Behavior → Launch at login** again in Vela.
+- The agents you connected with 4.0.0 stay connected.
 - If you’re coming from 3.3.3 or earlier, the look is new, in the **Premium Minimal** style, and everything about AI agents is off. You can change both in the menu.
 
-Before updating, you can copy `~/Library/Application Support/NotchLoft` somewhere safe. To go back, quit Vela and reinstall [version 4.0.0](https://github.com/ysslgg/Vela/releases/tag/v4.0.0) or [3.3.3](https://github.com/ysslgg/Vela/releases/tag/v3.3.3): both read the same files and ignore what they don’t know. Before going back to 3.3.3, disconnect your agents, since it can’t do it.
+Your data moves to `~/Library/Application Support/Vela Notch`, and a link stays in place of the old `NotchLoft` folder. Before updating, you can copy that folder somewhere safe. To go back, quit Vela and open [NotchLoft 4.0.0](https://github.com/ysslgg/Vela/releases/tag/v4.0.0) or [3.3.3](https://github.com/ysslgg/Vela/releases/tag/v3.3.3): thanks to the link, both find the same history. Only the settings you changed in Vela won’t follow. Before going back to 3.3.3, disconnect your agents, since it can’t do it.
 
 ## Privacy
 

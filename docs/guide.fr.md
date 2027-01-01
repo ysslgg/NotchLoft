@@ -159,8 +159,10 @@ Pendant qu’un agent travaille, un petit anneau tourne à côté de l’encoche
 
 Pour connecter un agent, clique sur l’icône de la barre des menus, puis sur **Agents IA → Claude Code** ou **Codex → Connecter** :
 
-- **Claude Code :** Vela ajoute un petit plugin dans `~/.claude/skills/notchloft`. Il ne change pas tes réglages. Ouvre une nouvelle session pour qu’il prenne effet.
-- **Codex :** Vela ajoute un plugin avec la commande `codex plugin` de Codex, qui l’inscrit dans `~/.codex/config.toml`. Relance Codex, puis approuve le plugin `notchloft` quand il propose de vérifier ses hooks.
+- **Claude Code :** Vela ajoute un petit plugin dans `~/.claude/skills/vela-notch`. Il ne change pas tes réglages. Ouvre une nouvelle session pour qu’il prenne effet.
+- **Codex :** Vela ajoute un plugin avec la commande `codex plugin` de Codex, qui l’inscrit dans `~/.codex/config.toml`. Relance Codex, puis approuve le plugin `vela-notch` quand il propose de vérifier ses hooks.
+
+Un agent connecté avec NotchLoft 4.0.0 garde son plugin, nommé `notchloft`, et fonctionne toujours. Le déconnecter dans Vela retire ce plugin.
 
 Pour déconnecter un agent, retourne au même endroit et clique sur **Déconnecter**. Vela retire ses propres fichiers et laisse le reste en place. **Réparer** apparaît si certains de ses fichiers manquent ou ont changé.
 
@@ -286,7 +288,7 @@ Vela ne demande pas de compte, et son code source n’intègre aucun service de 
 
 ### Ce qu’il enregistre
 
-Vela garde ses données dans `~/Library/Application Support/NotchLoft` :
+Vela garde ses données dans `~/Library/Application Support/Vela Notch` :
 
 - ton historique du presse-papiers, avec la date et l’app d’origine de chaque clip, le texte trouvé dans les images, et les noms et rappels que tu ajoutes. Pour les fichiers copiés, seul leur emplacement est enregistré ;
 - jusqu’à 30 images copiées dans le presse-papiers que l’étendoir a reconnues comme des captures. Elles peuvent aussi être dans l’historique : supprimer un exemplaire ne supprime pas l’autre ;
@@ -355,11 +357,13 @@ Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’ou
 2. Quitte Vela et mets-le à la corbeille. Ses données restent sur ton Mac.
 3. Pour les effacer aussi, supprime ces éléments de ton dossier Bibliothèque :
 
-   - `~/Library/Application Support/NotchLoft` : historique du presse-papiers, captures copiées dans le presse-papiers, dépôt de fichiers et quotas ;
-   - `~/Library/Preferences/com.notchloft.app.plist` : réglages et statistiques Pomodoro ;
-   - `~/Library/Caches/com.notchloft.app` et `~/Library/HTTPStorages/com.notchloft.app` : fichiers que macOS peut créer pour la recherche de mise à jour.
+   - `~/Library/Application Support/Vela Notch` : historique du presse-papiers, captures copiées dans le presse-papiers, dépôt de fichiers et quotas ;
+   - `~/Library/Preferences/io.github.ysslgg.vela.plist` : réglages et statistiques Pomodoro ;
+   - `~/Library/Caches/io.github.ysslgg.vela` et `~/Library/HTTPStorages/io.github.ysslgg.vela` : fichiers que macOS peut créer pour la recherche de mise à jour.
 
-macOS peut garder les préférences en mémoire. Pour les effacer de façon fiable, exécute `defaults delete com.notchloft.app` dans le Terminal après avoir quitté Vela.
+Si tu utilisais NotchLoft avant Vela, supprime aussi le lien `NotchLoft` à côté du dossier `Vela Notch`, et `~/Library/Preferences/com.notchloft.app.plist`, ses anciens réglages.
+
+macOS peut garder les préférences en mémoire. Pour les effacer de façon fiable, exécute `defaults delete io.github.ysslgg.vela` dans le Terminal après avoir quitté Vela.
 
 Ces étapes ne suppriment pas les autorisations listées dans les Réglages Système, les notifications déjà reçues, tes sauvegardes, ni les captures et fichiers convertis enregistrés dans tes propres dossiers.
 

@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-**NotchLoft is now called Vela.** Same app, same data: install it over NotchLoft and everything is still there.
+**NotchLoft is now called Vela.** Same app, same data: open it once, and it takes over from NotchLoft.
 
 ### New
 
@@ -13,9 +13,10 @@
 
 ### Good to know
 
-- The app file is still called `NotchLoft.app`, and its data stays in the `NotchLoft` folder, so that Vela replaces the previous version and finds everything again.
+- To macOS, `Vela.app` is a new app. The first time it opens, it quits NotchLoft, picks up its data and settings, and offers to move the old app to the Trash.
+- macOS asks for its permissions again, for Vela. If NotchLoft opened at login, turn that on again.
+- Your data moves to `~/Library/Application Support/Vela Notch`. A link stays at the old location, so NotchLoft 4.0.0 still finds it if you go back.
 - Agents connected with 4.0.0 stay connected.
-- macOS may ask for its permissions again, as after every update.
 
 ## 4.0.0 (January 1, 2027)
 
