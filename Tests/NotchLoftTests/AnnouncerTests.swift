@@ -167,7 +167,7 @@ struct AnnouncerTests {
         return ({ box.date }, c)
     }
     /// Un autre travail attend déjà le fil principal, comme pendant la suite complète : sans précaution, le test échoue à coup sûr.
-    private func busyMain() { Task { Thread.sleep(forTimeInterval: 0.15) } }
+    private func busyMain() { DispatchQueue.main.async { Thread.sleep(forTimeInterval: 0.15) } }
 
     @Test("Survol : la carte reste ; un simple passage ne raccourcit pas sa lecture")
     func hover() async throws {

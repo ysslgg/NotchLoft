@@ -63,7 +63,7 @@ struct NotchRootView: View {
 
 private struct NotchContent: View {
     /// Aide aux tests : NOTCHLOFT_DROP_TEST=1 affiche le choix « Accrocher / Convertir » sans glisser de fichier.
-    static let dropTest = ProcessInfo.processInfo.environment["NOTCHLOFT_DROP_TEST"] == "1"
+    static let dropTest = TestSwitch.value("DROP_TEST") == "1"
     @ObservedObject var ui: NotchUIState
     let tools: ToolsHub
     @ObservedObject private var settings = Settings.shared

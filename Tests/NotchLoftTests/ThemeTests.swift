@@ -6,7 +6,7 @@ import Testing
 
 /// Préférences jetables : jamais celles de l'app installée.
 private func scratchDefaults() -> UserDefaults {
-    let name = "notchloft.tests.\(UUID().uuidString)"
+    let name = testDefaultsName()
     let d = UserDefaults(suiteName: name)!
     d.removePersistentDomain(forName: name)
     return d
@@ -183,7 +183,7 @@ struct ThemeTests {
     func translations() {
         for k in ["Lavender", "Visual style", "Matte surfaces, thin lines and crisp contrast.", "This can't be undone.",
                   "Translucent controls with subtle highlights on active items.", "Clear clipboard history?",
-                  "The history just changed. Please confirm again.", "Expanded", "Collapsed", "Nothing to clear", "More actions", "Filter", "Remove the filter",
+                  "The content just changed. Please confirm again.", "Expanded", "Collapsed", "Nothing to clear", "More actions", "Filter", "Remove the filter",
                   "Plain text", "Space", "Esc", "1 item", "Pause capture", "Resume capture",
                   "Drop files here, or click to choose", "Add", "Release to add to the tray",
                   "Removing a file from the tray keeps the original.", "Drag all", "Drag every file at once",

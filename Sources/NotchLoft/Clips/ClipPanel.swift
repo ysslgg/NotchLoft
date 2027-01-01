@@ -82,11 +82,14 @@ struct ClipPanelContent: View {
             Button { ClipLibrary.shared.show() } label: { Label(tr("Open the library"), systemImage: "books.vertical") }
             Button { ClipLibrary.shared.show(newCollection: true) } label: { Label(tr("New collection") + "…", systemImage: "folder.badge.plus") }
             Divider()
-            Button(role: .destructive) { ClearHistory.ask(store: store, keepFavorites: true) } label: {
+            Button(role: .destructive) { ClearHistory.ask(.history(keepFavorites: true)) } label: {
                 Label(tr("Clear history (keep favorites)") + "…", systemImage: "trash")
             }
-            Button(role: .destructive) { ClearHistory.ask(store: store, keepFavorites: false) } label: {
+            Button(role: .destructive) { ClearHistory.ask(.history(keepFavorites: false)) } label: {
                 Label(tr("Clear everything, favorites included") + "…", systemImage: "trash.fill")
+            }
+            Button(role: .destructive) { ClearHistory.ask(.both) } label: {
+                Label(tr("Clear history and shelf") + "…", systemImage: "trash.square")
             }
         }
     }

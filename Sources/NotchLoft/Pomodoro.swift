@@ -171,17 +171,16 @@ final class PomodoroTimer: ObservableObject {
     private var demoRun = false
     private var demoAuto = false
     func runDemoIfRequested() {
-        guard let v = ProcessInfo.processInfo.environment["NOTCHLOFT_POMODORO_DEMO"], let secs = Double(v) else { return }
+        guard let v = TestSwitch.value("POMODORO_DEMO"), let secs = Double(v) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             MainActor.assumeIsolated {
                 let t = PomodoroTimer.shared
                 t.reset()
-                let env = ProcessInfo.processInfo.environment
-                if let p = env["NOTCHLOFT_POMODORO_DEMO_PHASE"].flatMap(PomodoroPhase.init(rawValue:)) {
+                if let p = TestSwitch.value("POMODORO_DEMO_PHASE").flatMap(PomodoroPhase.init(rawValue:)) {
                     t.phase = p
                     if p != .focus { t.completedInCycle = 2 }
                 }
-                t.demoAuto = env["NOTCHLOFT_POMODORO_DEMO_AUTO"] == "1"
+                t.demoAuto = TestSwitch.value("POMODORO_DEMO_AUTO") == "1"
                 t.demoRun = true
                 t.active = true
                 t.remaining = secs
@@ -356,16 +355,13 @@ final class PomodoroTimer: ObservableObject {
 
     // MARK: Statistiques
 
-    /// Un seul formateur : la série et le graphique en demandent des dizaines à chaque affichage.
-    private static let dayFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .autoupdatingCurrent
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-
-    static func dayKey(_ date: Date) -> String { dayFormatter.string(from: date) }
+    /// Le jour, dans le fuseau du moment : changer de fuseau ne laisse pas l'app sur l'ancien.
+    static func dayKey(_ date: Date, timeZone: TimeZone = .current) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
 
     static func day(_ back: Int, before now: Date = Date(), calendar: Calendar = .current) -> Date {
         // En jours de calendrier : aux changements d'heure, un jour dure 23 ou 25 heures.

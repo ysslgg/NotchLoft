@@ -1,3 +1,4 @@
+import AgentBridge
 import AppKit
 
 struct TrayItem: Identifiable, Codable, Equatable {
@@ -9,27 +10,38 @@ struct TrayItem: Identifiable, Codable, Equatable {
 }
 
 /// Fichiers et dossiers « accrochés » à l'encoche : de simples références, rien n'est copié ni déplacé.
+@MainActor
 final class FileTray: ObservableObject {
     @Published private(set) var items: [TrayItem] = []
 
     static let capacity = 30
     private let fileURL: URL
     private var timer: Timer?
+    /// Sur un disque débranché : hors de vue, mais pas oubliés.
+    private var away: [TrayItem] = []
 
-    init() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("NotchLoft", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        fileURL = dir.appendingPathComponent("tray.json")
-        if let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode([TrayItem].self, from: data) {
-            items = saved.filter { FileManager.default.fileExists(atPath: $0.path) }
-        }
+    /// `base` : dossier de l'app, sauf dans les tests.
+    init(base: URL = AppData.directory) {
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        fileURL = base.appendingPathComponent("tray.json")
+        if let saved: [TrayItem] = SavedList.read(fileURL) { (items, away) = Self.sort(saved) }
+    }
+
+    /// Présents, puis ceux dont le disque manque. Un fichier disparu d'un disque présent n'est plus retenu.
+    private static func sort(_ all: [TrayItem]) -> ([TrayItem], [TrayItem]) {
+        let fm = FileManager.default
+        return (all.filter { fm.fileExists(atPath: $0.path) }, all.filter {
+            let parts = $0.path.split(separator: "/", maxSplits: 2)
+            return !fm.fileExists(atPath: $0.path) && parts.count > 2 && parts[0] == "Volumes" && !fm.fileExists(atPath: "/Volumes/\(parts[1])")
+        })
     }
 
     /// Retire les éléments dont le fichier a disparu, tant que la page est ouverte.
     func startWatching() {
         stopWatching()
-        let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.prune() }
+        prune()
+        let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.prune() } }
+        t.tolerance = 0.5
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -40,8 +52,10 @@ final class FileTray: ObservableObject {
     }
 
     private func prune() {
-        let kept = items.filter { FileManager.default.fileExists(atPath: $0.path) }
-        if kept.count != items.count { items = kept; save() }
+        let (here, gone) = Self.sort(items + away)
+        guard here.map(\.id) != items.map(\.id) || gone.count != away.count else { return }
+        (items, away) = (here, gone)
+        save()
     }
 
     func add(_ urls: [URL]) {
@@ -61,13 +75,16 @@ final class FileTray: ObservableObject {
 
     func clear() {
         items.removeAll()
+        away.removeAll()
+        try? FileManager.default.removeItem(at: SavedList.aside(fileURL))
         save()
     }
 
     private func save() {
-        if items.isEmpty {
+        let all = items + away
+        if all.isEmpty {
             try? FileManager.default.removeItem(at: fileURL)
-        } else if let data = try? JSONEncoder().encode(items) {
+        } else if let data = try? JSONEncoder().encode(all) {
             try? data.write(to: fileURL, options: .atomic)
         }
     }

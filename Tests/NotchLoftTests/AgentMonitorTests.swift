@@ -137,7 +137,8 @@ final class AgentMonitorTests {
         #expect(server.clientCount == 1, "la connexion muette attend son délai")
         #expect(await until { server.clientCount == 0 })
         #expect(server.rejectedCount == 4)
-        #expect(descriptors() <= before + 1)
+        // Compte de tout le processus : les autres tests en ouvrent aussi un instant. Une fuite, elle, resterait.
+        #expect(await until { self.descriptors() <= before + 1 })
         server.stop()
     }
 

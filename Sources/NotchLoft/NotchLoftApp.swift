@@ -1,3 +1,4 @@
+import AgentBridge
 import AppKit
 import SwiftUI
 
@@ -54,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Premier lancement : accueil, tutoriel et autorisations.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Onboarding.shared.showIfNeeded() }
         // Aide aux captures : NOTCHLOFT_LIBRARY_TEST=1 ouvre la bibliothèque sur le premier clip à raccourci.
-        if ProcessInfo.processInfo.environment["NOTCHLOFT_LIBRARY_TEST"] == "1" {
+        if TestSwitch.value("LIBRARY_TEST") == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 let store = ToolsHub.shared.clipboard
                 ClipLibrary.shared.show(select: store.items.first { $0.trigger != nil }?.id)

@@ -1,3 +1,4 @@
+import AgentBridge
 import SwiftUI
 import ServiceManagement
 
@@ -77,10 +78,17 @@ enum QuickPasteShortcut: String, CaseIterable, Identifiable {
 /// Limite de taille des images et fichiers enregistrés (0 = aucune).
 let clipSizeLimits: [Int] = [1, 5, 10, 25, 50, 100, 250, 0]
 
+/// L'ouverture à la connexion, telle que macOS la connaît.
+struct LoginItem {
+    var isOn: () -> Bool = { SMAppService.mainApp.status == .enabled }
+    var set: (Bool) throws -> Void = { on in if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
+}
+
 /// Réglages personnalisables, enregistrés dans UserDefaults.
 final class Settings: ObservableObject {
     static let shared = Settings()
     private let d: UserDefaults
+    private let loginItem: LoginItem
 
     @Published var enableClipboard: Bool { didSet { d.set(enableClipboard, forKey: "enableClipboard") } }
     @Published var enableShelf: Bool { didSet { d.set(enableShelf, forKey: "enableShelf") } }
@@ -154,7 +162,7 @@ final class Settings: ObservableObject {
         let v = !ScreenCapturePrefs.showsThumbnail
         if instantScreenshots != v { instantScreenshots = v }
         // Modifiable aussi dans Réglages Système › Ouverture.
-        let login = SMAppService.mainApp.status == .enabled
+        let login = loginItem.isOn()
         if launchAtLogin != login { launchAtLogin = login }
     }
     /// Annonces dans l'encoche (interrupteur général) et niveau de charge annoncé comme « chargé ».
@@ -189,12 +197,12 @@ final class Settings: ObservableObject {
 
     @Published var launchAtLogin: Bool {
         didSet {
-            guard launchAtLogin != (SMAppService.mainApp.status == .enabled) else { return }
+            guard launchAtLogin != loginItem.isOn() else { return }
             do {
-                if launchAtLogin { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                try loginItem.set(launchAtLogin)
             } catch {
                 NSLog("NotchLoft: could not change launch at login: \(error)")
-                launchAtLogin = SMAppService.mainApp.status == .enabled
+                launchAtLogin = loginItem.isOn()
             }
         }
     }
@@ -211,9 +219,10 @@ final class Settings: ObservableObject {
         }
     }
 
-    /// `d` : préférences de l'app, sauf dans les tests.
-    init(_ d: UserDefaults = .standard) {
+    /// `d` et `loginItem` : ceux de l'app, sauf dans les tests.
+    init(_ d: UserDefaults = .standard, loginItem: LoginItem = LoginItem()) {
         self.d = d
+        self.loginItem = loginItem
         // Une valeur hors limites (fichier abîmé, commande `defaults`) est ramenée dans ce que l'app sait faire.
         func int(_ key: String, _ def: Int, _ range: ClosedRange<Int>) -> Int {
             min(max(d.object(forKey: key) as? Int ?? def, range.lowerBound), range.upperBound)
@@ -263,14 +272,14 @@ final class Settings: ObservableObject {
         skipImages = bool("skipImages", false)
         skipFiles = bool("skipFiles", false)
         clipMaxMB = int("clipMaxMB", 25, 0...100_000)
-        launchAtLogin = SMAppService.mainApp.status == .enabled
+        launchAtLogin = loginItem.isOn()
     }
 }
 
 /// Préférences de l'outil Capture d'écran de macOS (celles de ⌘⇧5 → Options).
 enum ScreenCapturePrefs {
-    private static let domain = "com.apple.screencapture" as CFString
-    private static let thumbnailKey = "show-thumbnail" as CFString
+    private static var domain: CFString { "com.apple.screencapture" as CFString }
+    private static var thumbnailKey: CFString { "show-thumbnail" as CFString }
 
     /// « Afficher la vignette flottante » : activée par défaut.
     static var showsThumbnail: Bool {

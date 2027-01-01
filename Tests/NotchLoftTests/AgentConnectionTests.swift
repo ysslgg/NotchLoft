@@ -226,7 +226,7 @@ final class AgentConnectionTests {
     @MainActor
     @Test("Du bouton « Connecter » au premier signal, puis à la déconnexion")
     func connector() async throws {
-        let suite = "nl-\(UUID().uuidString)", defaults = UserDefaults(suiteName: suite)!
+        let suite = testDefaultsName(), defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let directory = fm.temporaryDirectory.appendingPathComponent("nl-\(UUID().uuidString.prefix(8))")
         defer { try? fm.removeItem(at: directory) }

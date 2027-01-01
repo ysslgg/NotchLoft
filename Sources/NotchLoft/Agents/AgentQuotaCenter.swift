@@ -109,8 +109,7 @@ struct AgentQuotaStore: Sendable {
     let file: URL
 
     static var live: AgentQuotaStore {
-        AgentQuotaStore(file: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("NotchLoft/Quotas/quotas.json"))
+        AgentQuotaStore(file: AppData.directory.appendingPathComponent("Quotas/quotas.json"))
     }
 
     func load() -> [AgentProviderID: AgentQuotaMemory] {

@@ -72,7 +72,7 @@ final class NotchWindowController {
         // Première mesure (la plus longue) en arrière-plan, pour que le minuteur la connaisse dès son affichage.
         MenuBarRoom.shared.refresh()
         // Aide aux tests : NOTCHLOFT_OPEN_PAGE=<page> ouvre l'encoche sur cette page quelques secondes.
-        if let name = ProcessInfo.processInfo.environment["NOTCHLOFT_OPEN_PAGE"], let page = NotchPage(rawValue: name) {
+        if let name = TestSwitch.value("OPEN_PAGE"), let page = NotchPage(rawValue: name) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.open(page: page, for: 8) }
         }
         // Clic sur l'indicateur ou son aperçu : la souris est déjà dessus, l'encoche se refermera dès qu'elle en sort.

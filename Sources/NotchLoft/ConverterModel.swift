@@ -28,7 +28,7 @@ final class ConverterModel: ObservableObject {
 
     init() {
         // Aide aux tests : NOTCHLOFT_CONVERT_TEST=/chemin/a:/chemin/b charge ces fichiers au lancement.
-        if let paths = ProcessInfo.processInfo.environment["NOTCHLOFT_CONVERT_TEST"] {
+        if let paths = TestSwitch.value("CONVERT_TEST") {
             let urls = paths.split(separator: ":").map { URL(fileURLWithPath: String($0)) }
             DispatchQueue.main.async { [weak self] in self?.load(urls) }
         }

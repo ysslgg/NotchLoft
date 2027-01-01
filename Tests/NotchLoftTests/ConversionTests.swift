@@ -290,4 +290,25 @@ struct ConverterModelTests {
         m.cancel()
         try await Task.sleep(for: .milliseconds(300))   // la tâche annulée finit son ménage avant la fin du test
     }
+
+    @Test("Quitter pendant une conversion : le programme lancé s'arrête avec l'app", .timeLimit(.minutes(1)))
+    func quit() async throws {
+        let m = ConverterModel(), note = FileManager.default.temporaryDirectory.appendingPathComponent("notchloft-tests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: note) }
+        let long = ConvTarget(id: "long", label: "Long", detail: "", group: "", ext: "out") { _ in
+            _ = try await Shell.check("/bin/sh", ["-c", "echo $$ > '\(note.path)'; exec /bin/sleep 60"])
+            return []
+        }
+        m.load([try source()])
+        try await until { m.phase == .ready }
+        m.start(long)
+        var pid: pid_t = 0
+        try await until { pid = (try? String(contentsOf: note, encoding: .utf8)).flatMap { pid_t($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? 0; return pid > 0 }
+        // Comme à la fermeture : rien d'autre ne tourne ensuite sur le fil principal.
+        m.cancel()
+        var gone = false
+        for _ in 0..<200 where !gone { usleep(10_000); gone = kill(pid, 0) != 0 }
+        #expect(gone)
+        if !gone { kill(pid, SIGKILL) }
+    }
 }

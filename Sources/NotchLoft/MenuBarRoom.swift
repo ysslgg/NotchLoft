@@ -54,7 +54,7 @@ final class MenuBarRoom: ObservableObject {
     /// Mesure tout de suite (une annonce va s'afficher, l'app au premier plan a changé…).
     func refresh() {
         // Aide aux tests : NOTCHLOFT_MENUBAR_ROOM=<gauche>,<droite> impose la place libre (en points).
-        if let v = ProcessInfo.processInfo.environment["NOTCHLOFT_MENUBAR_ROOM"]?.split(separator: ",")
+        if let v = TestSwitch.value("MENUBAR_ROOM")?.split(separator: ",")
             .compactMap({ Double($0) }), v.count == 2 {
             left = v[0]; right = v[1]
             return

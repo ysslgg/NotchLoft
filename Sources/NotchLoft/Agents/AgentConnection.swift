@@ -289,7 +289,7 @@ extension AgentConnection {
     static var liveSupport: URL {
         #if DEBUG
         if ProcessInfo.processInfo.environment["NOTCHLOFT_AGENT_HOME"] != nil {
-            return userHome.appendingPathComponent("Library/Application Support/NotchLoft/Agents", isDirectory: true)
+            return userHome.appendingPathComponent("Library/Application Support/\(AppData.folder)/Agents", isDirectory: true)
         }
         #endif
         return AgentSocketPath.defaultDirectory

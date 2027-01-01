@@ -236,6 +236,9 @@ struct ShelfPage: View {
                 RoundButton(symbol: "folder", help: tr("Open the screenshots folder")) {
                     NSWorkspace.shared.open(ScreenshotShelf.directory())
                 }
+                if !shots.isEmpty {
+                    RoundButton(symbol: "trash", help: tr("Clear the shelf") + "…") { ClearHistory.ask(.shelf) }
+                }
             }
             if shots.isEmpty {
                 empty.padding(.bottom, ToolStyle.bottom).notchAppear(2)
@@ -299,31 +302,20 @@ private struct ShotCard: View {
                 }
             }
         } actions: {
-            CardCircle(symbol: "doc.on.doc", help: tr("Copy image")) { copy() }
+            CardCircle(symbol: "doc.on.doc", help: tr("Copy image")) { shelf.copy(shot) }
             CardCircle(symbol: "trash", help: tr("Move to Trash")) { shelf.trash(shot) }
         }
-        .accessibilityAction(named: tr("Copy image")) { copy() }
+        .accessibilityAction(named: tr("Copy image")) { shelf.copy(shot) }
         .accessibilityAction(named: tr("Move to Trash")) { shelf.trash(shot) }
         .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
         .contextMenu {
-            Button(tr("Copy image")) { copy() }
+            Button(tr("Copy image")) { shelf.copy(shot) }
             Button(tr("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([shot.url]) }
             Button(tr("Move to Trash")) { shelf.trash(shot) }
-            Button(tr("Remove from shelf only")) { shelf.dismiss(shot) }
+            // Une copie de NotchLoft n'existe nulle part ailleurs : la retirer, c'est la mettre à la corbeille.
+            if !shelf.isOwnCopy(shot) { Button(tr("Remove from shelf only")) { shelf.dismiss(shot) } }
         }
         .help(tr("Click: open · Drag: drop elsewhere"))
-    }
-
-    private func copy() {
-        // Une vidéo se copie comme un fichier : elle n'a pas d'image à donner.
-        if shot.isVideo {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.writeObjects([shot.url as NSURL])
-        } else if let img = NSImage(contentsOf: shot.url) {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.writeObjects([img])
-            shelf.ignoreCurrentPasteboard()
-        }
     }
 }
 

@@ -3,18 +3,22 @@ import Foundation
 import Testing
 @testable import NotchLoft
 
+/// Presse-papiers jetable, rendu au système avec le test.
+final class TestPasteboard {
+    let pb = NSPasteboard.withUniqueName()
+    deinit { pb.releaseGlobally() }
+}
+
 /// Défauts trouvés à l'audit du lot 8. Dossiers et presse-papiers jetables : jamais ceux de l'utilisateur.
 @MainActor
 @Suite("Audit : historique, multi-clips et confidentialité")
 final class AuditClipTests {
     let base = FileManager.default.temporaryDirectory.appendingPathComponent("notchloft-audit-\(UUID().uuidString)", isDirectory: true)
-    let pb = NSPasteboard.withUniqueName()
+    let board = TestPasteboard()
+    var pb: NSPasteboard { board.pb }
     var index: URL { base.appendingPathComponent("Clips/index.json") }
 
-    deinit {
-        try? FileManager.default.removeItem(at: base)
-        pb.releaseGlobally()
-    }
+    deinit { try? FileManager.default.removeItem(at: base) }
 
     func store() -> ClipboardStore { ClipboardStore(base: base, pasteboard: pb) }
 
@@ -145,7 +149,7 @@ struct AuditUpdateTests {
 struct AuditSettingsTests {
     @Test("Des préférences abîmées retombent sur des valeurs utilisables")
     func damagedPreferences() throws {
-        let name = "notchloft-audit-\(UUID().uuidString)"
+        let name = testDefaultsName()
         let d = try #require(UserDefaults(suiteName: name))
         defer { d.removePersistentDomain(forName: name) }
         for k in ["pomodoroFocus", "pomodoroShortBreak", "pomodoroLongBreak", "pomodoroLongEvery"] { d.set(-3, forKey: k) }
@@ -162,7 +166,7 @@ struct AuditSettingsTests {
 
     @Test("Les préférences de la 3.3.3 sont reprises telles quelles")
     func oldPreferences() throws {
-        let name = "notchloft-audit-\(UUID().uuidString)"
+        let name = testDefaultsName()
         let d = try #require(UserDefaults(suiteName: name))
         defer { d.removePersistentDomain(forName: name) }
         d.set(50, forKey: "pomodoroFocus"); d.set(0, forKey: "clipMaxMB"); d.set("fr", forKey: "language"); d.set("pink", forKey: "accent")
@@ -182,5 +186,95 @@ struct AuditSettingsTests {
         let days = (0..<7).map { paris.startOfDay(for: PomodoroTimer.day($0, before: now, calendar: paris)) }
         #expect(Set(days).count == 7)
         #expect(paris.dateComponents([.day], from: days[6], to: days[0]).day == 6)
+    }
+
+    @Test("Un changement de fuseau change le jour enregistré, sans dépendre du calendrier choisi")
+    func timeZoneChange() throws {
+        let t = try #require(ISO8601DateFormatter().date(from: "2026-07-14T22:30:00Z"))
+        #expect(PomodoroTimer.dayKey(t, timeZone: try #require(TimeZone(identifier: "Europe/Paris"))) == "2026-07-15")
+        #expect(PomodoroTimer.dayKey(t, timeZone: try #require(TimeZone(identifier: "America/New_York"))) == "2026-07-14")
+    }
+
+    @Test("L'ouverture à la connexion suit macOS, sans rien y écrire, et un refus remet l'interrupteur")
+    func launchAtLogin() throws {
+        let name = testDefaultsName()
+        let d = try #require(UserDefaults(suiteName: name))
+        defer { d.removePersistentDomain(forName: name) }
+        final class System { var on = false, writes: [Bool] = [], refuses = false }
+        let mac = System()
+        let s = Settings(d, loginItem: LoginItem(isOn: { mac.on }, set: { on in
+            mac.writes.append(on)
+            if mac.refuses { throw CocoaError(.userCancelled) }
+            mac.on = on
+        }))
+        mac.on = true
+        s.refreshSystemSettings()
+        #expect(s.launchAtLogin && mac.writes.isEmpty, "changé dans Réglages Système : relu, pas réécrit")
+        s.launchAtLogin = false
+        #expect(!mac.on && mac.writes == [false])
+        mac.refuses = true
+        s.launchAtLogin = true
+        #expect(!s.launchAtLogin && mac.writes == [false, true])
+    }
+}
+
+@MainActor
+@Suite("Audit : rappels")
+final class AuditReminderTests {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("notchloft-rappels-\(UUID().uuidString)", isDirectory: true)
+    let board = TestPasteboard()
+    deinit { try? FileManager.default.removeItem(at: base) }
+
+    @Test("Ce soir et demain matin : bonnes heures, même tard le soir et aux changements d'heure",
+          arguments: ["2026-07-14T10:00:00Z", "2026-07-14T20:00:00Z", "2026-10-24T20:30:00Z", "2026-03-28T22:30:00Z"])
+    func presets(_ iso: String) throws {
+        var paris = Calendar(identifier: .gregorian)
+        paris.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        let now = try #require(ISO8601DateFormatter().date(from: iso))
+        let evening = ClipReminders.Preset.evening.date(from: now, calendar: paris), morning = ClipReminders.Preset.tomorrow.date(from: now, calendar: paris)
+        #expect(evening > now && paris.component(.hour, from: evening) == 18 && paris.component(.minute, from: evening) == 0)
+        #expect(paris.dateComponents([.day], from: paris.startOfDay(for: now), to: paris.startOfDay(for: evening)).day == (paris.component(.hour, from: now) < 18 ? 0 : 1))
+        #expect(paris.component(.hour, from: morning) == 9)
+        #expect(paris.dateComponents([.day], from: paris.startOfDay(for: now), to: paris.startOfDay(for: morning)).day == 1)
+    }
+
+    @Test("Annuler un rappel ne demande aucune autorisation ; en poser un, si")
+    func permission() {
+        let s = ClipboardStore(base: base, pasteboard: board.pb), r = ClipReminders()
+        r.store = s
+        var asked = 0
+        r.askPermission = { asked += 1 }
+        let it = s.addNote()
+        r.set(s.items[0], at: nil)
+        r.setOnReturn(s.items[0], false)
+        #expect(asked == 0)
+        r.set(s.items[0], at: Date() + 60)
+        #expect(asked == 1 && s.item(it.id)?.reminder != nil)
+    }
+
+    @Test("Notification refusée : la copie temporaire de l'image est retirée")
+    func temporaryImage() throws {
+        let s = ClipboardStore(base: base, pasteboard: board.pb), r = ClipReminders()
+        r.store = s
+        board.pb.clearContents()
+        board.pb.setData(ShelfTests.png, forType: .png)
+        s.poll()
+        // L'image est écrite en arrière-plan.
+        s.flush()
+        s.apply(s.items[0].id) { $0.reminder = Date() - 1 }
+        func left() throws -> Set<String> {
+            Set(try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path).filter { $0.hasPrefix("notchloft-") && $0.hasSuffix(".png") })
+        }
+        let before = try left()
+        var copies: Set<String> = [], posted = 0
+        r.post = { _, done in
+            posted += 1
+            copies = ((try? left()) ?? []).subtracting(before)
+            done(CocoaError(.userCancelled))
+        }
+        r.checkDue()
+        #expect(posted == 1 && s.items[0].reminder == nil)
+        #expect(!copies.isEmpty, "sans copie, le test ne prouverait rien")
+        #expect(try left().isDisjoint(with: copies))
     }
 }

@@ -265,7 +265,7 @@ final class AnnouncementSources {
         watchNetwork()
         // Aide aux tests et aux captures : NOTCHLOFT_ANNOUNCE_DEMO=power (ou audio, wifi…) affiche un exemple ;
         // plusieurs noms séparés par des virgules arrivent en même temps, « + » entre deux noms les espace d'une seconde.
-        if let demo = ProcessInfo.processInfo.environment["NOTCHLOFT_ANNOUNCE_DEMO"] {
+        if let demo = TestSwitch.value("ANNOUNCE_DEMO") {
             Task {
                 try? await Task.sleep(for: .seconds(2))
                 for step in demo.split(separator: "+") {
@@ -543,6 +543,10 @@ final class AnnouncementSources {
                     Announcer.shared.update(a)
                 }
             }
+            guard let battery, AnnouncementSources.shared.lastOutput == id else { return }
+            var b = a
+            b.subtitle = battery
+            Announcer.shared.update(b)
         }
     }
 

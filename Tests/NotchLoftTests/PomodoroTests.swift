@@ -11,7 +11,7 @@ struct PomodoroTests {
     let timer: PomodoroTimer
 
     init() {
-        let name = "notchloft.tests.\(UUID().uuidString)"
+        let name = testDefaultsName()
         defaults = UserDefaults(suiteName: name)!
         announcer.canShow = { true }
         announcer.userIsBusy = { false }

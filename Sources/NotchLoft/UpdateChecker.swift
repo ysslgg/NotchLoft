@@ -15,7 +15,7 @@ final class UpdateChecker: ObservableObject {
     private var timer: Timer?
 
     var currentVersion: String {
-        ProcessInfo.processInfo.environment["NOTCHLOFT_FAKE_VERSION"]
+        TestSwitch.value("FAKE_VERSION")
             ?? Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 

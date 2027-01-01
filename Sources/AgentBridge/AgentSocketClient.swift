@@ -6,7 +6,7 @@ package enum AgentSocketPath {
     package static let lock = "agents.lock"
 
     package static var defaultDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("NotchLoft/Agents")
+        AppData.directory.appendingPathComponent("Agents")
     }
 
     package static func withAddress<R>(_ path: String, _ body: (UnsafePointer<sockaddr>, socklen_t) -> R) -> R? {

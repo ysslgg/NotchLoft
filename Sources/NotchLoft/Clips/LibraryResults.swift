@@ -59,8 +59,9 @@ struct LibraryResults: View {
                 Label(settings.pauseCapture ? tr("Resume capture") : tr("Pause capture"), systemImage: settings.pauseCapture ? "play" : "pause")
             }
             Divider()
-            Button(tr("Clear history (keep favorites)") + "…") { ClearHistory.ask(store: store, keepFavorites: true) }
-            Button(tr("Clear everything, favorites included") + "…") { ClearHistory.ask(store: store, keepFavorites: false) }
+            Button(tr("Clear history (keep favorites)") + "…") { ClearHistory.ask(.history(keepFavorites: true)) }
+            Button(tr("Clear everything, favorites included") + "…") { ClearHistory.ask(.history(keepFavorites: false)) }
+            Button(tr("Clear history and shelf") + "…") { ClearHistory.ask(.both) }
         }
     }
 

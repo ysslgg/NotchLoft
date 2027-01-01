@@ -35,7 +35,7 @@ enum Permission: String, CaseIterable, Identifiable {
         case .accessibility: tr("Paste a clip straight into the app you're using (click, ⌃⌘V, ⌃⌘1…9).")
         case .inputMonitoring: tr("Text shortcuts: type “;hello” anywhere to insert a clip.")
         case .screenRecording: tr("Capture text from the screen (OCR of a selected area).")
-        case .notifications: tr("Clip reminders.")
+        case .notifications: tr("Clip reminders, and quota alerts if you turn them on.")
         case .screenshots: tr("Show your latest screenshots on the shelf.")
         }
     }
@@ -185,7 +185,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
 
     func showIfNeeded() {
         // Aide aux captures : NOTCHLOFT_ONBOARDING_PAGE=0…3 ouvre directement cette page du tutoriel.
-        if let n = ProcessInfo.processInfo.environment["NOTCHLOFT_ONBOARDING_PAGE"].flatMap(Int.init),
+        if let n = TestSwitch.value("ONBOARDING_PAGE").flatMap(Int.init),
            let p = OnboardingPage(rawValue: n) {
             show(page: p)
             state.permissionsOnly = false

@@ -1,3 +1,4 @@
+import AgentBridge
 import AppKit
 import CryptoKit
 import ImageIO
@@ -60,8 +61,7 @@ final class ClipboardStore: ObservableObject {
         NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic")]
 
     /// `base` et `pasteboard` : ceux de l'app, sauf dans les tests, qui ne doivent jamais toucher aux vrais.
-    init(base: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("NotchLoft", isDirectory: true), pasteboard: NSPasteboard = .general) {
+    init(base: URL = AppData.directory, pasteboard: NSPasteboard = .general) {
         self.pasteboard = pasteboard
         lastChange = pasteboard.changeCount
         dir = base.appendingPathComponent("Clips", isDirectory: true)
@@ -77,7 +77,7 @@ final class ClipboardStore: ObservableObject {
     private var collectionsURL: URL { dir.appendingPathComponent("collections.json") }
 
     private func load(legacy: URL) {
-        if let saved: [ClipItem] = read(indexURL) {
+        if let saved: [ClipItem] = SavedList.read(indexURL) {
             items = saved
             flagOldCombos()
         } else if let data = try? Data(contentsOf: legacy) {
@@ -90,7 +90,7 @@ final class ClipboardStore: ObservableObject {
                 save()
             }
         }
-        if let saved: [ClipCollection] = read(collectionsURL) {
+        if let saved: [ClipCollection] = SavedList.read(collectionsURL) {
             // Les anciennes versions créaient trois collections d'exemple : on retire celles restées vides.
             let examples: Set<String> = ["Prompts", "Snippets", "Extraits", "Inspiration"]
             collections = saved.filter { c in
@@ -98,26 +98,6 @@ final class ClipboardStore: ObservableObject {
             }
             if collections.count != saved.count { save() }
         }
-    }
-
-    /// Un élément illisible ne fait pas perdre les autres.
-    private struct Lenient<T: Decodable>: Decodable {
-        let value: T?
-        init(from decoder: Decoder) { value = try? T(from: decoder) }
-    }
-
-    /// Fichier abîmé, ou écrit par une version plus récente : on garde ce qui se lit, et l'original est mis de côté avant
-    /// que le prochain enregistrement ne le remplace. nil : pas de fichier, ou rien de lisible.
-    private func read<T: Decodable>(_ url: URL) -> [T]? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        let all = try? JSONDecoder().decode([Lenient<T>].self, from: data)
-        let good = all?.compactMap(\.value)
-        if good == nil || good!.count < all!.count { try? data.write(to: Self.aside(url), options: .atomic) }
-        return good
-    }
-
-    private static func aside(_ url: URL) -> URL {
-        url.deletingLastPathComponent().appendingPathComponent(url.deletingPathExtension().lastPathComponent + "-unreadable.json")
     }
 
     /// Jusqu'à la 3.3.2, combiner un clip sensible enregistrait son texte sans le signaler. Ces multi-clips sont
@@ -548,7 +528,7 @@ final class ClipboardStore: ObservableObject {
         comboDraft.removeAll { plan.ids.contains($0) }
         drop.forEach(deleteBlobs)
         // Un ancien historique illisible fait partie de ce qu'on demande d'effacer.
-        try? FileManager.default.removeItem(at: Self.aside(indexURL))
+        try? FileManager.default.removeItem(at: SavedList.aside(indexURL))
         save()
         flash(plan.keepFavorites ? tr("Clipboard cleared (favorites kept)") : tr("Clipboard cleared"))
     }

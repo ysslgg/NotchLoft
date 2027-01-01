@@ -311,11 +311,13 @@ private struct ClipboardSettings: View {
             }
             RowDivider()
             LinkRow(tr("Clear history (keep favorites)") + "…", symbol: "trash") {
-                run { ClearHistory.ask(store: ToolsHub.shared.clipboard, keepFavorites: true) }
+                run { ClearHistory.ask(.history(keepFavorites: true)) }
             }
             LinkRow(tr("Clear everything, favorites included") + "…", symbol: "trash.fill", destructive: true) {
-                run { ClearHistory.ask(store: ToolsHub.shared.clipboard, keepFavorites: false) }
+                run { ClearHistory.ask(.history(keepFavorites: false)) }
             }
+            LinkRow(tr("Clear the shelf") + "…", symbol: "photo.on.rectangle") { run { ClearHistory.ask(.shelf) } }
+            LinkRow(tr("Clear history and shelf") + "…", symbol: "trash.square", destructive: true) { run { ClearHistory.ask(.both) } }
         }
     }
 

@@ -19,6 +19,10 @@ final class ToolsHub {
 
     func start() {
         QuickPaste.shared.store = clipboard
+        shelf.inUse = { [weak self] in
+            guard let self else { return [] }
+            return Set(self.tray.items.map(\.path)).union(self.clipboard.items.flatMap { $0.fileURLs.map(\.path) })
+        }
         ClipLibrary.shared.store = clipboard
         TextExpander.shared.store = clipboard
         ClipReminders.shared.start(store: clipboard)
