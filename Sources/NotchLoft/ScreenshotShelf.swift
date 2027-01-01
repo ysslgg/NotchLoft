@@ -388,7 +388,10 @@ actor ShelfScanner {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        let url = dir.appendingPathComponent("Clipboard capture \(f.string(from: Date())).png")
+        let name = "Clipboard capture \(f.string(from: Date()))"
+        var url = dir.appendingPathComponent(name + ".png"), n = 1
+        // Deux copies dans la même seconde : la seconde n'écrase pas la première.
+        while FileManager.default.fileExists(atPath: url.path) { n += 1; url = dir.appendingPathComponent("\(name) \(n).png") }
         do { try png.write(to: url, options: .atomic) } catch { NSLog("NotchLoft: could not save a copied screenshot"); return false }
         return true
     }

@@ -186,6 +186,13 @@ final class ShelfTests {
         #expect(s.shots.count == 1)
     }
 
+    @Test("Deux captures copiées dans la même seconde : deux fichiers")
+    func sameSecond() async throws {
+        let scanner = ShelfScanner()
+        for _ in 0..<3 { #expect(await scanner.keep(Self.png, in: own)) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: own.path).count == 3)
+    }
+
     @Test("Une vidéo se copie comme un fichier, une image comme une image")
     func copying() async throws {
         let a = try file("Screenshot A.png", in: desk)
