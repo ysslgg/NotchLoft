@@ -35,15 +35,15 @@ enum DataConv {
             let sep: Character = e == "csv" ? "," : "\t"
             var out = [
                 t("json", "JSON", "array of objects", "json") { try writeJSON(try readTable($0, sep: sep), $1, pretty: true) },
-                t("md", "Markdown", "table", "md") { try markdownTable(try readTable($0, sep: sep)).write(to: $1, atomically: true, encoding: .utf8) },
-                t("html", "HTML", "table", "html") { try htmlTable(try readTable($0, sep: sep)).write(to: $1, atomically: true, encoding: .utf8) },
+                t("md", "Markdown", "table", "md") { try markdownTable(try readCells($0, sep: sep)).write(to: $1, atomically: true, encoding: .utf8) },
+                t("html", "HTML", "table", "html") { try htmlTable(try readCells($0, sep: sep)).write(to: $1, atomically: true, encoding: .utf8) },
                 t("yaml", "YAML", "", "yaml") { try (YAML.emit(try readTable($0, sep: sep)) + "\n").write(to: $1, atomically: true, encoding: .utf8) },
                 t("plist", "Plist", "XML", "plist") { try writePlist(try readTable($0, sep: sep), $1, format: .xml) },
             ]
             let (otherId, otherLabel, otherExt, otherSep): (String, String, String, String) =
                 e == "csv" ? ("tsv", "TSV", "tsv", "\t") : ("csv", "CSV", "csv", ",")
             out.insert(t(otherId, otherLabel, "re-separated", otherExt) { src, dst in
-                try table(try readTable(src, sep: sep), sep: otherSep).write(to: dst, atomically: true, encoding: .utf8)
+                try table(try readCells(src, sep: sep), sep: otherSep).write(to: dst, atomically: true, encoding: .utf8)
             }, at: 0)
             return out
         default: return []
@@ -121,11 +121,22 @@ enum DataConv {
         return s
     }
 
-    static func readTable(_ u: URL, sep: Character) throws -> Any {
-        guard let text = (try? String(contentsOf: u, encoding: .utf8)) ?? (try? String(contentsOf: u, encoding: .isoLatin1)) else {
+    private static func text(_ u: URL) throws -> String {
+        guard let t = (try? String(contentsOf: u, encoding: .utf8)) ?? (try? String(contentsOf: u, encoding: .isoLatin1)) else {
             throw ConvError.failed("Unreadable file")
         }
-        let rows = parseCSV(text, sep: sep)
+        return t
+    }
+
+    /// Les cases telles qu'écrites, dans l'ordre : pour passer d'un tableau à un autre sans rien interpréter.
+    static func readCells(_ u: URL, sep: Character) throws -> [[String]] {
+        let rows = parseCSV(try text(u), sep: sep)
+        guard let width = rows.first?.count else { throw ConvError.failed("Empty file") }
+        return rows.map { $0 + Array(repeating: "", count: max(0, width - $0.count)) }
+    }
+
+    static func readTable(_ u: URL, sep: Character) throws -> Any {
+        let rows = parseCSV(try text(u), sep: sep)
         guard let head = rows.first else { throw ConvError.failed("Empty file") }
         return rows.dropFirst().map { r in
             var d: [String: Any] = [:]

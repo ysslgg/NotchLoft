@@ -55,6 +55,15 @@ struct ConversionTests {
 
     // MARK: Annulation
 
+    @Test("Changer le séparateur d'un tableau garde l'ordre des colonnes et les valeurs telles quelles")
+    func reseparated() throws {
+        let csv = FileManager.default.temporaryDirectory.appendingPathComponent("notchloft-\(UUID().uuidString).csv")
+        defer { try? FileManager.default.removeItem(at: csv) }
+        try "nom,prix,code,prix\nThé,2.50,007,1\nCafé,\"3,10\"\n".write(to: csv, atomically: true, encoding: .utf8)
+        #expect(try DataConv.table(DataConv.readCells(csv, sep: ","), sep: "\t") == "nom\tprix\tcode\tprix\nThé\t2.50\t007\t1\nCafé\t3,10\t\t\n")
+        #expect(try DataConv.markdownTable(DataConv.readCells(csv, sep: ",")).hasPrefix("| nom | prix | code | prix |\n"))
+    }
+
     @Test("Annuler une archive ne laisse rien à côté de l'original", .timeLimit(.minutes(1)),
           arguments: ["archive.tarbz2", "archive.targz", "archive.zip"])
     func cancelArchive(id: String) async throws {
