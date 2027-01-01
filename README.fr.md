@@ -24,7 +24,7 @@ Survole l’encoche pour retrouver tes copies récentes, tes dernières captures
 
 ## Installation
 
-**Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, NotchLoft en dessine une en haut de l’écran.
+**Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, place le pointeur en haut de l’écran, au centre : NotchLoft en dessine une, puis la masque quand il n’a rien à montrer.
 
 1. Télécharge [NotchLoft.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/NotchLoft.dmg).
 2. Ouvre-le et glisse **NotchLoft** dans **Applications**.
@@ -54,7 +54,7 @@ Accorde uniquement les autorisations nécessaires aux fonctionnalités que tu ut
 | **Accessibilité** | Coller directement dans l’app en cours, utiliser les raccourcis de texte et mesurer la place libre dans la barre des menus pour le minuteur Pomodoro. Sans elle, un clic sur un clip le copie seulement, et tu fais ⌘V toi-même. |
 | **Surveillance de la saisie** | Repérer le moment où tu tapes un raccourci de texte comme `;salut`. |
 | **Enregistrement de l’écran** | Copier le texte d’une zone de l’écran que tu sélectionnes. |
-| **Notifications** | Afficher les rappels sur les clips. |
+| **Notifications** | Afficher les rappels sur les clips, et les alertes de quota si tu les actives. |
 | **Dossier des captures** (Bureau par défaut) | Afficher tes captures et enregistrements d’écran dans l’étendoir. |
 | **Dossier Téléchargements** | Annoncer la fin des téléchargements. |
 
@@ -76,7 +76,7 @@ NotchLoft transforme en cartes le texte, les liens, le code, les couleurs, les i
 - **Change le format** en copiant : texte brut, MAJUSCULES, minuscules ou Majuscule À Chaque Mot.
 - **Crée de nouveaux clips** : prends une couleur à l’écran, copie le texte d’une zone de l’écran ou écris une note rapide.
 - **Programme un rappel** sur un clip, à une heure précise ou à ton retour dans son app d’origine.
-- **Fais le ménage** clip par clip, ou efface tout sauf tes favoris.
+- **Fais le ménage** clip par clip, ou efface tout l’historique, avec ou sans tes favoris. NotchLoft te dit d’abord ce qui part et ce qui reste.
 
 L’historique garde tes 500 clips les plus récents. Les favoris et les clips qui ont une collection, un raccourci de texte ou un rappel ne comptent pas dans cette limite. Tu peux aussi fixer une taille maximale pour les images et les fichiers, ou les ignorer complètement.
 
@@ -106,7 +106,10 @@ Garde tes 30 captures et enregistrements d’écran les plus récents prêts à
 
 - Les nouvelles captures s’envolent vers l’encoche, qui s’ouvre un instant pour les montrer.
 - Clique sur une capture pour l’ouvrir. Fais un clic droit pour copier l’image, afficher le fichier dans le Finder ou le retirer de l’étendoir seulement.
-- Le bouton corbeille met le fichier lui-même à la corbeille : il disparaît donc aussi de son dossier d’origine.
+- Le bouton corbeille d’une capture met le fichier lui-même à la corbeille : il disparaît donc aussi de son dossier d’origine.
+- Le bouton corbeille en haut vide l’étendoir. Tes captures restent dans leur dossier ; seules les copies faites par NotchLoft des captures copiées dans le presse-papiers vont à la corbeille.
+
+Effacer l’historique du presse-papiers ne touche pas à l’étendoir, et inversement. Pour effacer les deux d’un coup, utilise **Presse-papiers → Effacer l’historique et l’étendoir…**, qui garde tes favoris.
 
 #### Captures instantanées
 
@@ -171,6 +174,32 @@ Pendant une session, l’encoche fermée s’adapte à la place disponible dans 
 
 NotchLoft mesure cette place grâce à l’autorisation Accessibilité. Sans elle, le minuteur peut cacher des icônes.
 
+### Agents IA
+
+Vois où en sont [Claude Code](https://claude.com/product/claude-code) et [Codex](https://openai.com/codex/) sans changer de fenêtre. Tout est facultatif, et rien n’est actif tant que tu ne l’as pas choisi.
+
+#### Activité
+
+Pendant qu’un agent travaille, un petit anneau tourne à côté de l’encoche fermée. Il change de forme quand l’agent attend ton accord ou une réponse, quand il a fini et quand il rencontre une erreur. La page **Agents IA** montre chaque session et depuis combien de temps elle travaille ou t’attend. Si la barre des menus n’a pas de place, l’indicateur reste masqué.
+
+Pour connecter un agent, clique sur l’icône de la barre des menus, puis sur **Agents IA → Claude Code** ou **Codex → Connecter** :
+
+- **Claude Code :** NotchLoft ajoute un petit plugin dans `~/.claude/skills/notchloft`. Il ne change pas tes réglages. Ouvre une nouvelle session pour qu’il prenne effet.
+- **Codex :** NotchLoft ajoute un plugin avec la commande `codex plugin` de Codex, qui l’inscrit dans `~/.codex/config.toml`. Relance Codex, puis approuve NotchLoft quand il propose de vérifier ses hooks.
+
+Pour déconnecter un agent, retourne au même endroit et clique sur **Déconnecter**. NotchLoft retire ses propres fichiers et laisse le reste en place. **Réparer** apparaît si certains de ses fichiers manquent ou ont changé.
+
+#### Quotas
+
+NotchLoft peut montrer ce qu’il te reste sur tes quotas Claude et Codex, et quand ils repartent. Aucun agent n’a besoin d’être connecté ni ouvert.
+
+- Active **Quota Claude** ou **Quota ChatGPT (Codex)** dans **Agents IA**. Il te faut [Claude Code](https://code.claude.com/docs/en/overview) ou Codex sur ton Mac, connecté à ton abonnement.
+- NotchLoft affiche les périodes que le fournisseur renvoie, quelles qu’elles soient. Si un chiffre manque ou date, il le dit au lieu de deviner.
+- Les chiffres de Claude couvrent tous tes usages de Claude. Pour Codex, OpenAI ne confirme pas comment la limite est partagée avec le reste de ChatGPT : NotchLoft la présente donc comme une limite Codex seulement.
+- Il peut actualiser les chiffres toutes les 15, 30 ou 60 minutes, et te prévenir quand il reste 20 %, 10 %, 5 % et 0 %, dans l’encoche ou par une notification macOS. Chaque niveau est annoncé une seule fois par période.
+
+La page d’utilisation du fournisseur fait toujours foi. Tu peux l’ouvrir depuis la page **Agents IA**.
+
 ### Annonces dans l’encoche
 
 L’encoche s’agrandit un instant quand :
@@ -181,13 +210,16 @@ L’encoche s’agrandit un instant quand :
 - des écouteurs se connectent, avec leur niveau de batterie quand macOS le fournit ;
 - Verr. Maj est activé ou désactivé ;
 - ta connexion est perdue ou rétablie ;
-- une session Pomodoro se termine.
+- une session Pomodoro se termine ;
+- un de tes quotas IA est bientôt épuisé, si tu as activé ces alertes.
 
-Survole une annonce pour la garder à l’écran. Dans les apps en plein écran, seules les annonces de batterie faible et du Pomodoro apparaissent. Tu peux désactiver chaque type séparément.
+Survole une annonce pour la garder à l’écran. Dans les apps en plein écran, seules les annonces de batterie faible et du Pomodoro apparaissent ; les alertes de quota attendent que tu en sortes. Tu peux désactiver chaque type séparément.
 
 ### À ta façon
 
-Depuis l’icône de la barre des menus, choisis les outils à utiliser, la page affichée à l’ouverture de l’encoche, la taille des cartes, la couleur de sélection, les animations, le retour haptique et le lancement de NotchLoft au démarrage. L’interface est disponible en anglais et en français.
+Choisis entre deux styles visuels : **Premium Minimal**, aux surfaces mates et aux lignes fines, et **Liquid Glass**, aux commandes translucides et aux reflets discrets. Les deux suivent les réglages de macOS qui réduisent les animations, réduisent la transparence et augmentent le contraste.
+
+Depuis l’icône de la barre des menus, choisis aussi les outils à utiliser, la page affichée à l’ouverture de l’encoche, la taille des cartes, la couleur de sélection, les animations, le retour haptique et le lancement de NotchLoft au démarrage. L’interface est disponible en anglais et en français.
 
 ## Galerie
 
@@ -283,7 +315,11 @@ NotchLoft garde ses données dans `~/Library/Application Support/NotchLoft` :
 
 - ton historique du presse-papiers, avec la date et l’app d’origine de chaque clip, le texte trouvé dans les images, et les noms et rappels que tu ajoutes. Pour les fichiers copiés, seul leur emplacement est enregistré ;
 - jusqu’à 30 images copiées dans le presse-papiers que l’étendoir a reconnues comme des captures. Elles peuvent aussi être dans l’historique : supprimer un exemplaire ne supprime pas l’autre ;
-- l’emplacement des fichiers du dépôt.
+- l’emplacement des fichiers du dépôt, et celui des captures que tu as retirées de l’étendoir ;
+- si tu suis tes quotas : des pourcentages, des périodes, des heures de remise à zéro et les alertes déjà affichées. Ni compte, ni adresse mail, ni réponse brute ;
+- si tu connectes un agent : le petit programme qu’il lance et, pour Codex, une copie privée de ton `config.toml` d’avant la modification. NotchLoft la supprime quand tu déconnectes Codex.
+
+L’activité des agents reste en mémoire : NotchLoft reçoit le type d’événement, son heure et un numéro de session qu’il remplace par le sien. Il ne reçoit jamais tes messages, ton code, tes commandes ni tes noms de fichiers. Si son historique ou sa liste de fichiers est abîmé, NotchLoft garde ce qu’il peut lire et met l’original de côté, dans un fichier dont le nom finit par `-unreadable.json`.
 
 Les réglages et les statistiques Pomodoro sont dans les préférences macOS de l’app. NotchLoft ne chiffre pas lui-même ces données.
 
@@ -312,33 +348,39 @@ Deux autres points à connaître :
 
 ### Réseau
 
-La requête réseau présente dans le code source de NotchLoft est la recherche de mise à jour :
+La seule requête réseau que NotchLoft fait lui-même est la recherche de mise à jour :
 
 - **Quand :** au lancement, puis toutes les 24 heures tant que l’app reste ouverte, si **Comportement → Rechercher les mises à jour automatiquement** est activé, comme c’est le cas par défaut. Tu peux aussi lancer la recherche toi-même.
 - **Où :** l’API publique de GitHub, pour lire la dernière version de ce dépôt.
 - **Ce qui est envoyé :** la version de NotchLoft que tu utilises et les informations habituelles d’une requête web. GitHub voit aussi ton adresse IP. NotchLoft n’ajoute ni tes clips ni tes fichiers à cette requête.
 
-NotchLoft n’installe pas lui-même les mises à jour : le téléchargement s’ouvre dans ton navigateur. Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’outils comme ffmpeg.
+NotchLoft n’installe pas lui-même les mises à jour : le téléchargement s’ouvre dans ton navigateur.
+
+**Si tu suis tes quotas**, NotchLoft ouvre un instant le programme officiel, Claude Code ou Codex, à chaque actualisation. Ce programme utilise sa propre connexion et contacte son fournisseur par Internet, comme lorsque tu l’utilises toi-même. NotchLoft vérifie d’abord qu’il est signé par Anthropic ou OpenAI, lui demande seulement tes quotas, puis le ferme. Il ne lit jamais tes mots de passe, tes cookies, tes jetons ni ton trousseau, n’ouvre aucune conversation et ne consomme pas volontairement de quota. Ces programmes peuvent tenir leurs propres journaux.
+
+Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’outils comme ffmpeg.
 
 ### Ce que tu peux désactiver
 
 | Pour arrêter | Fais ceci |
 | --- | --- |
-| L’enregistrement de l’historique du presse-papiers | Clique sur **Pause** dans le menu, ou désactive **Outils → Presse-papier**. Cela n’arrête pas l’étendoir |
+| L’enregistrement de l’historique du presse-papiers | Clique sur **Mettre en pause** dans le menu. L’étendoir cesse alors aussi de garder les captures copiées dans le presse-papiers, mais montre toujours celles de ton dossier de captures. Tu peux aussi désactiver **Outils → Presse-papiers**, ce qui ne change rien pour l’étendoir |
 | La surveillance du dossier des captures et l’enregistrement des captures copiées dans le presse-papiers | Désactive **Outils → Étendoir à captures** |
-| La détection des raccourcis de texte | Désactive **Presse-papier → Raccourcis de texte** |
-| La reconnaissance du texte des images copiées | Désactive **Presse-papier → Reconnaître le texte des images (OCR)** |
+| La détection des raccourcis de texte | Désactive **Presse-papiers → Raccourcis de texte** |
+| La reconnaissance du texte des images copiées | Désactive **Presse-papiers → Reconnaître le texte des images (OCR)** |
 | L’accès au dossier Téléchargements | Retire l’accès dans **Réglages Système → Confidentialité et sécurité → Fichiers et dossiers**. Désactiver les annonces ne fait que les masquer |
+| Le suivi de l’activité d’un agent | Désactive **Agents IA → Suivre l’activité**, ou déconnecte l’agent |
+| L’ouverture de Claude Code ou de Codex pour lire tes quotas | Désactive **Agents IA → Quota Claude** et **Quota ChatGPT (Codex)**. Pour effacer les chiffres enregistrés, clique d’abord sur **Effacer les données de quotas** |
 | La recherche automatique de mises à jour | Désactive **Comportement → Rechercher les mises à jour automatiquement** |
 | Le masquage de la vignette de capture de macOS | Désactive les [captures instantanées](#captures-instantanées) |
 
 ### Désinstallation
 
-1. Si tu les utilises, désactive **Captures instantanées** et **Comportement → Lancer au démarrage**.
+1. Si tu les utilises, désactive **Captures instantanées** et **Comportement → Lancer au démarrage**, et déconnecte tes agents dans **Agents IA**. Sinon, leur plugin reste en place, sans effet.
 2. Quitte NotchLoft et mets-le à la corbeille. Ses données restent sur ton Mac.
 3. Pour les effacer aussi, supprime ces éléments de ton dossier Bibliothèque :
 
-   - `~/Library/Application Support/NotchLoft` : historique du presse-papiers, captures copiées dans le presse-papiers et dépôt de fichiers ;
+   - `~/Library/Application Support/NotchLoft` : historique du presse-papiers, captures copiées dans le presse-papiers, dépôt de fichiers et quotas ;
    - `~/Library/Preferences/com.notchloft.app.plist` : réglages et statistiques Pomodoro ;
    - `~/Library/Caches/com.notchloft.app` et `~/Library/HTTPStorages/com.notchloft.app` : fichiers que macOS peut créer pour la recherche de mise à jour.
 
@@ -346,11 +388,23 @@ macOS peut garder les préférences en mémoire. Pour les effacer de façon fiab
 
 Ces étapes ne suppriment pas les autorisations listées dans les Réglages Système, les notifications déjà reçues, tes sauvegardes, ni les captures et fichiers convertis enregistrés dans tes propres dossiers.
 
+## Passer de la 3.3.3 à cette version
+
+Remplace l’app : NotchLoft garde ton historique, tes favoris, tes collections, tes rappels, tes raccourcis, tes fichiers, tes statistiques et tes réglages. Il n’y a rien à convertir. Après la mise à jour :
+
+- l’apparence est nouvelle, dans le style **Premium Minimal**. Pour en changer, va dans **Ouverture et apparence** ;
+- tout ce qui concerne les agents IA est désactivé ;
+- macOS peut redemander ses autorisations, comme après chaque mise à jour.
+
+Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` en lieu sûr. Pour revenir en arrière, quitte NotchLoft et réinstalle la [version 3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3) : elle lit les mêmes fichiers et ignore ce qu’elle ne connaît pas. Déconnecte d’abord tes agents, car la 3.3.3 ne sait pas le faire.
+
 ## Limites
 
 - **Pas de notarisation par Apple :** macOS peut bloquer le [premier lancement](#premier-lancement), et redemander les autorisations après une mise à jour.
 - **macOS uniquement :** NotchLoft est actuellement disponible sur macOS et ne prend pas en charge la synchronisation iCloud.
 - **Accessibilité nécessaire** pour le collage automatique et les raccourcis de texte.
+- **Agents IA :** seulement Claude Code et Codex. Les sessions déjà ouvertes au moment de la connexion, ou qui tournent sur un autre ordinateur, peuvent ne pas apparaître. Un agent arrêté brutalement peut rester indiqué comme actif un moment.
+- **Les quotas dépendent des fournisseurs :** un changement dans Claude Code ou Codex peut les rendre indisponibles jusqu’à une mise à jour de NotchLoft.
 - **Certaines captures ne peuvent pas arriver dans l’étendoir :** celles envoyées directement à une app comme Mail ou Messages ne sont ni enregistrées dans un fichier, ni copiées dans le presse-papiers.
 - **L’étendoir reconnaît les captures à leur nom de fichier :** les noms par défaut de macOS en français, anglais, allemand, espagnol et italien, et ceux de CleanShot.
 

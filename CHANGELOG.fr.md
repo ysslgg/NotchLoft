@@ -1,0 +1,41 @@
+# Journal des versions
+
+[English](CHANGELOG.md) · **Français**
+
+## 4.0 (pas encore publiée)
+
+### Nouveautés
+
+- **Deux styles visuels** : Premium Minimal et Liquid Glass, pour l’encoche, la bibliothèque, le menu et le tutoriel. Les deux suivent les réglages de macOS pour les animations, la transparence et le contraste.
+- **Agents IA** : vois à côté de l’encoche quand Claude Code ou Codex travaille, a besoin de toi, a fini ou a échoué. Une page montre toutes les sessions. C’est facultatif, et tu connectes ou déconnectes chaque agent depuis NotchLoft.
+- **Quotas** : vois ce qu’il te reste sur tes quotas Claude et Codex, quand ils repartent, et reçois des alertes à 20 %, 10 %, 5 % et 0 %. Désactivé par défaut.
+- **Effacement au choix** : l’historique du presse-papiers, l’étendoir, ou les deux. NotchLoft dit ce qui part et ce qui reste avant que tu confirmes.
+- Nouvelles icônes, annonces plus claires et carte Pomodoro redessinée.
+
+### Changements
+
+- Une capture retirée de l’étendoir le reste après la réouverture de NotchLoft.
+- Le dépôt garde les fichiers d’un disque débranché et les montre de nouveau quand le disque revient.
+- Dépose un fichier n’importe où sur l’encoche visible, même quand elle montre un agent ou le minuteur.
+
+### Corrections
+
+- Si un fichier enregistré est abîmé, NotchLoft garde les éléments lisibles et met l’original de côté au lieu de repartir de zéro.
+- Davantage de clés, de jetons et de mots de passe sont reconnus et masqués.
+- **Mettre en pause** empêche aussi l’étendoir de garder les captures copiées dans le presse-papiers.
+- Copier un enregistrement d’écran depuis l’étendoir copie le fichier.
+- Annuler un rappel ne demande plus d’autorisation, et **Ce soir** et **Demain matin** gardent la bonne heure lors du passage à l’heure d’été ou d’hiver.
+- Les statistiques Pomodoro suivent un changement de fuseau horaire.
+- Une conversion s’arrête quand tu quittes NotchLoft.
+- Le panneau des réglages tient sur les petits écrans.
+- NotchLoft n’ouvre que des liens GitHub pour les mises à jour.
+
+### En interne
+
+- Plus aucun avertissement du compilateur avec les vérifications strictes de Swift sur les tâches simultanées.
+- Les captures sont lues et converties en arrière-plan.
+- Les options d’essai ne font plus partie de l’app publiée.
+
+## Versions précédentes
+
+Consulte les [versions publiées sur GitHub](https://github.com/ysslgg/NotchLoft/releases).
