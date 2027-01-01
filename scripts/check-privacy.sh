@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Refuse une app, un ZIP, un DMG ou un dossier qui contient des traces du Mac qui l'a fabriqué :
 # chemins personnels, nom de session, adresse e-mail, secrets, fichiers inattendus.
-# Usage : scripts/check-privacy.sh dist/NotchLoft.app [dist/NotchLoft.dmg dist/NotchLoft.zip …]
+# Usage : scripts/check-privacy.sh dist/Vela.app [dist/Vela.dmg dist/Vela.zip …]
 set -euo pipefail
 export LC_ALL=C
 
@@ -17,13 +17,13 @@ BAD=0
 fail() { echo "  ✗ $*" >&2; BAD=1; }
 
 # Tout ce que l'app a le droit de contenir. Un fichier de plus arrête la fabrication.
-ALLOWED='^Contents/(Info\.plist|MacOS/NotchLoft|Helpers/notchloft-hook|Resources/AppIcon\.icns|Resources/(en|fr)\.lproj/InfoPlist\.strings|_CodeSignature/CodeResources)$'
+ALLOWED='^Contents/(Info\.plist|MacOS/Vela|Helpers/vela-hook|Resources/(AppIcon|VelaGlass)\.icns|Resources/(en|fr)\.lproj/InfoPlist\.strings|_CodeSignature/CodeResources)$'
 
 # Ce qui ne doit apparaître dans aucun fichier, programmes compris.
 PATTERNS=(
     '[/:]?Users[/:][A-Za-z0-9._-]+[/:]'
     '/home/[A-Za-z0-9._-]+/'
-    '[/:](tmp|var[/:]folders)[/:](?!NotchLoft-dmg)[A-Za-z0-9._-]+'   # sauf le dossier neutre de make-dmg.sh
+    '[/:](tmp|var[/:]folders)[/:](?!Vela-dmg)[A-Za-z0-9._-]+'   # sauf le dossier neutre de make-dmg.sh
     '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.(com|fr|net|org|io|dev|me)'
     'sk-(ant|proj|live)-[A-Za-z0-9_-]{8,}'
     'gh[pousr]_[A-Za-z0-9]{20,}'
@@ -57,7 +57,7 @@ scan_app() {
     done < <(find "$app" ! -type d)
     # Attributs étendus : macOS y range parfois la provenance d'un fichier.
     if xattr -lr "$app" 2>/dev/null | grep -aE 'kMDItemWhereFroms|quarantine' >/dev/null; then fail "attributs de provenance"; fi
-    for f in "$app/Contents/MacOS/NotchLoft" "$app/Contents/Helpers/notchloft-hook"; do
+    for f in "$app/Contents/MacOS/Vela" "$app/Contents/Helpers/vela-hook"; do
         [ -f "$f" ] || { fail "programme manquant : ${f#"$app"/}"; continue; }
         if nm -ap "$f" 2>/dev/null | grep -E ' (OSO|SO) +[^ ]' >/dev/null; then fail "symboles de débogage dans $(basename "$f")"; fi
     done
@@ -72,21 +72,21 @@ for target in "$@"; do
             echo "▸ $(basename "$target")"
             dir="$WORK/zip$RANDOM"; mkdir "$dir"; ditto -xk "$target" "$dir"
             scan_file "$target" "$(basename "$target")"
-            while IFS= read -r f; do fail "fichier inattendu dans le ZIP : $f"; done < <(cd "$dir" && find . -mindepth 1 -maxdepth 1 ! -name NotchLoft.app)
-            scan_app "$dir/NotchLoft.app" ;;
+            while IFS= read -r f; do fail "fichier inattendu dans le ZIP : $f"; done < <(cd "$dir" && find . -mindepth 1 -maxdepth 1 ! -name Vela.app)
+            scan_app "$dir/Vela.app" ;;
         *.dmg)
             echo "▸ $(basename "$target")"
             dir="$WORK/dmg$RANDOM"; mkdir "$dir"
             hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$dir" "$target"; MOUNTS+=("$dir")
             while IFS= read -r f; do
                 case "$f" in
-                    ./NotchLoft.app|./Applications|./.VolumeIcon.icns|./.background|./.fseventsd|./.Trashes) ;;
+                    ./Vela.app|./Applications|./.VolumeIcon.icns|./.background|./.fseventsd|./.Trashes) ;;
                     ./.DS_Store) ;;
                     *) fail "fichier inattendu dans le DMG : $f" ;;
                 esac
             done < <(cd "$dir" && find . -mindepth 1 -maxdepth 1)
-            while IFS= read -r f; do scan_file "$f" "${f#"$dir"/}"; done < <(find "$dir" -type f ! -path "$dir/NotchLoft.app/*" 2>/dev/null)
-            scan_app "$dir/NotchLoft.app" ;;
+            while IFS= read -r f; do scan_file "$f" "${f#"$dir"/}"; done < <(find "$dir" -type f ! -path "$dir/Vela.app/*" 2>/dev/null)
+            scan_app "$dir/Vela.app" ;;
         *)
             echo "▸ $(basename "$target")"
             while IFS= read -r f; do scan_file "$f" "$f"; done < <(find "$target" -type f) ;;

@@ -1,6 +1,6 @@
 import Darwin
 
-/// Le processus de l'agent qui a lancé ce programme, pour que NotchLoft remarque sa disparition.
+/// Le processus de l'agent qui a lancé ce programme, pour que Vela remarque sa disparition.
 /// L'agent passe parfois par un interpréteur de commandes : on remonte jusqu'au premier ancêtre qui n'en est pas un.
 package enum AgentCaller {
     private static let shells: Set<String> = ["sh", "bash", "zsh", "dash", "ksh", "fish", "tcsh", "csh", "env"]

@@ -2,6 +2,22 @@
 
 [English](CHANGELOG.md) · **Français**
 
+## À venir
+
+**NotchLoft s’appelle désormais Vela.** C’est la même app, avec les mêmes données : ouvre-la une fois, et elle prend la suite de NotchLoft.
+
+### Nouveautés
+
+- **Un nouveau nom et une nouvelle icône**, dans l’app, la barre des menus, le Finder, les demandes d’autorisation et l’image disque.
+- **Deux icônes au choix**, Premium Minimal ou Liquid Glass, dans **Ouverture et apparence → Icône de Vela**. Ce choix ne dépend pas du style visuel. Le Finder montre toujours Premium Minimal.
+
+### À savoir
+
+- Pour macOS, `Vela.app` est une nouvelle app. À sa première ouverture, elle quitte NotchLoft, reprend ses données et ses réglages, puis propose de mettre l’ancienne app à la corbeille.
+- macOS redemande ses autorisations, pour Vela. Si NotchLoft s’ouvrait à la connexion, réactive cette option.
+- Tes données passent dans `~/Library/Application Support/Vela Notch`. Un lien reste à l’ancien emplacement : NotchLoft 4.0.0 les retrouve si tu y reviens.
+- Les agents connectés avec la 4.0.0 le restent.
+
 ## 4.0.0 (1er janvier 2027)
 
 ### Nouveautés
@@ -43,4 +59,4 @@
 
 ## Versions précédentes
 
-Consulte les [versions publiées sur GitHub](https://github.com/ysslgg/NotchLoft/releases).
+Consulte les [versions publiées sur GitHub](https://github.com/ysslgg/Vela/releases).

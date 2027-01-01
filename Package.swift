@@ -2,25 +2,25 @@
 import PackageDescription
 
 let package = Package(
-    name: "NotchLoft",
+    name: "Vela",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "NotchLoft", targets: ["NotchLoft"]),
-        .executable(name: "notchloft-hook", targets: ["NotchLoftHook"]),
+        .executable(name: "Vela", targets: ["Vela"]),
+        .executable(name: "vela-hook", targets: ["VelaHook"]),
     ],
     targets: [
         // Langage commun à l'app et au programme que lancent les agents IA.
         .target(name: "AgentBridge", path: "Sources/AgentBridge"),
-        .executableTarget(name: "NotchLoftHook", dependencies: ["AgentBridge"], path: "Sources/NotchLoftHook"),
+        .executableTarget(name: "VelaHook", dependencies: ["AgentBridge"], path: "Sources/VelaHook"),
         .executableTarget(
-            name: "NotchLoft",
+            name: "Vela",
             dependencies: ["AgentBridge"],
-            path: "Sources/NotchLoft"
+            path: "Sources/Vela"
         ),
         .testTarget(
-            name: "NotchLoftTests",
-            dependencies: ["NotchLoft", "AgentBridge"],
-            path: "Tests/NotchLoftTests"
+            name: "VelaTests",
+            dependencies: ["Vela", "AgentBridge"],
+            path: "Tests/VelaTests"
         )
     ]
 )

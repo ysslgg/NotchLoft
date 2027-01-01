@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-// Ce que NotchLoft et son petit programme intermédiaire ont en commun : de quoi nommer un agent, une session, une erreur.
+// Ce que Vela et son petit programme intermédiaire ont en commun : de quoi nommer un agent, une session, une erreur.
 // Aucun de ces types ne peut contenir un message, du code ou un chemin.
 
 /// Les agents suivis. En ajouter un : un cas ici, son adaptateur dans AgentProviders.swift, sa connexion dans AgentConnection.swift.
