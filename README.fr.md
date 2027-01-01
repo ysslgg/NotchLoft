@@ -9,10 +9,10 @@
 Survole l’encoche pour retrouver tes copies récentes, tes dernières captures et les fichiers mis de côté.<br>
 Éloigne le pointeur, et elle redevient une simple encoche.
 
-[![Télécharger Vela pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg)
+[![Télécharger Vela pour macOS](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg)
 
-[![Dernière version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?label=version&color=343943)](https://github.com/ysslgg/NotchLoft/releases/latest)
-[![Nombre de téléchargements](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=t%C3%A9l%C3%A9chargements&color=343943)](https://github.com/ysslgg/NotchLoft/releases)
+[![Dernière version](https://img.shields.io/github/v/release/ysslgg/Vela?label=version&color=343943)](https://github.com/ysslgg/Vela/releases/latest)
+[![Nombre de téléchargements](https://img.shields.io/github/downloads/ysslgg/Vela/total?label=t%C3%A9l%C3%A9chargements&color=343943)](https://github.com/ysslgg/Vela/releases)
 ![Nécessite macOS 14 ou plus récent](https://img.shields.io/badge/macOS-14%2B-343943)
 ![Compatible avec les puces Apple et Intel](https://img.shields.io/badge/puces%20Apple%20%7C%20Intel-343943)
 
@@ -39,7 +39,7 @@ Survole l’encoche pour retrouver tes copies récentes, tes dernières captures
 
 **Configuration requise :** macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel. Sur un Mac sans encoche, place le pointeur en haut de l’écran, au centre : Vela en dessine une, puis la masque quand il n’a rien à montrer.
 
-1. Télécharge [Vela.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg).
+1. Télécharge [Vela.dmg](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg).
 2. Ouvre-le et glisse **Vela** dans **Applications**.
 3. Ouvre Vela. Si macOS le bloque, consulte [Premier lancement](#premier-lancement).
 4. Suis le tutoriel d’une minute, puis survole l’encoche.
@@ -420,7 +420,7 @@ En coulisses, le fichier de l’app s’appelle toujours `NotchLoft.app`, et ses
 - macOS peut redemander ses autorisations, comme après chaque mise à jour. Elles peuvent encore apparaître sous le nom NotchLoft.
 - Si tu viens de la 3.3.3 ou d’une version antérieure, l’apparence est nouvelle, dans le style **Premium Minimal**, et tout ce qui concerne les agents IA est désactivé. Tu peux changer les deux dans le menu.
 
-Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` en lieu sûr. Pour revenir en arrière, quitte Vela et réinstalle la [version 4.0.0](https://github.com/ysslgg/NotchLoft/releases/tag/v4.0.0) ou la [3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3) : les deux lisent les mêmes fichiers et ignorent ce qu’elles ne connaissent pas. Avant de revenir à la 3.3.3, déconnecte tes agents, car elle ne sait pas le faire.
+Avant la mise à jour, tu peux copier `~/Library/Application Support/NotchLoft` en lieu sûr. Pour revenir en arrière, quitte Vela et réinstalle la [version 4.0.0](https://github.com/ysslgg/Vela/releases/tag/v4.0.0) ou la [3.3.3](https://github.com/ysslgg/Vela/releases/tag/v3.3.3) : les deux lisent les mêmes fichiers et ignorent ce qu’elles ne connaissent pas. Avant de revenir à la 3.3.3, déconnecte tes agents, car elle ne sait pas le faire.
 
 ## Limites
 

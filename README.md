@@ -9,10 +9,10 @@
 Hover over the notch to find your recent copies, your latest screenshots, and the files you set aside.<br>
 Move the pointer away, and it’s just a notch again.
 
-[![Download Vela for macOS](https://img.shields.io/badge/Download%20for%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg)
+[![Download Vela for macOS](https://img.shields.io/badge/Download%20for%20macOS-343943?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg)
 
-[![Latest version](https://img.shields.io/github/v/release/ysslgg/NotchLoft?label=version&color=343943)](https://github.com/ysslgg/NotchLoft/releases/latest)
-[![Total downloads](https://img.shields.io/github/downloads/ysslgg/NotchLoft/total?label=downloads&color=343943)](https://github.com/ysslgg/NotchLoft/releases)
+[![Latest version](https://img.shields.io/github/v/release/ysslgg/Vela?label=version&color=343943)](https://github.com/ysslgg/Vela/releases/latest)
+[![Total downloads](https://img.shields.io/github/downloads/ysslgg/Vela/total?label=downloads&color=343943)](https://github.com/ysslgg/Vela/releases)
 ![Requires macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-343943)
 ![Runs on Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%7C%20Intel-343943)
 
@@ -39,7 +39,7 @@ Move the pointer away, and it’s just a notch again.
 
 **Requirements:** macOS 14 Sonoma or later, on Apple silicon or Intel. On a Mac without a notch, move the pointer to the top center of the screen: Vela draws one there, and hides it again when it has nothing to show.
 
-1. Download [Vela.dmg](https://github.com/ysslgg/NotchLoft/releases/latest/download/Vela.dmg).
+1. Download [Vela.dmg](https://github.com/ysslgg/Vela/releases/latest/download/Vela.dmg).
 2. Open it and drag **Vela** into **Applications**.
 3. Open Vela. If macOS blocks it, see [First launch](#first-launch).
 4. Follow the one-minute tutorial, then hover over the notch.
@@ -420,7 +420,7 @@ Behind the scenes, the app file is still called `NotchLoft.app`, and its data st
 - macOS may ask for its permissions again, as after every update. They may still be listed under NotchLoft.
 - If you’re coming from 3.3.3 or earlier, the look is new, in the **Premium Minimal** style, and everything about AI agents is off. You can change both in the menu.
 
-Before updating, you can copy `~/Library/Application Support/NotchLoft` somewhere safe. To go back, quit Vela and reinstall [version 4.0.0](https://github.com/ysslgg/NotchLoft/releases/tag/v4.0.0) or [3.3.3](https://github.com/ysslgg/NotchLoft/releases/tag/v3.3.3): both read the same files and ignore what they don’t know. Before going back to 3.3.3, disconnect your agents, since it can’t do it.
+Before updating, you can copy `~/Library/Application Support/NotchLoft` somewhere safe. To go back, quit Vela and reinstall [version 4.0.0](https://github.com/ysslgg/Vela/releases/tag/v4.0.0) or [3.3.3](https://github.com/ysslgg/Vela/releases/tag/v3.3.3): both read the same files and ignore what they don’t know. Before going back to 3.3.3, disconnect your agents, since it can’t do it.
 
 ## Limitations
 

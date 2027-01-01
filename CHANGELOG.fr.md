@@ -58,4 +58,4 @@
 
 ## Versions précédentes
 
-Consulte les [versions publiées sur GitHub](https://github.com/ysslgg/NotchLoft/releases).
+Consulte les [versions publiées sur GitHub](https://github.com/ysslgg/Vela/releases).

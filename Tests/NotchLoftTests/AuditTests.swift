@@ -172,7 +172,7 @@ final class AuditClipTests {
 @Suite("Audit : mises à jour")
 struct AuditUpdateTests {
     @Test("Seule une adresse GitHub peut être ouverte", arguments: [
-        ("https://github.com/ysslgg/NotchLoft/releases/tag/v4", true), ("http://github.com/x", false), ("https://github.com.exemple.test/x", false),
+        ("https://github.com/ysslgg/Vela/releases/tag/v4", true), ("http://github.com/x", false), ("https://github.com.exemple.test/x", false),
         ("file:///Applications/Utilities/Terminal.app", false), ("https://exemple.test/NotchLoft.dmg", false)])
     func onlyGitHub(_ address: String, _ allowed: Bool) { #expect((UpdateChecker.safeURL(address) != nil) == allowed) }
 }

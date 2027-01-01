@@ -19,7 +19,7 @@ final class UpdateChecker: ObservableObject {
     static let isAvailable = true
     #endif
 
-    private let repo = "ysslgg/NotchLoft"
+    private let repo = "ysslgg/Vela"
     private var timer: Timer?
 
     var currentVersion: String {
