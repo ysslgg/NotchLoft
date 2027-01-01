@@ -82,28 +82,22 @@ enum VideoConv {
     static func export(_ input: URL, to out: URL, preset: String, type: AVFileType,
                        progress: @escaping @Sendable (Double) -> Void) async throws {
         let asset = AVURLAsset(url: input)
-        let compatible = AVAssetExportSession.exportPresets(compatibleWith: asset)
-        guard compatible.contains(preset) else { throw ConvError.failed("This video can't be exported in that format") }
+        guard await AVAssetExportSession.compatibility(ofExportPreset: preset, with: asset, outputFileType: type) else { throw ConvError.failed("This video can't be exported in that format") }
         guard let session = AVAssetExportSession(asset: asset, presetName: preset) else { throw ConvError.unsupported }
         session.outputURL = out
         session.outputFileType = type
         session.shouldOptimizeForNetworkUse = true
+        let job = VideoExport(session)
         let watcher = Task {
             while !Task.isCancelled {
-                progress(Double(session.progress))
+                progress(await job.progress)
                 try? await Task.sleep(nanoseconds: 200_000_000)
             }
         }
         defer { watcher.cancel() }
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-                session.exportAsynchronously { c.resume() }
-            }
-        } onCancel: { session.cancelExport() }
+        let failure = await withTaskCancellationHandler { await job.run() } onCancel: { Task { await job.cancel() } }
         if Task.isCancelled { try? FileManager.default.removeItem(at: out); throw ConvError.cancelled }
-        if session.status != .completed {
-            throw ConvError.failed(session.error?.localizedDescription ?? "Export failed")
-        }
+        if let failure { throw ConvError.failed(failure) }
     }
 
     static func extractAudio(_ input: URL, to out: URL, fmt: AudioConv.Fmt) async throws {
@@ -319,5 +313,27 @@ enum FFmpegConv {
 
     static func run(_ ff: String, _ input: URL, _ out: URL, args: [String]) async throws {
         try await Shell.check(ff, ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", input.path] + args + [out.path])
+    }
+}
+
+/// Seul à toucher à l'export : suivre sa progression et l'annuler passent par lui, pendant qu'il attend la fin.
+private actor VideoExport {
+    private let session: AVAssetExportSession
+    private var cancelled = false
+
+    init(_ session: sending AVAssetExportSession) { self.session = session }
+
+    var progress: Double { Double(session.progress) }
+
+    /// nil : terminé. Sinon, la raison de l'échec.
+    func run() async -> String? {
+        guard !cancelled else { return "Export failed" }
+        await withCheckedContinuation { c in session.exportAsynchronously { c.resume() } }
+        return session.status == .completed ? nil : session.error?.localizedDescription ?? "Export failed"
+    }
+
+    func cancel() {
+        cancelled = true
+        session.cancelExport()
     }
 }

@@ -31,23 +31,23 @@ enum NotchPage: String, CaseIterable, Identifiable {
     }
 
     /// Taille de l'encoche ouverte sur cette page.
-    var size: CGSize {
+    @MainActor var size: CGSize {
         switch self {
         case .clipboard, .shelf, .files:
             return CGSize(width: 640, height: ToolStyle.cardPageHeight(Settings.shared.clipCardSize.card.height))
         case .convert:
             // Vide : aussi compact que l'étendoir et le dépôt ; un fichier chargé agrandit la page.
-            let idle = MainActor.assumeIsolated { ToolsHub.shared.converter.phase == .idle }
+            let idle = ToolsHub.shared.converter.phase == .idle
             return idle ? NotchPage.files.size : CGSize(width: 640, height: ToolStyle.chromeHeight + 316)
         case .system: return CGSize(width: 640, height: ToolStyle.chromeHeight + 214)
         case .pomodoro: return CGSize(width: 640, height: ToolStyle.chromeHeight + 168)
         case .agents:
             // Juste la place des cartes : elles varient avec les quotas connus et les sessions dépliées.
-            return CGSize(width: 640, height: MainActor.assumeIsolated { AgentPageLayout.pageHeight(AgentActivity.shared.contentHeight) })
+            return CGSize(width: 640, height: AgentPageLayout.pageHeight(AgentActivity.shared.contentHeight))
         }
     }
 
-    var isEnabled: Bool {
+    @MainActor var isEnabled: Bool {
         let s = Settings.shared
         switch self {
         case .clipboard: return s.enableClipboard
@@ -60,5 +60,5 @@ enum NotchPage: String, CaseIterable, Identifiable {
         }
     }
 
-    static var enabled: [NotchPage] { allCases.filter(\.isEnabled) }
+    @MainActor static var enabled: [NotchPage] { allCases.filter { $0.isEnabled } }
 }

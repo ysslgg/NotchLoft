@@ -240,10 +240,10 @@ struct AgentConnection: Sendable {
     /// La copie que Codex utilise vraiment.
     private var codexInstalled: PluginFolder { codexFolder(codexCache.appendingPathComponent("\(Self.name)/\(Self.version)", isDirectory: true)) }
 
-    private static let codexMarket: [String: Any] = ["name": name, "plugins": [[
+    private static var codexMarket: [String: Any] { ["name": name, "plugins": [[
         "name": name, "category": "Productivity", "source": ["source": "local", "path": "./plugins/\(name)"],
         "policy": ["installation": "AVAILABLE", "authentication": "ON_INSTALL"],
-    ] as [String: Any]]]
+    ] as [String: Any]]] }
 
     fileprivate static func data(_ o: [String: Any]) throws -> Data {
         try JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])

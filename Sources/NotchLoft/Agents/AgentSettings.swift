@@ -41,13 +41,18 @@ struct AgentQuotaSettings: View {
     @State private var hasData = false
     @Environment(\.theme) private var theme
 
-    private var on: Bool { settings.quotaClaude || settings.quotaCodex }
+    /// Ce que cette version sait lire.
+    var supported = AgentQuotaSupport.providers
+
+    private var on: Bool { !settings.quotaOptions(supporting: supported).providers.isEmpty }
 
     var body: some View {
         VStack(spacing: 0) {
-            SwitchRow(tr("Claude quota"), isOn: $settings.quotaClaude)
+            if supported.contains(.claudeCode) { SwitchRow(tr("Claude quota"), isOn: $settings.quotaClaude) }
             SwitchRow(tr("ChatGPT quota (Codex)"), isOn: $settings.quotaCodex)
-            note(tr("To read them, NotchLoft briefly opens Claude Code or Codex, which use their own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times."))
+            note(!supported.contains(.claudeCode)
+                ? tr("To read it, NotchLoft briefly opens Codex, which uses its own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times.")
+                : tr("To read them, NotchLoft briefly opens Claude Code or Codex, which use their own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times."))
             if on {
                 Group {
                     RowDivider()
@@ -61,7 +66,7 @@ struct AgentQuotaSettings: View {
                     RowDivider()
                     SwitchRow(tr("Alerts in the notch"), isOn: Binding(get: { settings.announces(.quota) }, set: { settings.setAnnounces(.quota, $0) }))
                         .disabled(!settings.announcements)
-                    SwitchRow(tr("macOS notifications"), isOn: Binding(get: { settings.quotaNotifications }, set: setNotifications))
+                    SwitchRow(tr("macOS notifications"), isOn: Binding(get: { settings.quotaNotifications }, set: { setNotifications($0) }))
                     if refused {
                         HStack(spacing: Space.s) {
                             note(tr("macOS doesn't allow NotchLoft to send notifications."))

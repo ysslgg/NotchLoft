@@ -534,14 +534,9 @@ final class AnnouncementSources {
         announcer.post(a)
         // Batterie des écouteurs Bluetooth, quand macOS la connaît (lecture un peu lente : en arrière-plan).
         guard bluetooth else { return }
-        DispatchQueue.global(qos: .utility).async {
-            let battery = Self.bluetoothBattery(named: name)
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    guard let battery, AnnouncementSources.shared.lastOutput == id else { return }
-                    a.subtitle = battery
-                    Announcer.shared.update(a)
-                }
+        Task { [a] in
+            let battery = await withCheckedContinuation { c in
+                DispatchQueue.global(qos: .utility).async { c.resume(returning: Self.bluetoothBattery(named: name)) }
             }
             guard let battery, AnnouncementSources.shared.lastOutput == id else { return }
             var b = a

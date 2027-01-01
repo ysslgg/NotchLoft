@@ -561,3 +561,22 @@ final class AgentQuotaCenterTests {
         #expect(words.isSubset(of: ["claude", "code", "report", "alerted", "provider", "readAt", "windows", "id", "session", "percentUsed", "resetsAt", "scope", "unconfirmed", "level", "E"]), "\(words)")
     }
 }
+
+@MainActor
+@Suite("Quotas : version sans la lecture de Claude")
+struct AgentQuotaSupportTests {
+    @Test("Même activé dans une version précédente, Claude n'est ni lu ni proposé ; Codex reste")
+    func withoutClaude() throws {
+        let name = testDefaultsName()
+        let d = try #require(UserDefaults(suiteName: name))
+        defer { d.removePersistentDomain(forName: name) }
+        d.set(true, forKey: "quotaClaude"); d.set(true, forKey: "quotaCodex")
+        let s = Settings(d)
+        #expect(s.quotaOptions(supporting: [.codex]).providers == [.codex])
+        #expect(s.quotaOptions(supporting: Set(AgentProviderID.allCases)).providers == Set(AgentProviderID.allCases))
+        #expect(s.quotaOptions.providers == AgentQuotaSupport.providers)
+        #if NOTCHLOFT_NO_CLAUDE_QUOTA
+        #expect(AgentQuotaSupport.providers == [.codex])
+        #endif
+    }
+}

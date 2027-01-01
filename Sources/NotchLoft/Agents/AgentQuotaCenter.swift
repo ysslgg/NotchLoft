@@ -160,9 +160,9 @@ final class AgentQuotaCenter: ObservableObject {
     @Published private(set) var resting: Set<AgentProviderID> = []
 
     /// Rend faux si l'alerte n'a pas pu être montrée : elle sera proposée à la lecture suivante.
-    var deliver: (AgentQuotaAlert) -> Bool = { _ in true }
+    var deliver: @MainActor (AgentQuotaAlert) -> Bool = { _ in true }
 
-    var withdraw: (AgentProviderID) -> Void = { _ in }
+    var withdraw: @MainActor (AgentProviderID) -> Void = { _ in }
 
     private let readers: [AgentProviderID: AgentQuotaReader]
     private let store: AgentQuotaStore
@@ -394,7 +394,7 @@ final class AgentQuotaCenter: ObservableObject {
         let m = NWPathMonitor()
         m.pathUpdateHandler = { [weak self] p in
             let ok = p.status == .satisfied
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.pathChanged(ok) } }
+            DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.pathChanged(ok) } }
         }
         m.start(queue: .global(qos: .utility))
         path = m
@@ -402,7 +402,7 @@ final class AgentQuotaCenter: ObservableObject {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 if sleeping { return MainActor.assumeIsolated { self?.sleepChanged(true) } }
                 // Au réveil, le réseau met quelques secondes à revenir.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { MainActor.assumeIsolated { self?.sleepChanged(false) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in MainActor.assumeIsolated { self?.sleepChanged(false) } }
             }
         }
     }
@@ -417,7 +417,8 @@ final class AgentQuotaCenter: ObservableObject {
         #else
         let home = c.home
         #endif
-        return [ClaudeQuotaReader(program: AgentQuotaProgram(candidates: c.claudePrograms, team: "Q6L2SF6YDW"), home: home),
+        let all: [AgentQuotaReader] = [ClaudeQuotaReader(program: AgentQuotaProgram(candidates: c.claudePrograms, team: "Q6L2SF6YDW"), home: home),
                 CodexQuotaReader(program: AgentQuotaProgram(candidates: c.codexPrograms, team: "2DC432GLL2"), home: home)]
+        return all.filter { AgentQuotaSupport.providers.contains($0.provider) }
     }
 }

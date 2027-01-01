@@ -1,6 +1,7 @@
 import AppKit
 
 /// Cherche une version plus récente dans les releases GitHub du dépôt.
+@MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
 
@@ -28,7 +29,7 @@ final class UpdateChecker: ObservableObject {
     func startAutomaticChecks() {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
-            if Settings.shared.autoUpdateCheck { self?.check(manual: false) }
+            MainActor.assumeIsolated { if Settings.shared.autoUpdateCheck { self?.check(manual: false) } }
         }
         if Settings.shared.autoUpdateCheck { check(manual: false) }
     }
@@ -40,15 +41,16 @@ final class UpdateChecker: ObservableObject {
         request.timeoutInterval = 10
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("NotchLoft/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-        URLSession.shared.dataTask(with: request) { [weak self] data, _, _ in
-            let result = Self.parse(data)
-            DispatchQueue.main.async { self?.finish(result, manual: manual) }
-        }.resume()
+        Task {
+            let answer = try? await URLSession.shared.data(for: request)
+            // L'alerte attend une réponse : par la boucle d'événements, pour ne pas bloquer la file principale.
+            RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated { self.finish(Self.parse(answer?.0), manual: manual) } }
+        }
     }
 
-    private struct Release { let version: String; let page: URL; let dmg: URL? }
+    private struct Release: Sendable { let version: String; let page: URL; let dmg: URL? }
 
-    private static func parse(_ data: Data?) -> Release? {
+    private nonisolated static func parse(_ data: Data?) -> Release? {
         guard let data,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String,
@@ -60,7 +62,7 @@ final class UpdateChecker: ObservableObject {
     }
 
     /// L'app n'ouvre que GitHub, quoi que dise la réponse.
-    static func safeURL(_ s: String) -> URL? {
+    nonisolated static func safeURL(_ s: String) -> URL? {
         URL(string: s).flatMap { $0.scheme == "https" && $0.host == "github.com" ? $0 : nil }
     }
 
@@ -79,7 +81,7 @@ final class UpdateChecker: ObservableObject {
                 a.informativeText = tr("You are using version %@.", currentVersion)
                 a.addButton(withTitle: tr("Download"))
                 a.addButton(withTitle: tr("Later"))
-                if MainActor.assumeIsolated { WindowActivation.runAlert(a) } == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
+                if WindowActivation.runAlert(a) == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
             }
         } else {
             state = .upToDate
@@ -91,11 +93,11 @@ final class UpdateChecker: ObservableObject {
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text
-        _ = MainActor.assumeIsolated { WindowActivation.runAlert(a) }
+        _ = WindowActivation.runAlert(a)
     }
 
     /// Comparaison numérique composante par composante : 2.10.0 > 2.9.0.
-    static func isNewer(_ a: String, than b: String) -> Bool {
+    nonisolated static func isNewer(_ a: String, than b: String) -> Bool {
         let x = a.split(separator: ".").map { Int($0.filter(\.isNumber)) ?? 0 }
         let y = b.split(separator: ".").map { Int($0.filter(\.isNumber)) ?? 0 }
         for i in 0..<max(x.count, y.count) {

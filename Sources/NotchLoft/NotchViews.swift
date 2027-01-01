@@ -221,7 +221,7 @@ private struct NotchContent: View {
 
 /// Contenu de l'annonce d'une copie : aperçu du clip (couleur, miniature, icône) et coche.
 struct CopyFlash: View {
-    static let wing: CGFloat = 40
+    nonisolated static let wing: CGFloat = 40
     let item: ClipItem
     let store: ClipboardStore
     let notchWidth: CGFloat

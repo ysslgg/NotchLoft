@@ -81,12 +81,12 @@ final class MenuBarRoom: ObservableObject {
                 frames += items ?? []
             }
             if let front { frames += Self.items(of: front, attribute: kAXMenuBarAttribute) ?? [] }
-            let (l, r) = Self.room(around: band, frames: frames)
+            let (l, r) = Self.room(around: band, frames: frames), found = pids
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     let me = MenuBarRoom.shared
                     me.busy = false
-                    if full { me.extrasPIDs = pids }
+                    if full { me.extrasPIDs = found }
                     if abs(me.left - l) > 0.5 { me.left = l }
                     if abs(me.right - r) > 0.5 { me.right = r }
                 }

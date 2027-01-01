@@ -14,7 +14,7 @@ enum ClipStyle {
         if cal.isDateInToday(d) { return tr("Today") }
         if cal.isDateInYesterday(d) { return tr("Yesterday") }
         let f = DateFormatter()
-        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.locale = Locale(identifier: Localization.language.rawValue)
         f.setLocalizedDateFormatFromTemplate(cal.isDate(d, equalTo: Date(), toGranularity: .year) ? "EEEEdMMMM" : "dMMMMyyyy")
         // Seule la première lettre : en français, le mois ne prend pas de majuscule.
         return f.string(from: d).uppercasedFirst
@@ -22,6 +22,7 @@ enum ClipStyle {
 }
 
 /// Clip sous la souris. À part de `ClipBrowse` : seul le pied de page doit se redessiner au survol.
+@MainActor
 final class HoveredClip: ObservableObject {
     static let shared = HoveredClip()
     @Published var id: UUID?

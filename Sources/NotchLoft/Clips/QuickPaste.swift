@@ -107,7 +107,7 @@ final class QuickPaste {
             MainActor.assumeIsolated { QuickPaste.shared.close() }
         }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
-            MainActor.assumeIsolated { QuickPaste.shared.handle(e) ? nil : e }
+            MainActor.assumeIsolated { QuickPaste.shared.handle(e) } ? nil : e
         }
     }
 

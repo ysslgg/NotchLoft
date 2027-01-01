@@ -95,9 +95,9 @@ final class PomodoroTimer: ObservableObject {
     private let d: UserDefaults
     private let announcer: Announcer
 
-    init(defaults: UserDefaults = .standard, announcer: Announcer = .shared) {
+    init(defaults: UserDefaults = .standard, announcer: Announcer? = nil) {
         d = defaults
-        self.announcer = announcer
+        self.announcer = announcer ?? .shared
         history = (defaults.dictionary(forKey: "pomodoroHistory") as? [String: Int]) ?? [:]
         remaining = TimeInterval(Settings.shared.pomodoroFocus * 60)
         sessionLength = TimeInterval(Settings.shared.pomodoroFocus * 60)
@@ -402,7 +402,7 @@ final class PomodoroTimer: ObservableObject {
     var lastWeek: [Day] {
         let short = DateFormatter(), long = DateFormatter()
         for (f, format) in [(short, "EEEEE"), (long, "EEEE")] {
-            f.locale = Locale(identifier: Settings.shared.language.rawValue)
+            f.locale = Locale(identifier: Localization.language.rawValue)
             f.setLocalizedDateFormatFromTemplate(format)
         }
         return (0..<7).reversed().map { back in

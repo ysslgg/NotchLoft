@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 
 /// Envoie ⌘V (ou des retours arrière) à l'app au premier plan. Demande l'accès Accessibilité.
+@MainActor
 enum Paster {
     static var isTrusted: Bool { AXIsProcessTrusted() }
 
@@ -12,8 +13,8 @@ enum Paster {
         if AXIsProcessTrusted() { return true }
         if prompt && !asked {
             asked = true
-            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+            // Valeur de kAXTrustedCheckOptionPrompt, que le SDK déclare comme une variable globale modifiable.
+            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         }
         return false
     }

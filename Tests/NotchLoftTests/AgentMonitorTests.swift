@@ -151,7 +151,9 @@ final class AgentMonitorTests {
         let dir = directory, payload = message(.activity).encoded()
         let sent = await withTaskGroup(of: Int.self) { g in
             for _ in 0..<8 { g.addTask { (0..<100).reduce(0) { n, _ in n + (AgentSocketClient.send(payload, to: dir) ? 1 : 0) } } }
-            return await g.reduce(0, +)
+            var total = 0
+            for await n in g { total += n }
+            return total
         }
         // Sans aucune pause entre 800 envois, la file du système (128 places) peut en refuser : l'expéditeur le sait alors.
         #expect(sent >= 128)

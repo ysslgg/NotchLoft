@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Langues de l'interface : anglais par défaut, français en option (réglage dans le menu ♪).
 enum AppLanguage: String, CaseIterable, Identifiable {
@@ -14,13 +15,20 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 
 /// Traduit un texte écrit en anglais vers la langue choisie ; `args` remplit les %@, %d, %.1f…
 func tr(_ english: String, _ args: CVarArg...) -> String {
-    let lang = Settings.shared.language
+    let lang = Localization.language
     let format = lang == .fr ? (Localization.fr[english] ?? english) : english
     guard !args.isEmpty else { return format }
     return String(format: format, locale: Locale(identifier: lang.rawValue), arguments: args)
 }
 
 enum Localization {
+    /// Langue en cours, lisible depuis tous les fils : des messages sont écrits pendant une conversion ou une lecture en arrière-plan.
+    static var language: AppLanguage { current.withLock { $0 } }
+    private static let current = OSAllocatedUnfairLock(initialState: saved(in: .standard))
+
+    static func saved(in d: UserDefaults) -> AppLanguage { AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .en }
+    static func use(_ l: AppLanguage) { current.withLock { $0 = l } }
+
     static let fr: [String: String] = [
         // Tutoriel
         "Look it up": "Cherche",
@@ -774,6 +782,7 @@ enum Localization {
         "Refresh quotas": "Actualiser les quotas",
         "Session": "Session",
         "Sign in to %@": "Connecte-toi à %@",
+        "To read it, NotchLoft briefly opens Codex, which uses its own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times.": "Pour le lire, NotchLoft ouvre un instant Codex, qui utilise sa propre connexion et Internet. Il ne voit ni ton compte, ni tes messages, ni tes mots de passe, et ne garde que des pourcentages et des heures.",
         "To read them, NotchLoft briefly opens Claude Code or Codex, which use their own sign-in and the Internet. It never sees your account, your messages or your passwords, and keeps only percentages and times.": "Pour les lire, NotchLoft ouvre brièvement Claude Code ou Codex, qui utilisent leur propre connexion et Internet. Il ne voit ni ton compte, ni tes messages, ni tes mots de passe, et ne garde que des pourcentages et des heures.",
         "Incompatible format": "Format incompatible",
         "left": "restants",

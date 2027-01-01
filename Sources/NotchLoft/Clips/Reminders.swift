@@ -82,7 +82,7 @@ final class ClipReminders: NSObject, UNUserNotificationCenterDelegate {
 
     static func format(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.locale = Locale(identifier: Localization.language.rawValue)
         f.doesRelativeDateFormatting = true
         f.dateStyle = .short
         f.timeStyle = .short

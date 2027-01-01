@@ -85,6 +85,7 @@ struct LoginItem {
 }
 
 /// Réglages personnalisables, enregistrés dans UserDefaults.
+@MainActor
 final class Settings: ObservableObject {
     static let shared = Settings()
     private let d: UserDefaults
@@ -115,11 +116,14 @@ final class Settings: ObservableObject {
 
     static let quotaIntervals = [15, 30, 60]
 
-    var quotaOptions: AgentQuotaOptions {
+    var quotaOptions: AgentQuotaOptions { quotaOptions(supporting: AgentQuotaSupport.providers) }
+
+    func quotaOptions(supporting supported: Set<AgentProviderID>) -> AgentQuotaOptions {
         var o = AgentQuotaOptions()
         guard enableAgents else { return o }
         if quotaClaude { o.providers.insert(.claudeCode) }
         if quotaCodex { o.providers.insert(.codex) }
+        o.providers.formIntersection(supported)
         o.automatic = quotaAuto
         o.interval = TimeInterval(quotaInterval * 60)
         // Sans moyen de prévenir, aucun seuil n'est retenu comme déjà signalé.
@@ -137,7 +141,12 @@ final class Settings: ObservableObject {
     /// Page affichée à l'ouverture : « last » (la dernière utilisée) ou le nom d'une page.
     @Published var openPage: String { didSet { d.set(openPage, forKey: "openPage") } }
     /// Langue de l'app : anglais par défaut, français en option.
-    @Published var language: AppLanguage { didSet { d.set(language.rawValue, forKey: "language") } }
+    @Published var language: AppLanguage {
+        didSet {
+            d.set(language.rawValue, forKey: "language")
+            if d === UserDefaults.standard { Localization.use(language) }
+        }
+    }
     @Published var animateArrivals: Bool { didSet { d.set(animateArrivals, forKey: "animateArrivals") } }
     /// Réglage de macOS, pas de l'app : sans la vignette flottante, macOS enregistre la capture tout de suite et elle
     /// arrive aussitôt dans l'étendoir. Avec, il la garde de côté ~5 s, dans un dossier qui nous est fermé.
@@ -236,7 +245,7 @@ final class Settings: ObservableObject {
         animateCopies = bool("animateCopies")
         announcements = bool("announcements")
         fullChargeLevel = int("fullChargeLevel", 100, 50...100)
-        language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .en
+        language = Localization.saved(in: d)
         openPage = d.string(forKey: "openPage") ?? "last"
         systemHero = d.string(forKey: "systemHero") ?? "battery"
         enableFiles = bool("enableFiles")

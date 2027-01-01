@@ -301,7 +301,7 @@ final class ClipboardStore: ObservableObject {
     private func recognize(_ id: UUID) {
         let url = blobURL(id, "png")
         // File à part : l'OCR peut être long, il ne doit pas retarder les enregistrements.
-        DispatchQueue.global(qos: .utility).async {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
                   let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return }
             let req = VNRecognizeTextRequest()

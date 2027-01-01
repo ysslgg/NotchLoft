@@ -70,9 +70,9 @@ struct MenuPanel: View {
 
     /// Referme le panneau puis ouvre une autre fenêtre (collage rapide, bibliothèque, accueil…), une fois le
     /// panneau parti pour qu'elle ne se referme pas aussitôt.
-    private func run(_ action: @escaping () -> Void) {
+    private func run(_ action: @escaping @MainActor @Sendable () -> Void) {
         MenuPanelController.shared.close()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: action)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { MainActor.assumeIsolated { action() } }
     }
 
     // MARK: En-tête
@@ -115,7 +115,7 @@ struct MenuPanel: View {
 
     @ViewBuilder private func content(for s: MenuSection) -> some View {
         switch s {
-        case .clipboard: ClipboardSettings(run: run)
+        case .clipboard: ClipboardSettings { run($0) }
         case .tools: toolsSection
         case .appearance: appearanceSection
         case .pomodoro: pomodoroSection
@@ -278,7 +278,7 @@ struct MenuPanel: View {
 /// D'abord ce qu'on change souvent. Le reste, réglé une fois pour toutes, se déplie sur place.
 private struct ClipboardSettings: View {
     /// Referme le menu avant d'agir.
-    let run: (@escaping () -> Void) -> Void
+    let run: (@escaping @MainActor @Sendable () -> Void) -> Void
     @ObservedObject private var settings = Settings.shared
     @State private var showsMore = false
     @Environment(\.theme) private var theme

@@ -416,7 +416,7 @@ private struct AgentGauge: View {
 /// jauge : vide, elle passerait pour un quota épuisé.
 struct AgentQuotaView: View {
     /// Part restante à partir de laquelle la couleur alerte.
-    static let low = 10
+    nonisolated static let low = 10
 
     let quota: AgentQuotaLine
     let now: Date

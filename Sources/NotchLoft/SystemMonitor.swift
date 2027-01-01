@@ -19,6 +19,7 @@ struct BatteryInfo: Equatable {
 
 /// Batterie, processeur, mémoire et disque. Ne mesure que lorsque la page est affichée.
 /// Toutes les valeurs sont regroupées et arrondies : la vue n'est mise à jour que si quelque chose change.
+@MainActor
 final class SystemMonitor: ObservableObject {
     struct Stats: Equatable {
         var battery = BatteryInfo()
@@ -66,12 +67,15 @@ final class SystemMonitor: ObservableObject {
     func start() {
         refresh()
         timer?.invalidate()
-        let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
+        let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
         t.tolerance = 0.4
         RunLoop.main.add(t, forMode: .common)
         timer = t
         // La charge du processeur se mesure entre deux lectures : la deuxième vient vite, pour ne pas laisser un tiret.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in if self?.timer === t { self?.refresh() } }
+        let mine = ObjectIdentifier(t)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            MainActor.assumeIsolated { if let self, self.timer.map(ObjectIdentifier.init) == mine { self.refresh() } }
+        }
     }
 
     func stop() {
@@ -199,7 +203,9 @@ final class SystemMonitor: ObservableObject {
             }
         }
         guard r == KERN_SUCCESS else { return }
-        let page = Double(vm_kernel_page_size)
+        var size = vm_size_t()
+        guard host_page_size(mach_host_self(), &size) == KERN_SUCCESS else { return }
+        let page = Double(size)
         let used = (Double(stats.active_count) + Double(stats.wire_count) + Double(stats.compressor_page_count)) * page
         let total = Double(ProcessInfo.processInfo.physicalMemory)
         n.memoryTotalGB = total / 1_073_741_824

@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -66,7 +67,7 @@ final class ConverterModel: ObservableObject {
         runningLabel = target.label
         progress = 0
         phase = .running
-        task = Task {
+        task = Task { [self] in
             do {
                 let made = try await ConvEngine.convert(urls, with: target, progress: { [weak self] p in
                     Task { @MainActor in if let self, self.current == mine { self.progress = p } }
@@ -122,16 +123,15 @@ final class ConverterModel: ObservableObject {
 }
 
 /// Lit les fichiers d'un glisser-déposer.
-func loadFileURLs(from providers: [NSItemProvider], completion: @escaping ([URL]) -> Void) {
+func loadFileURLs(from providers: [NSItemProvider], completion: @escaping @MainActor @Sendable ([URL]) -> Void) {
     let group = DispatchGroup()
-    let lock = NSLock()
-    var urls: [URL] = []
+    let urls = OSAllocatedUnfairLock<[URL]>(initialState: [])
     for p in providers {
         group.enter()
         _ = p.loadObject(ofClass: URL.self) { url, _ in
-            if let url, url.isFileURL { lock.lock(); urls.append(url); lock.unlock() }
+            if let url, url.isFileURL { urls.withLock { $0.append(url) } }
             group.leave()
         }
     }
-    group.notify(queue: .main) { completion(urls.sorted { $0.path < $1.path }) }
+    group.notify(queue: .main) { MainActor.assumeIsolated { completion(urls.withLock { $0 }.sorted { $0.path < $1.path }) } }
 }

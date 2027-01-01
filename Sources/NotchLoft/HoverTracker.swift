@@ -4,6 +4,7 @@ import SwiftUI
 /// Position de la souris dans les coordonnées de la fenêtre de l'encoche (origine en haut à gauche).
 /// Alimentée par le suivi de souris du contrôleur : `onHover` de SwiftUI reste muet tant que l'app
 /// n'est pas active, ce qui est toujours le cas ici (ni Dock, ni fenêtre au premier plan).
+@MainActor
 final class MouseHub: ObservableObject {
     static let shared = MouseHub()
     @Published var location = CGPoint(x: -10_000, y: -10_000)

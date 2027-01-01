@@ -38,7 +38,7 @@ final class ClipBrowse: ObservableObject {
 enum ClipFormat {
     static func relative(_ date: Date) -> String {
         let f = RelativeDateTimeFormatter()
-        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.locale = Locale(identifier: Localization.language.rawValue)
         f.unitsStyle = .short
         if Date().timeIntervalSince(date) < 30 { return tr("now") }
         return f.localizedString(for: date, relativeTo: Date())
@@ -47,7 +47,7 @@ enum ClipFormat {
     /// Heure de la copie, dans la langue de l'app : « 19:52 » ou « 7:52 PM ».
     static func time(_ date: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.locale = Locale(identifier: Localization.language.rawValue)
         f.dateStyle = .none
         f.timeStyle = .short
         return f.string(from: date)
@@ -55,7 +55,7 @@ enum ClipFormat {
 
     /// Taille lisible, dans la langue de l'app (et non celle du Mac) : « 213 KB » ou « 213 Ko ».
     static func bytes(_ n: Int) -> String {
-        let fr = Settings.shared.language == .fr
+        let fr = Localization.language == .fr
         let units = fr ? ["octets", "Ko", "Mo", "Go", "To"] : ["bytes", "KB", "MB", "GB", "TB"]
         var v = Double(n), i = 0
         while v >= 1000 && i < units.count - 1 { v /= 1000; i += 1 }

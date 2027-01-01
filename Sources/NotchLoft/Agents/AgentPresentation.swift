@@ -295,7 +295,7 @@ enum AgentText {
     /// « aujourd'hui à 05:30 », « demain à 05:30 », « dim. 3 janv. à 13:00 ».
     static func resetDate(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.locale = Locale(identifier: Localization.language.rawValue)
         f.calendar = calendar
         f.timeZone = calendar.timeZone
         f.setLocalizedDateFormatFromTemplate("Hmm")
@@ -311,7 +311,7 @@ enum AgentText {
     /// « à 14:32 », « hier à 18:05 », « le 24 déc. ».
     static func readAt(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: Settings.shared.language.rawValue)
+        f.locale = Locale(identifier: Localization.language.rawValue)
         f.calendar = calendar
         f.timeZone = calendar.timeZone
         f.setLocalizedDateFormatFromTemplate("Hmm")

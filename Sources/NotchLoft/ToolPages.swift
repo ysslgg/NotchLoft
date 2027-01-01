@@ -493,6 +493,7 @@ struct FilesDragSource: NSViewRepresentable {
     }
 
     /// Indépendante de la vue : la page peut être remplacée par le choix de dépôt pendant le glissement.
+    @MainActor
     private final class Source: NSObject, NSDraggingSource {
         static let shared = Source()
         func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {

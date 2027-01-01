@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compile l'app Swift et assemble NotchLoft.app.
-# UNIVERSAL=1 ./build.sh  -> binaire arm64 + x86_64
+# UNIVERSAL=1 ./build.sh     -> binaire arm64 + x86_64
+# CLAUDE_QUOTA=0 ./build.sh  -> sans la lecture des quotas Claude (celle de Codex reste)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -10,7 +11,11 @@ APP="$ROOT/dist/NotchLoft.app"
 echo "▸ Compilation Swift"
 ARCHS=()
 if [ "${UNIVERSAL:-0}" = "1" ]; then ARCHS=(--arch arm64 --arch x86_64); fi
-swift build -c release ${ARCHS[@]+"${ARCHS[@]}"}
+FLAGS=()
+if [ "${CLAUDE_QUOTA:-1}" = "0" ]; then FLAGS+=(-Xswiftc -DNOTCHLOFT_NO_CLAUDE_QUOTA); echo "  sans la lecture des quotas Claude"; fi
+# Chaque variante a son dossier de compilation : la version distribuée ne reprend rien d'une version d'essai.
+if [ ${#FLAGS[@]} -gt 0 ]; then ARCHS+=(--scratch-path "$ROOT/.build/variante-0${CLAUDE_QUOTA:-1}"); fi
+swift build -c release ${ARCHS[@]+"${ARCHS[@]}"} ${FLAGS[@]+"${FLAGS[@]}"}
 BIN_DIR="$(swift build -c release ${ARCHS[@]+"${ARCHS[@]}"} --show-bin-path)"
 
 echo "▸ Assemblage de l'app"

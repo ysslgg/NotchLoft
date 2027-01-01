@@ -94,6 +94,16 @@ protocol AgentQuotaReader: Sendable {
     func read() async -> AgentQuotaState
 }
 
+/// Fournisseurs dont cette version lit les quotas. `CLAUDE_QUOTA=0 ./build.sh` prépare une version sans ceux de Claude : le
+/// réglage n'apparaît pas, et Claude Code n'est jamais lancé pour ça. Suivre son activité reste possible.
+enum AgentQuotaSupport {
+    #if NOTCHLOFT_NO_CLAUDE_QUOTA
+    static let providers: Set<AgentProviderID> = [.codex]
+    #else
+    static let providers = Set(AgentProviderID.allCases)
+    #endif
+}
+
 extension AgentProviderID {
     /// Le nom de l'abonnement, pas celui du programme.
     var service: String { self == .claudeCode ? "Claude" : "ChatGPT" }
