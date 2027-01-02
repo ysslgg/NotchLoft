@@ -23,7 +23,7 @@ Survole l’encoche pour retrouver ce que tu as copié, capturé ou mis de côt�
 </div>
 
 > [!NOTE]
-> **Vela est le nouveau nom de NotchLoft**, et la [mise à jour](#passer-de-notchloft-à-vela) gardera toutes tes données. Jusqu’à la première version sous ce nom, le téléchargement contient **NotchLoft 4.0.0** : la même app, avec l’ancien nom et l’ancienne icône. [Guide de la 4.0.0](https://github.com/ysslgg/Vela/blob/v4.0.0/README.fr.md)
+> **Vela est le nouveau nom de NotchLoft.** Tu utilises déjà NotchLoft ? La [mise à jour](#passer-de-notchloft-à-vela) garde toutes tes données.
 
 ## Ce que fait Vela
 
@@ -76,7 +76,7 @@ Choisis **Premium Minimal** ou **Liquid Glass** pour l’interface, et l’icôn
 Il te faut macOS 14 Sonoma ou plus récent, sur puce Apple ou Intel.
 
 1. Télécharge le DMG de la [dernière version](https://github.com/ysslgg/Vela/releases/latest).
-2. Ouvre-le et glisse **Vela** (**NotchLoft** dans la 4.0.0) dans **Applications**.
+2. Ouvre-le et glisse **Vela** dans **Applications**.
 3. Ouvre Vela. Si macOS le bloque, consulte [Premier lancement](#premier-lancement).
 4. Suis le tutoriel d’une minute, puis survole l’encoche.
 

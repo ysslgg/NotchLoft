@@ -23,7 +23,7 @@ Move the pointer away, and it’s just a notch again.
 </div>
 
 > [!NOTE]
-> **Vela is the new name of NotchLoft**, and [updating](#updating-from-notchloft) will keep all your data. Until the first release under the new name, the download is **NotchLoft 4.0.0**: the same app, with the old name and icon. [Guide for 4.0.0](https://github.com/ysslgg/Vela/blob/v4.0.0/README.md)
+> **Vela is the new name of NotchLoft.** Already using NotchLoft? [Updating](#updating-from-notchloft) keeps all your data.
 
 ## What it does
 
@@ -76,7 +76,7 @@ Pick **Premium Minimal** or **Liquid Glass** for the interface, and either icon 
 You need macOS 14 Sonoma or later, on Apple silicon or Intel.
 
 1. Download the DMG from the [latest release](https://github.com/ysslgg/Vela/releases/latest).
-2. Open it and drag **Vela** (**NotchLoft** in 4.0.0) into **Applications**.
+2. Open it and drag **Vela** into **Applications**.
 3. Open Vela. If macOS blocks it, see [First launch](#first-launch).
 4. Follow the one-minute tutorial, then hover over the notch.
 
