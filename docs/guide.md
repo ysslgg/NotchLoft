@@ -314,7 +314,7 @@ This detection relies on common patterns and can miss sensitive text. It does no
 > [!WARNING]
 > **Combined clips created with version 3.3.2 or earlier may contain sensitive text saved on disk.** Vela now looks for them, using the same detection. It hides the ones it finds, name included, and you can’t copy or paste them until you’ve reviewed them. It never deletes them automatically: their text stays on disk until you delete the clip.
 >
-> To review them, click the menu bar icon, then **Sensitive multi-clips to review**. This line appears only if there are any. For each one, choose **Delete…** or, if it’s a false alarm, **Not sensitive…** to show it again.
+> To review them, click the menu bar icon, then **Sensitive multi-clips to review**. This line appears only if there are any. For each one, choose **Delete…** or, if it’s a false alarm, **Not sensitive…** to show it again. Clearing the history deletes them too, even if you keep your favorites: only the ones you had marked as favorites stay. Vela first tells you how many will be deleted.
 >
 > Detection can miss sensitive text or flag an ordinary clip, so also check your other combined clips in the library, under **Multi-clips**. Even after you delete a clip, your backups may still contain the old history. If you go back to version 3.3.2 or earlier, hidden clips become readable again.
 
