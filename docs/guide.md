@@ -168,15 +168,14 @@ To disconnect, go back to the same place and click **Disconnect**. Vela removes 
 
 #### Usage limits
 
-Vela can show how much of your Codex limits you have left, and when they reset. Codex doesn’t need to be connected or running.
+Vela can show how much of your Claude and Codex limits you have left, and when they reset. The agents don’t need to be connected or running.
 
-- Turn on **ChatGPT quota (Codex)** in **AI agents**. You need Codex on your Mac, signed in with your ChatGPT subscription.
-- Vela shows the periods Codex returns, whatever they are. If a figure is missing or out of date, it says so instead of guessing.
-- OpenAI doesn’t confirm how this limit is shared with the rest of ChatGPT, so Vela presents it as a Codex limit only.
+- Turn on **Claude quota** or **ChatGPT quota (Codex)** in **AI agents**. Both are off by default. You need Claude Code on your Mac, signed in with your Claude subscription, or Codex, signed in with your ChatGPT subscription.
+- Vela shows the periods each one returns, whatever they are. If a figure is missing or out of date, it says so instead of guessing.
+- OpenAI doesn’t confirm how the Codex limit is shared with the rest of ChatGPT, so Vela presents it as a Codex limit only.
 - It can refresh every 15, 30, or 60 minutes, and alert you at 20%, 10%, 5%, and 0% left, in the notch or with a macOS notification. Each level is announced once per period.
-- Vela doesn’t show Claude limits. Following Claude Code’s activity works without them.
 
-OpenAI’s own usage page is always the reference. You can open it from the **AI agents** page.
+Anthropic’s and OpenAI’s own usage pages are always the reference. You can open them from the **AI agents** page.
 
 ### Notch announcements
 
@@ -189,7 +188,7 @@ The notch expands briefly when:
 - Caps Lock is turned on or off;
 - your connection drops or is restored;
 - a Pomodoro session ends;
-- one of your Codex limits is running low, if you turned on these alerts.
+- one of your Claude or Codex limits is running low, if you turned on these alerts.
 
 Hover over an announcement to keep it on screen. In full-screen apps, only low battery and Pomodoro announcements appear; usage limit alerts wait until you leave full screen. You can turn off each type separately.
 
@@ -333,7 +332,7 @@ The only network request Vela makes itself is the update check:
 
 Vela doesn’t install updates itself: the download opens in your browser.
 
-**If you follow your Codex limits**, Vela briefly opens OpenAI’s official Codex program each time it refreshes them. Codex uses its own sign-in and contacts OpenAI over the Internet, as it does when you use it yourself. Vela first checks that the program is signed by OpenAI, asks only for your limits, and closes it. It never reads your passwords, cookies, tokens, or Keychain, starts no conversation, and uses none of your limits on purpose. Codex may keep its own logs.
+**If you follow your Claude or Codex limits**, Vela briefly opens the official program, Claude Code or Codex, each time it refreshes them. The program uses its own sign-in and contacts Anthropic or OpenAI over the Internet, as it does when you use it yourself. Vela first checks that it is signed by its maker, asks only for your limits, and closes it. It never reads your passwords, cookies, tokens, or Keychain, starts no conversation, and uses none of your limits on purpose. Claude Code and Codex may keep their own logs.
 
 This section doesn’t cover connections made by macOS, your browser, or tools such as ffmpeg.
 
@@ -347,7 +346,7 @@ This section doesn’t cover connections made by macOS, your browser, or tools s
 | Recognizing text in copied images | Turn off **Clipboard → Recognize text in images (OCR)** |
 | Accessing the Downloads folder | Remove the access in **System Settings → Privacy & Security → Files & Folders**. Turning off announcements only hides them |
 | Following an agent’s activity | Turn off **AI agents → Follow activity**, or disconnect the agent |
-| Opening Codex to read your limits | Turn off **AI agents → ChatGPT quota (Codex)**. To erase the saved figures, click **Erase saved quota data** first |
+| Opening Claude Code or Codex to read your limits | Turn off **Claude quota** or **ChatGPT quota (Codex)** in **AI agents**. To erase the saved figures, click **Erase saved quota data** first |
 | Checking for updates automatically | Turn off **Behavior → Check for updates automatically** |
 | Hiding the macOS screenshot thumbnail | Turn off [Instant screenshots](#instant-screenshots) |
 
@@ -373,6 +372,6 @@ These steps don’t remove the permissions listed in System Settings, notificati
 - **macOS only:** Vela is currently available on macOS and doesn’t support iCloud sync.
 - **Accessibility required** for automatic pasting and text shortcuts.
 - **AI agents:** only Claude Code and Codex. Sessions that were already open when you connected, or that run on another computer, may not appear. An agent that is stopped abruptly can stay marked as active for a while.
-- **Usage limits are for Codex only, and depend on OpenAI:** a change to Codex can make them unavailable until Vela is updated.
+- **Usage limits depend on Anthropic and OpenAI:** a change to Claude Code or Codex can make them unavailable until Vela is updated.
 - **Some screenshots can’t reach the shelf:** those sent straight to an app such as Mail or Messages are neither saved as a file nor copied to the clipboard.
 - **The shelf recognizes screenshots by file name:** the macOS default names in English, French, German, Spanish, and Italian, and those of CleanShot.

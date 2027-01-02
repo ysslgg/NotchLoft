@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md) · **Français**
 
+## 4.1.1 (2 janvier 2027)
+
+### Nouveautés
+
+- **Quotas Claude** : vois ce qu’il te reste et quand ils repartent, avec les mêmes alertes que pour Codex. À activer dans **Agents IA → Quota Claude**, avec Claude Code connecté à ton abonnement. Désactivé par défaut.
+
+### Corrections
+
+- L’icône de la barre des menus montre enfin le V de Vela : la 4.1.0 affichait encore l’ancien logo.
+- La pastille de mise à jour passe en bas à droite de l’icône, pour ne pas couvrir le V.
+
 ## 4.1.0 (2 janvier 2027)
 
 **NotchLoft s’appelle désormais Vela.** C’est la même app, avec les mêmes données : ouvre-la une fois, et elle prend la suite de NotchLoft.

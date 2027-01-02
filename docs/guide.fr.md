@@ -168,15 +168,14 @@ Pour déconnecter un agent, retourne au même endroit et clique sur **Déconnect
 
 #### Quotas
 
-Vela peut montrer ce qu’il te reste sur tes quotas Codex, et quand ils repartent. Codex n’a pas besoin d’être connecté ni ouvert.
+Vela peut montrer ce qu’il te reste sur tes quotas Claude et Codex, et quand ils repartent. Les agents n’ont pas besoin d’être connectés ni ouverts.
 
-- Active **Quota ChatGPT (Codex)** dans **Agents IA**. Il te faut Codex sur ton Mac, connecté à ton abonnement ChatGPT.
-- Vela affiche les périodes que Codex renvoie, quelles qu’elles soient. Si un chiffre manque ou date, il le dit au lieu de deviner.
-- OpenAI ne confirme pas comment cette limite est partagée avec le reste de ChatGPT : Vela la présente donc comme une limite Codex seulement.
+- Active **Quota Claude** ou **Quota ChatGPT (Codex)** dans **Agents IA**. Les deux sont désactivés par défaut. Il te faut Claude Code sur ton Mac, connecté à ton abonnement Claude, ou Codex, connecté à ton abonnement ChatGPT.
+- Vela affiche les périodes que chacun renvoie, quelles qu’elles soient. Si un chiffre manque ou date, il le dit au lieu de deviner.
+- OpenAI ne confirme pas comment la limite de Codex est partagée avec le reste de ChatGPT : Vela la présente donc comme une limite Codex seulement.
 - Il peut actualiser les chiffres toutes les 15, 30 ou 60 minutes, et te prévenir quand il reste 20 %, 10 %, 5 % et 0 %, dans l’encoche ou par une notification macOS. Chaque niveau est annoncé une seule fois par période.
-- Vela n’affiche pas les quotas Claude. Le suivi de l’activité de Claude Code fonctionne sans eux.
 
-La page d’utilisation d’OpenAI fait toujours foi. Tu peux l’ouvrir depuis la page **Agents IA**.
+Les pages d’utilisation d’Anthropic et d’OpenAI font toujours foi. Tu peux les ouvrir depuis la page **Agents IA**.
 
 ### Annonces dans l’encoche
 
@@ -189,7 +188,7 @@ L’encoche s’agrandit un instant quand :
 - Verr. Maj est activé ou désactivé ;
 - ta connexion est perdue ou rétablie ;
 - une session Pomodoro se termine ;
-- un de tes quotas Codex est bientôt épuisé, si tu as activé ces alertes.
+- un de tes quotas Claude ou Codex est bientôt épuisé, si tu as activé ces alertes.
 
 Survole une annonce pour la garder à l’écran. Dans les apps en plein écran, seules les annonces de batterie faible et du Pomodoro apparaissent ; les alertes de quota attendent que tu en sortes. Tu peux désactiver chaque type séparément.
 
@@ -333,7 +332,7 @@ La seule requête réseau que Vela fait lui-même est la recherche de mise à jo
 
 Vela n’installe pas lui-même les mises à jour : le téléchargement s’ouvre dans ton navigateur.
 
-**Si tu suis tes quotas Codex**, Vela ouvre un instant le programme officiel Codex d’OpenAI à chaque actualisation. Codex utilise sa propre connexion et contacte OpenAI par Internet, comme lorsque tu l’utilises toi-même. Vela vérifie d’abord que le programme est signé par OpenAI, lui demande seulement tes quotas, puis le ferme. Il ne lit jamais tes mots de passe, tes cookies, tes jetons ni ton trousseau, n’ouvre aucune conversation et ne consomme pas volontairement de quota. Codex peut tenir ses propres journaux.
+**Si tu suis tes quotas Claude ou Codex**, Vela ouvre un instant le programme officiel, Claude Code ou Codex, à chaque actualisation. Ce programme utilise sa propre connexion et contacte Anthropic ou OpenAI par Internet, comme lorsque tu l’utilises toi-même. Vela vérifie d’abord qu’il est signé par son éditeur, lui demande seulement tes quotas, puis le ferme. Il ne lit jamais tes mots de passe, tes cookies, tes jetons ni ton trousseau, n’ouvre aucune conversation et ne consomme pas volontairement de quota. Claude Code et Codex peuvent tenir leurs propres journaux.
 
 Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’outils comme ffmpeg.
 
@@ -347,7 +346,7 @@ Cette section ne couvre pas les connexions de macOS, de ton navigateur ou d’ou
 | La reconnaissance du texte des images copiées | Désactive **Presse-papiers → Reconnaître le texte des images (OCR)** |
 | L’accès au dossier Téléchargements | Retire l’accès dans **Réglages Système → Confidentialité et sécurité → Fichiers et dossiers**. Désactiver les annonces ne fait que les masquer |
 | Le suivi de l’activité d’un agent | Désactive **Agents IA → Suivre l’activité**, ou déconnecte l’agent |
-| L’ouverture de Codex pour lire tes quotas | Désactive **Agents IA → Quota ChatGPT (Codex)**. Pour effacer les chiffres enregistrés, clique d’abord sur **Effacer les données de quotas** |
+| L’ouverture de Claude Code ou de Codex pour lire tes quotas | Désactive **Quota Claude** ou **Quota ChatGPT (Codex)** dans **Agents IA**. Pour effacer les chiffres enregistrés, clique d’abord sur **Effacer les données de quotas** |
 | La recherche automatique de mises à jour | Désactive **Comportement → Rechercher les mises à jour automatiquement** |
 | Le masquage de la vignette de capture de macOS | Désactive les [captures instantanées](#captures-instantanées) |
 
@@ -373,6 +372,6 @@ Ces étapes ne suppriment pas les autorisations listées dans les Réglages Syst
 - **macOS uniquement :** Vela est actuellement disponible sur macOS et ne prend pas en charge la synchronisation iCloud.
 - **Accessibilité nécessaire** pour le collage automatique et les raccourcis de texte.
 - **Agents IA :** seulement Claude Code et Codex. Les sessions déjà ouvertes au moment de la connexion, ou qui tournent sur un autre ordinateur, peuvent ne pas apparaître. Un agent arrêté brutalement peut rester indiqué comme actif un moment.
-- **Les quotas concernent seulement Codex et dépendent d’OpenAI :** un changement dans Codex peut les rendre indisponibles jusqu’à une mise à jour de Vela.
+- **Les quotas dépendent d’Anthropic et d’OpenAI :** un changement dans Claude Code ou Codex peut les rendre indisponibles jusqu’à une mise à jour de Vela.
 - **Certaines captures ne peuvent pas arriver dans l’étendoir :** celles envoyées directement à une app comme Mail ou Messages ne sont ni enregistrées dans un fichier, ni copiées dans le presse-papiers.
 - **L’étendoir reconnaît les captures à leur nom de fichier :** les noms par défaut de macOS en français, anglais, allemand, espagnol et italien, et ceux de CleanShot.

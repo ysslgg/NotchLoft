@@ -2,6 +2,17 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
+## 4.1.1 (January 2, 2027)
+
+### New
+
+- **Claude limits**: see what’s left and when they reset, with the same alerts as for Codex. Turn them on in **AI agents → Claude quota**, with Claude Code signed in with your subscription. Off by default.
+
+### Fixes
+
+- The menu bar icon finally shows the Vela V: 4.1.0 still displayed the old logo.
+- The update badge moves to the bottom right of the icon, so it doesn’t cover the V.
+
 ## 4.1.0 (January 2, 2027)
 
 **NotchLoft is now called Vela.** Same app, same data: open it once, and it takes over from NotchLoft.

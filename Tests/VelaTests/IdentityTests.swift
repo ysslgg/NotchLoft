@@ -54,6 +54,27 @@ struct IdentityTests {
         #expect(Settings(d).appIcon == .minimal)
     }
 
+    /// Points lus sur le V, en haut à gauche de l'image. L'ancien logo avait un cadre et une encoche pleine.
+    @Test("La barre des menus montre le V de Vela, avec ou sans pastille", arguments: [false, true])
+    func menuBarIcon(badge: Bool) throws {
+        let image = MenuBarIcon.make(badge: badge), scale = 4
+        #expect(image.isTemplate, "macOS la teinte selon la barre")
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 19 * scale, pixelsHigh: 18 * scale, bitsPerSample: 8,
+                                                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        rep.size = image.size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        image.draw(in: NSRect(origin: .zero, size: image.size))
+        NSGraphicsContext.restoreGraphicsState()
+        func filled(_ x: Double, _ y: Double) -> Bool { (rep.colorAt(x: Int(x * Double(scale)), y: Int(y * Double(scale)))?.alphaComponent ?? 0) > 0.5 }
+        #expect(filled(3.5, 3.6) && filled(15.5, 3.6), "les deux branches")
+        #expect(filled(9.5, 14.5), "la pointe")
+        #expect(!filled(9.5, 3.6), "l'encoche est creusée")
+        #expect(!filled(9, 8.4), "le pli")
+        #expect(!filled(2.5, 14) && !filled(1.8, 9), "aucun cadre autour du V")
+        #expect(filled(16, 13.4) == badge, "la pastille")
+    }
+
     @Test("Les deux icônes : toutes les tailles, coins transparents, aucun reste de la planche", arguments: ["AppIcon", "VelaGlass"])
     func iconFiles(name: String) throws {
         let image = try #require(NSImage(contentsOf: Self.root.appendingPathComponent("Resources/\(name).icns")))

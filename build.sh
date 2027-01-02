@@ -2,8 +2,7 @@
 # Compile l'app Swift et assemble dist/Vela.app.
 # UNIVERSAL=1 ./build.sh     -> binaire arm64 + x86_64
 # CANDIDATE=1 ./build.sh     -> dist/Vela V4 Candidate.app, à côté de la version installée
-# CLAUDE_QUOTA=1 ./build.sh  -> avec la lecture des quotas Claude. Réservée à l'essai personnel (elle y est d'office) : la
-#                               version publique s'en passe tant qu'Anthropic ne l'a pas confirmée. Codex reste dans les deux.
+# CLAUDE_QUOTA=0 ./build.sh  -> sans la lecture des quotas Claude, s'il fallait un jour la retirer. Codex reste dans les deux.
 # Les symboles de débogage vont dans dist/symboles/ : ils servent à lire un rapport de plantage, et ne sont pas distribués.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,7 +16,7 @@ echo "▸ Compilation Swift"
 ARCHS=()
 if [ "${UNIVERSAL:-0}" = "1" ]; then ARCHS=(--arch arm64 --arch x86_64); fi
 FLAGS=()
-CLAUDE_QUOTA="${CLAUDE_QUOTA:-${CANDIDATE:-0}}"
+CLAUDE_QUOTA="${CLAUDE_QUOTA:-1}"
 if [ "$CLAUDE_QUOTA" = "0" ]; then FLAGS+=(-Xswiftc -DVELA_NO_CLAUDE_QUOTA); echo "  sans la lecture des quotas Claude"; fi
 if [ "${CANDIDATE:-0}" = "1" ]; then FLAGS+=(-Xswiftc -DVELA_CANDIDATE); fi
 # Chaque variante a son dossier de compilation : la version distribuée ne reprend rien d'une version d'essai.

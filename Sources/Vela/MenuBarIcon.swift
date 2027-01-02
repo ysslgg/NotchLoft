@@ -1,73 +1,62 @@
 import AppKit
 
-/// Version monochrome (template) du logo : une encoche d'où sortent deux cartes du presse-papiers.
+/// Version monochrome (template) du logo : le V de Vela, avec l'encoche creusée dans son bord haut et son pli.
 enum MenuBarIcon {
+    static let size = NSSize(width: 19, height: 18)
+
     /// `badge` ajoute une pastille quand une mise à jour est disponible.
     static func make(badge: Bool = false) -> NSImage {
-        let image = NSImage(size: NSSize(width: 19, height: 18), flipped: false) { _ in
+        let image = NSImage(size: size, flipped: false) { _ in
             NSColor.black.setFill()
             NSColor.black.setStroke()
+            letter().fill()
 
-            // Contour de l'icône
-            let frame = NSBezierPath(roundedRect: NSRect(x: 1.5, y: 1.2, width: 16, height: 15.6),
-                                     xRadius: 4.4, yRadius: 4.4)
-            frame.lineWidth = 1.3
-            frame.stroke()
-
-            // Encoche pleine, collée au bord haut, avec oreilles concaves
-            let nx: CGFloat = 5.6, nw: CGFloat = 7.8, top: CGFloat = 16.8, nh: CGFloat = 4.0
-            let ear: CGFloat = 1.5, br: CGFloat = 2.2
-            let n = NSBezierPath()
-            n.move(to: NSPoint(x: nx - ear, y: top))
-            n.curve(to: NSPoint(x: nx, y: top - ear),
-                    controlPoint1: NSPoint(x: nx - ear * 0.2, y: top), controlPoint2: NSPoint(x: nx, y: top - ear * 0.2))
-            n.line(to: NSPoint(x: nx, y: top - nh + br))
-            n.curve(to: NSPoint(x: nx + br, y: top - nh),
-                    controlPoint1: NSPoint(x: nx, y: top - nh + br * 0.3), controlPoint2: NSPoint(x: nx + br * 0.3, y: top - nh))
-            n.line(to: NSPoint(x: nx + nw - br, y: top - nh))
-            n.curve(to: NSPoint(x: nx + nw, y: top - nh + br),
-                    controlPoint1: NSPoint(x: nx + nw - br * 0.3, y: top - nh), controlPoint2: NSPoint(x: nx + nw, y: top - nh + br * 0.3))
-            n.line(to: NSPoint(x: nx + nw, y: top - ear))
-            n.curve(to: NSPoint(x: nx + nw + ear, y: top),
-                    controlPoint1: NSPoint(x: nx + nw, y: top - ear * 0.2), controlPoint2: NSPoint(x: nx + nw + ear * 0.2, y: top))
-            n.close()
-            n.fill()
-
-            // Deux cartes du presse-papiers qui sortent de l'encoche : une inclinée derrière, une devant.
-            func cardPath(_ r: NSRect, angle: CGFloat) -> NSBezierPath {
-                let p = NSBezierPath(roundedRect: r, xRadius: 1.3, yRadius: 1.3)
-                var t = AffineTransform(translationByX: r.midX, byY: r.midY)
-                t.rotate(byDegrees: angle)
-                t.translate(x: -r.midX, y: -r.midY)
-                p.transform(using: t)
-                return p
-            }
-            let back = cardPath(NSRect(x: 4.0, y: 3.2, width: 6.0, height: 7.6), angle: 14)
-            back.lineWidth = 1.1
-            back.stroke()
-            let front = NSRect(x: 7.9, y: 2.8, width: 6.8, height: 8.4)
-            // Découpe autour de la carte de devant pour la détacher de celle de derrière
+            // Le pli, en creux : il détache le ruban de droite, comme sur l'icône de l'app.
             NSGraphicsContext.current?.compositingOperation = .clear
-            NSBezierPath(roundedRect: front.insetBy(dx: -1.0, dy: -1.0), xRadius: 2.2, yRadius: 2.2).fill()
-            NSGraphicsContext.current?.compositingOperation = .sourceOver
-            NSBezierPath(roundedRect: front, xRadius: 1.4, yRadius: 1.4).fill()
-            // Lignes de texte en creux sur la carte de devant
-            NSGraphicsContext.current?.compositingOperation = .clear
-            for (i, w) in [4.0, 2.8, 3.4].enumerated() {
-                NSBezierPath(roundedRect: NSRect(x: 9.3, y: 8.4 - CGFloat(i) * 1.9, width: CGFloat(w), height: 1.0),
-                             xRadius: 0.45, yRadius: 0.45).fill()
-            }
+            let fold = NSBezierPath()
+            fold.move(to: point(292, 190))
+            fold.line(to: point(213, 327))
+            fold.curve(to: point(176, 346), controlPoint1: point(203, 344), controlPoint2: point(191, 351))
+            fold.lineWidth = 1
+            fold.stroke()
             NSGraphicsContext.current?.compositingOperation = .sourceOver
 
+            // En bas à droite, dans le vide laissé par la pointe : les deux branches du V restent entières.
             if badge {
                 NSGraphicsContext.current?.compositingOperation = .clear
-                NSBezierPath(ovalIn: NSRect(x: 12.2, y: 11.2, width: 7.6, height: 7.6)).fill()
+                NSBezierPath(ovalIn: NSRect(x: 12.2, y: 0.8, width: 7.6, height: 7.6)).fill()
                 NSGraphicsContext.current?.compositingOperation = .sourceOver
-                NSBezierPath(ovalIn: NSRect(x: 13.4, y: 12.4, width: 5.2, height: 5.2)).fill()
+                NSBezierPath(ovalIn: NSRect(x: 13.4, y: 2, width: 5.2, height: 5.2)).fill()
             }
             return true
         }
         image.isTemplate = true
         return image
+    }
+
+    /// Contour du V, relevé sur l'icône de l'app. L'encoche est un peu plus profonde, pour rester lisible à cette taille.
+    private static func letter() -> NSBezierPath {
+        let v = NSBezierPath()
+        v.move(to: point(110, 153))
+        v.line(to: point(180, 153))
+        v.curve(to: point(204, 178), controlPoint1: point(196, 153), controlPoint2: point(200, 162))
+        v.curve(to: point(230, 205), controlPoint1: point(208, 198), controlPoint2: point(214, 205))
+        v.line(to: point(283, 205))
+        v.curve(to: point(309, 178), controlPoint1: point(299, 205), controlPoint2: point(305, 198))
+        v.curve(to: point(333, 153), controlPoint1: point(313, 162), controlPoint2: point(317, 153))
+        v.line(to: point(403, 153))
+        v.curve(to: point(412, 169), controlPoint1: point(413, 153), controlPoint2: point(417, 160))
+        v.line(to: point(302, 370))
+        v.curve(to: point(211, 370), controlPoint1: point(281, 407), controlPoint2: point(232, 407))
+        v.line(to: point(101, 169))
+        v.curve(to: point(110, 153), controlPoint1: point(96, 160), controlPoint2: point(100, 153))
+        v.close()
+        return v
+    }
+
+    /// Repère de l'icône de l'app (512 points, origine en haut à gauche) ramené à celui de la barre des menus.
+    private static func point(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
+        let scale: CGFloat = 0.0525
+        return NSPoint(x: size.width / 2 + (x - 256.5) * scale, y: 15.4 - (y - 153) * scale)
     }
 }

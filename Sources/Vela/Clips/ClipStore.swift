@@ -64,6 +64,8 @@ final class ClipboardStore: ObservableObject {
     @Published var toast: String?
 
     private let pasteboard: NSPasteboard
+    /// App au premier plan, d'où vient la copie.
+    private let source: () -> (bundle: String?, name: String?)
     private var lastChange: Int
     private var timer: Timer?
     private let maxHistory = 500
@@ -83,8 +85,13 @@ final class ClipboardStore: ObservableObject {
         NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic")]
 
     /// `base` et `pasteboard` : ceux de l'app, sauf dans les tests, qui ne doivent jamais toucher aux vrais.
-    init(base: URL = AppData.directory, pasteboard: NSPasteboard = .general) {
+    init(base: URL = AppData.directory, pasteboard: NSPasteboard = .general,
+         source: @escaping () -> (bundle: String?, name: String?) = {
+             let app = NSWorkspace.shared.frontmostApplication
+             return (app?.bundleIdentifier, app?.localizedName)
+         }) {
         self.pasteboard = pasteboard
+        self.source = source
         lastChange = pasteboard.changeCount
         dir = base.appendingPathComponent("Clips", isDirectory: true)
         blobs = dir.appendingPathComponent("blobs", isDirectory: true)
@@ -220,8 +227,7 @@ final class ClipboardStore: ObservableObject {
         guard !s.pauseCapture else { return }
         let types = Set((pb.types ?? []).map(\.rawValue))
         guard !types.isEmpty, types.isDisjoint(with: ignoredTypes) else { return }
-        let app = NSWorkspace.shared.frontmostApplication
-        let bundle = app?.bundleIdentifier, appName = app?.localizedName
+        let (bundle, appName) = source()
         let limit = s.clipMaxMB > 0 ? s.clipMaxMB * 1_000_000 : Int.max
 
         // Fichiers
