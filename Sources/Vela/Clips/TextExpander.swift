@@ -13,16 +13,22 @@ final class TextExpander {
     private var triggers: [String: UUID] = [:]
     private var busy = false
     weak var store: ClipboardStore?
+    /// Presse-papiers et clavier du Mac, sauf dans les tests.
+    var pasteboard = NSPasteboard.general
+    var backspace: (Int) -> Void = { Paster.backspace($0) }
+    var paste: () -> Void = { Paster.pasteShortcut(after: 0) }
 
     /// Met à jour la liste des raccourcis et démarre/arrête l'écoute du clavier.
     func refresh() {
         guard let store else { return }
+        load(Settings.shared.textShortcuts && Settings.shared.enableClipboard ? store.items : [])
+        if triggers.isEmpty { stop() } else { start() }
+    }
+
+    func load(_ items: [ClipItem]) {
         var map: [String: UUID] = [:]
-        if Settings.shared.textShortcuts && Settings.shared.enableClipboard {
-            for it in store.items { if let t = it.trigger { map[t] = it.id } }
-        }
+        for it in items { if let t = it.trigger { map[t] = it.id } }
         triggers = map
-        if map.isEmpty { stop() } else { start() }
     }
 
     private func start() {
@@ -76,7 +82,7 @@ final class TextExpander {
     private func reenable() { if let tap { CGEvent.tapEnable(tap: tap, enable: true) } }
     private func reset() { buffer = "" }
 
-    private func key(code: Int64, flags: CGEventFlags, chars: String) {
+    func key(code: Int64, flags: CGEventFlags, chars: String) {
         guard !busy else { return }
         if flags.contains(.maskCommand) || flags.contains(.maskControl) { buffer = ""; return }
         switch code {
@@ -98,14 +104,14 @@ final class TextExpander {
     private func expand(trigger: String, item: ClipItem, store: ClipboardStore) {
         guard !item.isLocked else { return }
         busy = true
-        let saved = PasteboardSnapshot()
-        Paster.backspace(trigger.count)
+        let saved = PasteboardSnapshot(pasteboard)
+        backspace(trigger.count)
         store.write(item)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            Paster.pasteShortcut(after: 0)
+            self.paste()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 MainActor.assumeIsolated {
-                    saved.restore()
+                    saved.restore(self.pasteboard)
                     store.ignoreCurrentPasteboard()
                     self.busy = false
                 }
