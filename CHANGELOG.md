@@ -2,6 +2,12 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
+## 4.1.3 (January 2, 2027)
+
+### Fixes
+
+- Clearing the history now also erases an old history that Vela couldn’t read, along with its images. If no clips were showing, Vela said “Nothing to clear” and those files stayed on disk. The question now tells you before anything is erased.
+
 ## 4.1.2 (January 2, 2027)
 
 ### Fixes
