@@ -314,7 +314,7 @@ Cette détection repose sur des motifs courants et peut laisser passer un texte 
 > [!WARNING]
 > **Les clips combinés créés avec la version 3.3.2 ou une version antérieure peuvent contenir un texte sensible enregistré sur le disque.** Vela les recherche désormais, avec la même détection. Il masque ceux qu’il trouve, nom compris, et tu ne peux ni les copier ni les coller tant que tu ne les as pas vérifiés. Il ne les supprime jamais automatiquement : leur texte reste sur le disque jusqu’à ce que tu supprimes le clip.
 >
-> Pour les vérifier, clique sur l’icône de la barre des menus, puis sur **Multi-clips sensibles à vérifier**. Cette ligne n’apparaît que s’il y en a. Pour chacun, choisis **Supprimer…** ou, si c’est une fausse alerte, **Pas sensible…** pour l’afficher de nouveau.
+> Pour les vérifier, clique sur l’icône de la barre des menus, puis sur **Multi-clips sensibles à vérifier**. Cette ligne n’apparaît que s’il y en a. Pour chacun, choisis **Supprimer…** ou, si c’est une fausse alerte, **Pas sensible…** pour l’afficher de nouveau. Effacer l’historique les supprime aussi, même si tu gardes tes favoris : seuls restent alors ceux que tu avais mis en favori. Vela t’indique d’abord combien seront supprimés.
 >
 > La détection peut manquer un texte sensible ou signaler un clip ordinaire : vérifie aussi tes autres clips combinés dans la bibliothèque, sous **Multi-clips**. Même après une suppression, tes sauvegardes peuvent encore contenir l’ancien historique. Si tu reviens à la version 3.3.2 ou à une version antérieure, les clips masqués redeviennent lisibles.
 
