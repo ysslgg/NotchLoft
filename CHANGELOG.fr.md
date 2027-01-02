@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) · **Français**
 
+## 4.1.2 (2 janvier 2027)
+
+### Corrections
+
+- Un contenu sensible retiré des favoris est maintenant oublié au plus tard deux minutes après. Il restait jusqu’à la fermeture de Vela.
+- Les deux minutes continuent de s’écouler pendant la veille du Mac. La veille les mettait en pause : un mot de passe copié pouvait donc rester plus longtemps.
+
+Dans les deux cas, le contenu restait masqué et n’était jamais enregistré dans l’historique sur le disque.
+
 ## 4.1.1 (2 janvier 2027)
 
 ### Nouveautés

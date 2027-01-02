@@ -2,6 +2,15 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
+## 4.1.2 (January 2, 2027)
+
+### Fixes
+
+- Sensitive content you remove from your favorites is now forgotten within two minutes. It used to stay until you quit Vela.
+- The two minutes now keep running while your Mac sleeps. Sleep used to pause them, so a copied password could stay longer.
+
+In both cases, the content stayed masked and was never saved to the history on disk.
+
 ## 4.1.1 (January 2, 2027)
 
 ### New
