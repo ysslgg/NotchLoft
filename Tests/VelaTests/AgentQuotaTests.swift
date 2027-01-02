@@ -563,10 +563,10 @@ final class AgentQuotaCenterTests {
 }
 
 @MainActor
-@Suite("Quotas : version sans la lecture de Claude")
+@Suite("Quotas : agents lus par cette version")
 struct AgentQuotaSupportTests {
-    @Test("Même activé dans une version précédente, Claude n'est ni lu ni proposé ; Codex reste")
-    func withoutClaude() throws {
+    @Test("Claude et Codex dans la version publique ; sans la lecture de Claude, il n'est ni lu ni proposé")
+    func supported() throws {
         let name = testDefaultsName()
         let d = try #require(UserDefaults(suiteName: name))
         defer { d.removePersistentDomain(forName: name) }
@@ -577,6 +577,8 @@ struct AgentQuotaSupportTests {
         #expect(s.quotaOptions.providers == AgentQuotaSupport.providers)
         #if VELA_NO_CLAUDE_QUOTA
         #expect(AgentQuotaSupport.providers == [.codex])
+        #else
+        #expect(AgentQuotaSupport.providers == [.claudeCode, .codex])
         #endif
     }
 }
