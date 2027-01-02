@@ -335,7 +335,7 @@ final class ClipboardStore: ObservableObject {
     private func forgetLater(_ id: UUID) {
         Task { [weak self, sensitiveLife] in
             // Cette horloge avance aussi pendant la veille du Mac, à la différence de celle de `asyncAfter`.
-            try? await Task.sleep(for: sensitiveLife, tolerance: min(.seconds(1), sensitiveLife / 10), clock: .continuous)
+            try? await Task.sleep(for: sensitiveLife, tolerance: sensitiveLife / 120, clock: .continuous)
             guard let self, let it = self.item(id), it.sensitive, !it.pinned else { return }
             self.remove(it)
             self.items.filter { $0.sensitive && !$0.pinned && $0.parts?.contains(id) == true }.forEach(self.remove)
