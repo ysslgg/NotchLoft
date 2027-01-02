@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) · **Français**
 
+## 4.1.3 (2 janvier 2027)
+
+### Corrections
+
+- Effacer l’historique supprime maintenant aussi un ancien historique que Vela n’a pas pu lire, avec ses images. Si aucun clip n’était affiché, Vela répondait « Rien à effacer » et ces fichiers restaient sur le disque. La question t’en avertit désormais avant d’effacer.
+
 ## 4.1.2 (2 janvier 2027)
 
 ### Corrections
