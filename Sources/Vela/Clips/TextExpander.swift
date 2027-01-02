@@ -25,8 +25,6 @@ final class TextExpander {
         if map.isEmpty { stop() } else { start() }
     }
 
-    var isListening: Bool { tap != nil }
-
     private func start() {
         guard tap == nil else { return }
         guard Paster.ensureTrusted() else { return }

@@ -569,14 +569,6 @@ final class ClipboardStore: ObservableObject {
         save()
     }
 
-    /// Efface l'historique ; favoris, collections, raccourcis et rappels restent.
-    func clearUnpinned() {
-        let drop = items.filter { !isKept($0) }
-        items.removeAll { !isKept($0) }
-        drop.forEach(deleteBlobs)
-        save()
-    }
-
     /// Efface exactement ce qui a été annoncé à l'utilisateur.
     func clear(_ plan: ClearPlan) {
         let drop = items.filter { plan.ids.contains($0.id) }
@@ -607,12 +599,6 @@ final class ClipboardStore: ObservableObject {
         collections.append(c)
         save()
         return c
-    }
-
-    func renameCollection(_ c: ClipCollection, _ name: String) {
-        guard let i = collections.firstIndex(of: c), !name.isEmpty else { return }
-        collections[i].name = name
-        save()
     }
 
     func deleteCollection(_ c: ClipCollection) {
