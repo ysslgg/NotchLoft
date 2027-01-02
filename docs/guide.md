@@ -295,7 +295,7 @@ Vela keeps its data in `~/Library/Application Support/Vela Notch`:
 - if you follow your usage limits: percentages, periods, reset times, and the alerts already shown. No account, email address, or raw answer;
 - if you connect an agent: the small helper it runs and, for Codex, a private copy of your `config.toml` from before the change. Vela deletes that copy when you disconnect.
 
-Agent activity stays in memory: Vela receives the type of event, its time, and a session number that it replaces with its own. It never receives your messages, code, commands, or file names. If its history or file list is damaged, Vela keeps what it can read and sets the original aside next to it, in a file whose name ends in `-unreadable.json`.
+Agent activity stays in memory: Vela receives the type of event, its time, and a session number that it replaces with its own. It never receives your messages, code, commands, or file names. If its history or file list is damaged, Vela keeps what it can read and sets the original aside next to it, in a file whose name ends in `-unreadable.json`. Clearing the history also erases its set-aside original; Vela tells you first.
 
 Settings and Pomodoro statistics are in the app’s macOS preferences. Vela does not encrypt this data itself.
 

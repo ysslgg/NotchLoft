@@ -415,6 +415,7 @@ enum Localization {
         "Kept because used in the file tray or the history: %d.": "Gardées, car utilisées dans le dépôt ou l'historique : %d.",
         "The clipboard history is kept.": "L'historique du presse-papiers est conservé.",
         "The screenshot shelf is kept.": "L'étendoir est conservé.",
+        "An old history that Vela can't read will be erased.": "Un ancien historique que Vela ne peut pas lire sera effacé.",
         "Erased clips can't be recovered.": "Les clips effacés ne peuvent pas être récupérés.",
         "Normal": "Normale",
         "Vela %@ is available": "Vela %@ est disponible",

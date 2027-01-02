@@ -183,7 +183,7 @@ struct ThemeTests {
     func translations() {
         for k in ["Lavender", "Visual style", "Matte surfaces, thin lines and crisp contrast.", "This can't be undone.",
                   "Translucent controls with subtle highlights on active items.", "Clear clipboard history?",
-                  "The content just changed. Please confirm again.", "Expanded", "Collapsed", "Nothing to clear", "More actions", "Filter", "Remove the filter",
+                  "The content just changed. Please confirm again.", "Expanded", "Collapsed", "Nothing to clear", "An old history that Vela can't read will be erased.", "More actions", "Filter", "Remove the filter",
                   "Plain text", "Space", "Esc", "1 item", "Pause capture", "Resume capture",
                   "Drop files here, or click to choose", "Add", "Release to add to the tray",
                   "Removing a file from the tray keeps the original.", "Drag all", "Drag every file at once",
