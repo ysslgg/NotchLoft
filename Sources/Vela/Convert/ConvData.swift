@@ -272,8 +272,6 @@ enum Base64Conv {
 // MARK: - Archives
 
 enum ArchiveConv {
-    static let tarExts: Set<String> = ["tar", "tar.gz", "tgz", "tar.bz2", "tbz", "tbz2", "tar.xz", "txz", "tar.lzma", "tar.z"]
-
     static func targets(for url: URL) -> [ConvTarget] {
         let e = ConvDetect.ext(url)
         let cat = ConvDetect.category(url)

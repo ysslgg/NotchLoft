@@ -14,8 +14,6 @@ final class ClipBrowse: ObservableObject {
     @Published var selected: UUID?
     @Published var previewID: UUID?
 
-    var isFiltered: Bool { kind != nil || app != nil || collection != nil || favorites }
-
     /// Change dès que la recherche ou un filtre change : la rangée est alors remplacée d'un coup.
     var scope: String {
         [kind?.rawValue ?? "", app ?? "", collection?.uuidString ?? "", favorites ? "1" : "", query].joined(separator: "\u{1}")

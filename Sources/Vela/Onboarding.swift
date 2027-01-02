@@ -78,8 +78,6 @@ final class PermissionCenter: ObservableObject {
         if watchers == 0 { timer?.invalidate(); timer = nil }
     }
 
-    var missingCount: Int { Permission.allCases.filter { granted[$0] == false }.count }
-
     func refresh() {
         var g: [Permission: Bool] = [:]
         g[.accessibility] = AXIsProcessTrusted()

@@ -219,7 +219,6 @@ final class Settings: ObservableObject {
     }
 
     var hasTools: Bool { enableClipboard || enableShelf || enableFiles || enableConverter || enableSystem || enablePomodoro || enableAgents }
-    var accentColor: Color { accent.color }
 
     /// Raccourci du collage rapide, ou nil quand les raccourcis clavier sont coupés. Les couper garde la combinaison choisie.
     var quickPasteChoice: QuickPasteShortcut? {
