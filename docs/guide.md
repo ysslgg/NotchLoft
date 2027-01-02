@@ -306,7 +306,7 @@ Vela tries to keep sensitive content out of your saved history. This is a safegu
 - **Content marked as confidential** by the app you copy from, as many password managers do, is not recorded.
 - **Copied text that looks sensitive**, such as a card number, IBAN, API key, or password, is masked on its card and left out of the history saved on disk. Vela forgets it after two minutes.
 - **A combined clip that contains an item detected as sensitive** is treated as sensitive too. It is masked, not added to your favorites automatically, left out of the history saved on disk, and forgotten after two minutes at most.
-- **If you make sensitive content a favorite**, it is not forgotten after two minutes, but it is still not saved: it disappears when you quit Vela.
+- **If you make sensitive content a favorite**, it is not forgotten after two minutes, but it is still not saved: it disappears when you quit Vela. If you remove it from your favorites, it is forgotten within two minutes.
 
 This detection relies on common patterns and can miss sensitive text. It does not check images or the text found in them, text captured from the screen, notes, or text you edit.
 

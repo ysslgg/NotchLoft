@@ -66,6 +66,9 @@ final class ClipboardStore: ObservableObject {
     private let pasteboard: NSPasteboard
     /// App au premier plan, d'où vient la copie.
     private let source: () -> (bundle: String?, name: String?)
+    /// Au bout de ce délai, un contenu sensible est oublié.
+    nonisolated static let sensitiveLife = Duration.seconds(120)
+    private let sensitiveLife: Duration
     private var lastChange: Int
     private var timer: Timer?
     private let maxHistory = 500
@@ -89,9 +92,10 @@ final class ClipboardStore: ObservableObject {
          source: @escaping () -> (bundle: String?, name: String?) = {
              let app = NSWorkspace.shared.frontmostApplication
              return (app?.bundleIdentifier, app?.localizedName)
-         }) {
+         }, sensitiveLife: Duration = ClipboardStore.sensitiveLife) {
         self.pasteboard = pasteboard
         self.source = source
+        self.sensitiveLife = sensitiveLife
         lastChange = pasteboard.changeCount
         dir = base.appendingPathComponent("Clips", isDirectory: true)
         blobs = dir.appendingPathComponent("blobs", isDirectory: true)
@@ -326,10 +330,12 @@ final class ClipboardStore: ObservableObject {
         if item.sensitive { forgetLater(item.id) }
     }
 
-    /// Contenu sensible : oublié au bout de 2 minutes, sauf s'il est en favori. Les multi-clips sensibles qui le
-    /// contiennent partent avec lui.
+    /// Contenu sensible : oublié au bout de 2 minutes, sauf s'il est en favori ; retiré des favoris, le délai repart. Les
+    /// multi-clips sensibles qui le contiennent partent avec lui.
     private func forgetLater(_ id: UUID) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
+        Task { [weak self, sensitiveLife] in
+            // Cette horloge avance aussi pendant la veille du Mac, à la différence de celle de `asyncAfter`.
+            try? await Task.sleep(for: sensitiveLife, tolerance: min(.seconds(1), sensitiveLife / 10), clock: .continuous)
             guard let self, let it = self.item(id), it.sensitive, !it.pinned else { return }
             self.remove(it)
             self.items.filter { $0.sensitive && !$0.pinned && $0.parts?.contains(id) == true }.forEach(self.remove)
@@ -541,7 +547,10 @@ final class ClipboardStore: ObservableObject {
         save()
     }
 
-    func togglePin(_ item: ClipItem) { update(item.id) { $0.pinned.toggle() } }
+    func togglePin(_ item: ClipItem) {
+        update(item.id) { $0.pinned.toggle() }
+        if let it = self.item(item.id), it.sensitive, !it.pinned { forgetLater(it.id) }
+    }
 
     func setText(_ item: ClipItem, _ text: String) {
         update(item.id) { it in

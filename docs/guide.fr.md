@@ -306,7 +306,7 @@ Vela essaie de ne pas enregistrer les contenus sensibles dans ton historique. C�
 - **Les contenus marqués comme confidentiels** par l’app d’où tu copies, comme le font de nombreux gestionnaires de mots de passe, ne sont pas enregistrés.
 - **Un texte copié qui semble sensible**, comme un numéro de carte, un IBAN, une clé d’API ou un mot de passe, est masqué sur sa carte et exclu de l’historique enregistré sur le disque. Vela l’oublie au bout de deux minutes.
 - **Un clip combiné qui contient un élément détecté comme sensible** est lui aussi considéré comme sensible. Il est masqué, n’est pas ajouté automatiquement aux favoris, est exclu de l’historique enregistré sur le disque et est oublié au bout de deux minutes au maximum.
-- **Si tu mets un contenu sensible en favori**, il n’est pas oublié au bout de deux minutes, mais il n’est toujours pas enregistré : il disparaît quand tu quittes Vela.
+- **Si tu mets un contenu sensible en favori**, il n’est pas oublié au bout de deux minutes, mais il n’est toujours pas enregistré : il disparaît quand tu quittes Vela. Si tu le retires des favoris, il est oublié au plus tard deux minutes après.
 
 Cette détection repose sur des motifs courants et peut laisser passer un texte sensible. Elle ne vérifie pas les images ni le texte qu’elles contiennent, le texte capturé à l’écran, les notes et les textes que tu modifies.
 
