@@ -2,7 +2,7 @@
 
 **English** · [Français](CHANGELOG.fr.md)
 
-## Unreleased
+## 4.1.0 (January 2, 2027)
 
 **NotchLoft is now called Vela.** Same app, same data: open it once, and it takes over from NotchLoft.
 
