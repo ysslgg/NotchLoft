@@ -295,7 +295,7 @@ Vela garde ses données dans `~/Library/Application Support/Vela Notch` :
 - si tu suis tes quotas : des pourcentages, des périodes, des heures de remise à zéro et les alertes déjà affichées. Ni compte, ni adresse mail, ni réponse brute ;
 - si tu connectes un agent : le petit programme qu’il lance et, pour Codex, une copie privée de ton `config.toml` d’avant la modification. Vela la supprime quand tu déconnectes Codex.
 
-L’activité des agents reste en mémoire : Vela reçoit le type d’événement, son heure et un numéro de session qu’il remplace par le sien. Il ne reçoit jamais tes messages, ton code, tes commandes ni tes noms de fichiers. Si son historique ou sa liste de fichiers est abîmé, Vela garde ce qu’il peut lire et met l’original de côté, dans un fichier dont le nom finit par `-unreadable.json`.
+L’activité des agents reste en mémoire : Vela reçoit le type d’événement, son heure et un numéro de session qu’il remplace par le sien. Il ne reçoit jamais tes messages, ton code, tes commandes ni tes noms de fichiers. Si son historique ou sa liste de fichiers est abîmé, Vela garde ce qu’il peut lire et met l’original de côté, dans un fichier dont le nom finit par `-unreadable.json`. Effacer l’historique supprime aussi son original mis de côté ; Vela te prévient avant.
 
 Les réglages et les statistiques Pomodoro sont dans les préférences macOS de l’app. Vela ne chiffre pas lui-même ces données.
 

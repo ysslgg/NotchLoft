@@ -8,16 +8,20 @@ struct ClearPlan: Equatable {
     let favorites: Int
     /// Anciens multi-clips encore à vérifier, compris dans l'effacement.
     let toReview: Int
+    /// Un ancien historique illisible, mis de côté, part aussi : ses clips ne sont comptés nulle part.
+    let unreadable: Bool
 
-    init(items: [ClipItem], keepFavorites: Bool) {
+    init(items: [ClipItem], keepFavorites: Bool, unreadable: Bool = false) {
         let dropped = items.filter { !(keepFavorites && $0.pinned) }
         ids = Set(dropped.map(\.id))
         self.keepFavorites = keepFavorites
         favorites = items.filter(\.pinned).count
         toReview = dropped.filter(\.isLocked).count
+        self.unreadable = unreadable
     }
 
     var count: Int { ids.count }
+    var isEmpty: Bool { ids.isEmpty && !unreadable }
 }
 
 /// Ce que l'utilisateur demande d'effacer. L'historique et l'étendoir sont deux choses : effacer l'un garde l'autre.
@@ -31,6 +35,7 @@ struct ClearRequest: Equatable {
     var shelfKept = 0
 
     var count: Int { (clips?.count ?? 0) + (shelf?.count ?? 0) }
+    var isEmpty: Bool { clips?.isEmpty ?? true && shelf?.count ?? 0 == 0 }
 }
 
 /// Seul chemin des commandes d'effacement du menu, de l'étendoir et du clic droit : rien ne part sans confirmation.
@@ -51,7 +56,7 @@ enum ClearHistory {
     }
 
     private static func start(_ scope: ClearScope, _ store: ClipboardStore, _ shelf: ScreenshotShelf, _ tray: FileTray) {
-        if request(scope, store, shelf, tray).count == 0 {
+        if request(scope, store, shelf, tray).isEmpty {
             let a = NSAlert()
             a.messageText = tr("Nothing to clear")
             _ = WindowActivation.runAlert(a)
@@ -64,8 +69,8 @@ enum ClearHistory {
         store.finishCopy()
         var r = ClearRequest()
         switch scope {
-        case .history(let keep): r.clips = ClearPlan(items: store.items, keepFavorites: keep)
-        case .both: r.clips = ClearPlan(items: store.items, keepFavorites: true)
+        case .history(let keep): r.clips = ClearPlan(items: store.items, keepFavorites: keep, unreadable: store.hasUnreadable)
+        case .both: r.clips = ClearPlan(items: store.items, keepFavorites: true, unreadable: store.hasUnreadable)
         case .shelf: break
         }
         // Un clip qui part en même temps ne retient plus sa copie.
@@ -82,10 +87,10 @@ enum ClearHistory {
                     confirm: (_ plan: ClearRequest, _ changed: Bool) -> Bool) {
         var plan = request(scope, store, shelf, tray)
         var changed = false
-        while plan.count > 0, confirm(plan, changed) {
+        while !plan.isEmpty, confirm(plan, changed) {
             let now = request(scope, store, shelf, tray)
             if now == plan {
-                if let c = plan.clips, c.count > 0 { store.clear(c) }
+                if let c = plan.clips, !c.isEmpty { store.clear(c) }
                 if let s = plan.shelf, s.count > 0 { shelf.clear(s) }
                 return
             }
@@ -123,8 +128,11 @@ enum ClearHistory {
     static func message(for plan: ClearRequest) -> String {
         var lines: [String] = []
         if let c = plan.clips {
-            lines.append(c.count == 1 ? tr("1 clip will be erased, even if it is in a collection.")
-                                      : tr("%d clips will be erased, including those in collections.", c.count))
+            if c.count > 0 {
+                lines.append(c.count == 1 ? tr("1 clip will be erased, even if it is in a collection.")
+                                          : tr("%d clips will be erased, including those in collections.", c.count))
+            }
+            if c.unreadable { lines.append(tr("An old history that Vela can't read will be erased.")) }
             if c.toReview > 0 { lines.append(tr("Multi-clips to review among them: %d.", c.toReview)) }
             if c.favorites > 0 {
                 lines.append(c.keepFavorites ? tr("Favorites kept: %d.", c.favorites) : tr("Favorites erased: %d.", c.favorites))

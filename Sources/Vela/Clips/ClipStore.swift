@@ -359,6 +359,15 @@ final class ClipboardStore: ObservableObject {
         drop.forEach(deleteBlobs)
     }
 
+    /// Images et mises en forme qui n'appartiennent à aucun clip, comme celles d'un historique illisible.
+    private func dropStrayBlobs() {
+        let kept = Set(items.map(\.id.uuidString))
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: blobs.path)) ?? []
+        where !kept.contains((name as NSString).deletingPathExtension) {
+            try? FileManager.default.removeItem(at: blobs.appendingPathComponent(name))
+        }
+    }
+
     private func deleteBlobs(_ it: ClipItem) {
         for ext in ["png", "rtf"] { try? FileManager.default.removeItem(at: blobURL(it.id, ext)) }
         thumbs.removeObject(forKey: it.id as NSUUID)
@@ -584,6 +593,9 @@ final class ClipboardStore: ObservableObject {
         save()
     }
 
+    /// Un historique que Vela n'a pas pu lire en entier est encore sur le disque.
+    var hasUnreadable: Bool { FileManager.default.fileExists(atPath: SavedList.aside(indexURL).path) }
+
     /// Efface exactement ce qui a été annoncé à l'utilisateur.
     func clear(_ plan: ClearPlan) {
         let drop = items.filter { plan.ids.contains($0.id) }
@@ -592,6 +604,7 @@ final class ClipboardStore: ObservableObject {
         drop.forEach(deleteBlobs)
         // Un ancien historique illisible fait partie de ce qu'on demande d'effacer.
         try? FileManager.default.removeItem(at: SavedList.aside(indexURL))
+        dropStrayBlobs()
         save()
         flash(plan.keepFavorites ? tr("Clipboard cleared (favorites kept)") : tr("Clipboard cleared"))
     }
