@@ -20,7 +20,10 @@ final class AuditClipTests {
 
     deinit { try? FileManager.default.removeItem(at: base) }
 
-    func store() -> ClipboardStore { ClipboardStore(base: base, pasteboard: pb) }
+    /// L'app d'où vient la copie est fixée : sinon, le résultat dépendrait de la fenêtre ouverte sur le Mac pendant les tests.
+    func store(from app: String = "com.apple.TextEdit") -> ClipboardStore {
+        ClipboardStore(base: base, pasteboard: pb, source: { (app, nil) })
+    }
 
     func copy(_ text: String, rich: Bool = false, into s: ClipboardStore) {
         let it = NSPasteboardItem()
@@ -108,6 +111,16 @@ final class AuditClipTests {
         s.clear(ClearPlan(items: s.items, keepFavorites: false))
         s.flush()
         #expect(store().items.isEmpty)
+    }
+
+    @Test("Un texte copié depuis le Terminal est du code ; depuis une autre app, du texte")
+    func sourceApp() {
+        for (app, kind) in [("com.apple.Terminal", ClipKind.code), ("com.apple.TextEdit", .text)] {
+            let s = store(from: app)
+            copy("bonjour depuis \(app)", into: s)
+            #expect(s.items.first?.kind == kind)
+            s.flush()
+        }
     }
 
     @Test("Recopier un texte mis en forme ne le retire pas de ses multi-clips")
